@@ -63,7 +63,6 @@ interface GameStageScreenProps {
   currentPlayerId: string;
   isHost: boolean;
   mode: ConnectionMode;
-  isGeneratingQuestions?: boolean;
   error: string | null;
   onMarkBaraReady: () => void;
   onBeginBaraDiscussion: () => void;
@@ -276,7 +275,6 @@ export function GameStageScreen({
   currentPlayerId,
   isHost,
   mode,
-  isGeneratingQuestions = false,
   error,
   onMarkBaraReady,
   onBeginBaraDiscussion,
@@ -1011,7 +1009,6 @@ export function GameStageScreen({
         players={players}
         currentPlayerId={currentPlayerId}
         isHost={isHost}
-        isGeneratingQuestions={isGeneratingQuestions}
         onPressBuzzer={onPressBuzzer}
         onSubmitAnswer={onSubmitBuzzerAnswer}
         onResolveTimeout={onResolveBuzzerTimeout}
@@ -1029,7 +1026,6 @@ export function GameStageScreen({
         players={players}
         currentPlayerId={currentPlayerId}
         isHost={isHost}
-        isGeneratingQuestions={isGeneratingQuestions}
         onSubmitAnswer={onSubmitFlagsAnswer}
         onRevealRound={onRevealFlagsRound}
         onAdjustScore={onAdjustFlagsScore}
@@ -1046,7 +1042,6 @@ export function GameStageScreen({
         players={players}
         currentPlayerId={currentPlayerId}
         isHost={isHost}
-        isGeneratingQuestions={isGeneratingQuestions}
         onSubmitAnswer={onSubmitProverbsAnswer}
         onRevealRound={onRevealProverbsRound}
         onAdjustScore={onAdjustProverbsScore}

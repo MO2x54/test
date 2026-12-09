@@ -22,7 +22,11 @@ import { useCountdownSound } from '../../hooks/useCountdownSound';
 import { getBotDifficultyLabel } from '../../lib/botEngine';
 import { stripParentheticalExtras } from '../../lib/quizOptionSanitizer';
 import { sound } from '../../lib/sound';
-import type { Player, ProverbsGameState, RoomState } from '../../types/game';
+import type {
+  Player,
+  ProverbsGameState,
+  RoomState,
+} from '../../types/game';
 import { OptionVoterBadges } from '../OptionVoterBadges';
 import { WinnerPodium } from '../WinnerPodium';
 
@@ -32,7 +36,6 @@ interface ProverbsGameProps {
   players: Player[];
   currentPlayerId: string;
   isHost: boolean;
-  isGeneratingQuestions?: boolean;
   onSubmitAnswer: (payload: {
     optionIndex?: number | null;
     text?: string;
@@ -61,7 +64,6 @@ export function ProverbsGame({
   players,
   currentPlayerId,
   isHost,
-  isGeneratingQuestions = false,
   onSubmitAnswer,
   onRevealRound,
   onAdjustScore,
@@ -247,8 +249,7 @@ export function ProverbsGame({
           })}
           currentPlayerId={currentPlayerId}
           isHost={isHost}
-          isBusy={isGeneratingQuestions}
-          playAgainLabel={isGeneratingQuestions ? 'جاري تحضير الأسئلة...' : 'العب مرة أخرى'}
+          playAgainLabel="العب مرة أخرى"
           lobbyLabel="رجوع للغرفة"
           waitingMessage="بانتظار صاحب الغرفة لبدء مسابقة جديدة أو العودة للغرفة"
           onPlayAgain={() => void onRestartGame()}

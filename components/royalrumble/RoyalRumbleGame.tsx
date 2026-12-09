@@ -242,6 +242,7 @@ export function RoyalRumbleGame({
         scoreUnit="نقطة"
         currentPlayerId={currentPlayerId}
         isHost={isHost}
+        playAgainLabel="جولة جديدة"
         onPlayAgain={() => void onRestartGame()}
         onReturnToLobby={onReturnToLobby}
       />

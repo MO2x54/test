@@ -915,6 +915,7 @@ export function WordRushGame({
                       <div className="flex flex-wrap gap-2">
                         {words.map((w) => {
                           const approved = w.approved;
+                          const subComment = w.autoFlagReason;
                           return (
                             <button
                               key={w.id}
@@ -943,7 +944,7 @@ export function WordRushGame({
                                 >
                                   {w.text}
                                 </span>
-                                {w.autoFlagReason && (
+                                {subComment && (
                                   <span
                                     className={`text-[10px] font-bold mt-0.5 ${
                                       approved
@@ -951,7 +952,7 @@ export function WordRushGame({
                                         : 'text-rose-300/90'
                                     }`}
                                   >
-                                    {w.autoFlagReason}
+                                    {subComment}
                                   </span>
                                 )}
                               </div>

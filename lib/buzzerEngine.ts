@@ -1,6 +1,6 @@
 import { normalizeSharedQuizCategoryId } from '../data/quizCategories';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { filterFreshQuizItems, mergeUsedQuizPromptsMap } from './quizDedupe';
+import { mergeUsedQuizPromptsMap } from './quizDedupe';
 import {
   sanitizeTriviaQuestion,
   stripParentheticalExtras,
@@ -312,10 +312,7 @@ export function getEligibleBuzzerPlayerIds(
   return pool.filter((id) => !lockedOutPlayerIds[id]);
 }
 
-export function createBuzzerGamePatch(
-  room: RoomState,
-  aiDeckOverride?: TriviaQuestion[],
-): {
+export function createBuzzerGamePatch(room: RoomState): {
   buzzerSettings: BuzzerSettings;
   buzzerGame: BuzzerGameState;
   usedBuzzerQuestionIds: string[];
@@ -352,34 +349,14 @@ export function createBuzzerGamePatch(
   };
 
   const priorPrompts = room.usedQuizPrompts?.buzzer ?? [];
-  const freshAi = Array.isArray(aiDeckOverride)
-    ? filterFreshQuizItems(aiDeckOverride, priorPrompts, (q) => q.question)
-    : [];
-
-  let pickedDeck: TriviaQuestion[];
-  let nextUsedIds: string[];
-  if (freshAi.length >= totalRounds) {
-    pickedDeck = freshAi.slice(0, totalRounds);
-    nextUsedIds = room.usedBuzzerQuestionIds ?? [];
-  } else if (freshAi.length > 0) {
-    const picked = pickTriviaQuestionDeck(
-      category,
-      totalRounds - freshAi.length,
-      room.usedBuzzerQuestionIds ?? [],
-      [...priorPrompts, ...freshAi.map((q) => q.question)],
-    );
-    pickedDeck = [...freshAi, ...picked.deck].slice(0, totalRounds);
-    nextUsedIds = picked.nextUsedIds;
-  } else {
-    const picked = pickTriviaQuestionDeck(
-      category,
-      totalRounds,
-      room.usedBuzzerQuestionIds ?? [],
-      priorPrompts,
-    );
-    pickedDeck = picked.deck;
-    nextUsedIds = picked.nextUsedIds;
-  }
+  const picked = pickTriviaQuestionDeck(
+    category,
+    totalRounds,
+    room.usedBuzzerQuestionIds ?? [],
+    priorPrompts,
+  );
+  const pickedDeck = picked.deck;
+  const nextUsedIds = picked.nextUsedIds;
 
   const baseDeck = (pickedDeck.length > 0 ? pickedDeck : [TRIVIA_QUESTIONS[0]]).map(
     sanitizeTriviaQuestion,

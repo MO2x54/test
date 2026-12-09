@@ -4,7 +4,7 @@ import {
 } from '../data/ikhdaahomQuestions';
 import { normalizeSharedQuizCategoryId } from '../data/quizCategories';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { filterFreshQuizItems, mergeUsedQuizPromptsMap } from './quizDedupe';
+import { mergeUsedQuizPromptsMap } from './quizDedupe';
 import {
   sanitizeIkhdaahomQuestion,
   stripParentheticalExtras,
@@ -120,10 +120,7 @@ export function haveAllActiveIkhdaahomVotesCast(
   });
 }
 
-export function createIkhdaahomGamePatch(
-  room: RoomState,
-  aiDeckOverride?: IkhdaahomQuestion[],
-): {
+export function createIkhdaahomGamePatch(room: RoomState): {
   ikhdaahomGame: IkhdaahomGameState;
   ikhdaahomSettings: IkhdaahomSettings;
   usedIkhdaahomQuestionIds: string[];
@@ -137,34 +134,14 @@ export function createIkhdaahomGamePatch(
 
   const settings = getEffectiveIkhdaahomSettings(room);
   const priorPrompts = room.usedQuizPrompts?.ikhdaahom ?? [];
-  const freshAi = Array.isArray(aiDeckOverride)
-    ? filterFreshQuizItems(aiDeckOverride, priorPrompts, (q) => q.prompt)
-    : [];
-
-  let deck: IkhdaahomQuestion[];
-  let nextUsedIds: string[];
-  if (freshAi.length >= settings.totalRounds) {
-    deck = freshAi.slice(0, settings.totalRounds);
-    nextUsedIds = room.usedIkhdaahomQuestionIds ?? [];
-  } else if (freshAi.length > 0) {
-    const picked = pickIkhdaahomDeck(
-      settings.totalRounds - freshAi.length,
-      room.usedIkhdaahomQuestionIds ?? [],
-      settings.category,
-      [...priorPrompts, ...freshAi.map((q) => q.prompt)],
-    );
-    deck = [...freshAi, ...picked.deck].slice(0, settings.totalRounds);
-    nextUsedIds = picked.nextUsedIds;
-  } else {
-    const picked = pickIkhdaahomDeck(
-      settings.totalRounds,
-      room.usedIkhdaahomQuestionIds ?? [],
-      settings.category,
-      priorPrompts,
-    );
-    deck = picked.deck;
-    nextUsedIds = picked.nextUsedIds;
-  }
+  const picked = pickIkhdaahomDeck(
+    settings.totalRounds,
+    room.usedIkhdaahomQuestionIds ?? [],
+    settings.category,
+    priorPrompts,
+  );
+  let deck = picked.deck;
+  const nextUsedIds = picked.nextUsedIds;
 
   deck = deck.map(sanitizeIkhdaahomQuestion);
 

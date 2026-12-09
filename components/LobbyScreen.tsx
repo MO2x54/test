@@ -167,7 +167,6 @@ import { TRIVIA_MIN_PLAYERS } from '../lib/triviaEngine';
 import { WHO_AM_I_MIN_PLAYERS } from '../lib/whoAmIEngine';
 import { TELEPHONE_MIN_PLAYERS } from '../lib/telephoneEngine';
 import { WYR_MIN_PLAYERS } from '../lib/wyrEngine';
-import { AI_SUPPORTED_GAME_IDS } from '../lib/aiQuizGenerator';
 import {
   AUTO_ADVANCE_OPTIONS,
   formatAutoAdvanceSummary,
@@ -321,12 +320,10 @@ interface LobbyScreenProps {
   onUpdateWordRushSettings: (settings: WordRushSettings) => void;
   onAddCustomWyrQuestion: (optionA: string, optionB: string) => Promise<boolean>;
   onStartGame: () => void;
-  isGeneratingQuestions?: boolean;
   onKickPlayer: (targetPlayerId: string) => void;
   onBanPlayer: (targetPlayerId: string) => void;
   onUpdatePlayerAvatar: (avatarId: string) => Promise<void> | void;
   onUpdateTimerEnabled: (enabled: boolean) => void;
-  onToggleUseAiQuestions: (enabled: boolean) => void;
   onResetScores: () => Promise<void> | void;
   onAddBot: (difficulty: BotDifficulty) => Promise<void> | void;
 }
@@ -387,12 +384,10 @@ export function LobbyScreen({
   onUpdateWordRushSettings,
   onAddCustomWyrQuestion,
   onStartGame,
-  isGeneratingQuestions = false,
   onKickPlayer,
   onBanPlayer,
   onUpdatePlayerAvatar,
   onUpdateTimerEnabled,
-  onToggleUseAiQuestions,
   onResetScores,
   onAddBot,
 }: LobbyScreenProps) {
@@ -441,8 +436,6 @@ export function LobbyScreen({
   }, [players, pendingModeration]);
 
   const timerEnabled = room.timerEnabled !== false;
-  const supportsAiQuestions = AI_SUPPORTED_GAME_IDS.has(room.selectedGameId);
-  const useAiQuestions = Boolean(room.useAiQuestions);
   const hasAnyScore = Object.values(room.scores ?? {}).some((s) => s > 0);
   const currentPlayerAvatarId = room.players?.[currentPlayerId]?.avatarId ?? '';
 
@@ -4621,53 +4614,11 @@ export function LobbyScreen({
             )}
           </AnimatePresence>
 
-            {/* General Room Toggles (AI Questions + Timer) */}
+            {/* General Room Toggle (Timer) */}
             <div className="pt-3.5 border-t border-white/[0.08] space-y-2.5">
               <p className="text-xs font-bold text-slate-300">خيارات الغرفة والمؤقت</p>
 
               <div className="grid grid-cols-1 gap-2.5">
-                {supportsAiQuestions && (
-                  <div className="rounded-2xl bg-[#0F1117] border border-white/[0.08] px-3.5 py-3 flex items-center justify-between gap-3.5">
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      <Sparkles className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                      <div className="min-w-0 space-y-0.5">
-                        <span className="text-xs sm:text-[13px] font-bold text-white block leading-snug">
-                          أسئلة الذكاء الاصطناعي
-                        </span>
-                        <span className="text-[11px] text-slate-400 block leading-snug">
-                          {useAiQuestions ? 'توليد متجدد + احتياطي محلي' : 'البنك المحلي فقط'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {isHost ? (
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={useAiQuestions}
-                        onClick={() => onToggleUseAiQuestions(!useAiQuestions)}
-                        className={`min-h-[34px] min-w-[74px] px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
-                          useAiQuestions
-                            ? 'bg-[#C81E2B]/20 border-[#E12D39]/60 text-red-200'
-                            : 'bg-[#15171E] border-white/10 text-slate-300 hover:border-white/25'
-                        }`}
-                      >
-                        <span>{useAiQuestions ? 'مفعّل' : 'إيقاف'}</span>
-                      </button>
-                    ) : (
-                      <span
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${
-                          useAiQuestions
-                            ? 'bg-[#C81E2B]/18 text-red-300'
-                            : 'bg-white/[0.06] text-slate-400'
-                        }`}
-                      >
-                        {useAiQuestions ? 'مفعّل' : 'إيقاف'}
-                      </span>
-                    )}
-                  </div>
-                )}
-
                 <div className="rounded-2xl bg-[#0F1117] border border-white/[0.08] px-3.5 py-3 flex items-center justify-between gap-3.5">
                   <div className="flex items-start gap-2.5 min-w-0">
                     <Timer className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
@@ -4743,22 +4694,13 @@ export function LobbyScreen({
             {isHost ? (
               <motion.button
                 type="button"
-                whileTap={isGeneratingQuestions ? undefined : { scale: 0.97 }}
-                disabled={needsMorePlayers || isGeneratingQuestions}
+                whileTap={{ scale: 0.97 }}
+                disabled={needsMorePlayers}
                 onClick={onStartGame}
                 className="w-full min-h-[46px] px-6 rounded-2xl bg-[#C81E2B] hover:bg-[#DC2626] active:bg-[#B01723] disabled:bg-zinc-800 disabled:text-zinc-400 text-white font-display font-extrabold text-base inline-flex items-center justify-center gap-2.5 transition-colors shadow-lg shadow-[#C81E2B]/30 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
               >
-                {isGeneratingQuestions ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>جاري تحضير الأسئلة...</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-5 h-5 fill-current" />
-                    <span>ابدأ اللعبة</span>
-                  </>
-                )}
+                <Play className="w-5 h-5 fill-current" />
+                <span>ابدأ اللعبة</span>
               </motion.button>
             ) : (
               <div className="rounded-2xl bg-[#0F1117] border border-white/[0.07] px-4 py-2.5 text-center text-xs text-zinc-300">

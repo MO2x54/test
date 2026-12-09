@@ -6,7 +6,7 @@ import {
   pickFlagsQuestionDeck,
 } from '../data/flagsData';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { filterFreshQuizItems, mergeUsedQuizPromptsMap } from './quizDedupe';
+import { mergeUsedQuizPromptsMap } from './quizDedupe';
 import type {
   BotDifficulty,
   FlagsGameState,
@@ -148,10 +148,7 @@ export function haveAllActiveFlagsPlayersAnswered(
   return activeIds.every((id) => isValidPlayerAnswer(answers[id], roundMode));
 }
 
-export function createFlagsGamePatch(
-  room: RoomState,
-  aiDeckOverride?: FlagsQuestion[],
-): {
+export function createFlagsGamePatch(room: RoomState): {
   flagsSettings: FlagsSettings;
   flagsGame: FlagsGameState;
   usedFlagIds: string[];
@@ -189,36 +186,15 @@ export function createFlagsGamePatch(
   };
 
   const priorPrompts = room.usedQuizPrompts?.flags ?? [];
-  const freshAi = Array.isArray(aiDeckOverride)
-    ? filterFreshQuizItems(aiDeckOverride, priorPrompts, (f) => f.nameAr, (f) => [f.code])
-    : [];
-
-  let deck: FlagsQuestion[];
-  let nextUsedIds: string[];
-  if (freshAi.length >= totalRounds) {
-    deck = freshAi.slice(0, totalRounds);
-    nextUsedIds = room.usedFlagIds ?? [];
-  } else if (freshAi.length > 0) {
-    const picked = pickFlagsQuestionDeck(
-      category,
-      totalRounds - freshAi.length,
-      answerMode,
-      room.usedFlagIds ?? [],
-      [...priorPrompts, ...freshAi.flatMap((f) => [f.nameAr, f.code])],
-    );
-    deck = [...freshAi, ...picked.deck].slice(0, totalRounds);
-    nextUsedIds = picked.nextUsedIds;
-  } else {
-    const picked = pickFlagsQuestionDeck(
-      category,
-      totalRounds,
-      answerMode,
-      room.usedFlagIds ?? [],
-      priorPrompts,
-    );
-    deck = picked.deck;
-    nextUsedIds = picked.nextUsedIds;
-  }
+  const picked = pickFlagsQuestionDeck(
+    category,
+    totalRounds,
+    answerMode,
+    room.usedFlagIds ?? [],
+    priorPrompts,
+  );
+  const deck = picked.deck;
+  const nextUsedIds = picked.nextUsedIds;
 
   const fallbackFlag = FLAGS_BANK[0];
   const safeDeck: FlagsQuestion[] =

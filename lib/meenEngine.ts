@@ -4,7 +4,7 @@ import {
   MEEN_VOTING_SECONDS,
 } from '../data/meenQuestions';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { filterFreshQuizItems, mergeUsedQuizPromptsMap } from './quizDedupe';
+import { mergeUsedQuizPromptsMap } from './quizDedupe';
 import type {
   MeenGameState,
   MeenQuestion,
@@ -26,10 +26,7 @@ export function getEffectiveMeenSettings(room: RoomState): MeenSettings {
   };
 }
 
-export function createMeenGamePatch(
-  room: RoomState,
-  aiDeckOverride?: MeenQuestion[],
-): {
+export function createMeenGamePatch(room: RoomState): {
   meenGame: MeenGameState;
   usedMeenQuestionIds: string[];
   usedQuizPrompts: Partial<Record<import('../types/game').GameId, string[]>>;
@@ -43,31 +40,12 @@ export function createMeenGamePatch(
   const settings = getEffectiveMeenSettings(room);
   const usedIds = room.usedMeenQuestionIds ?? [];
   const priorPrompts = room.usedQuizPrompts?.['meen-feena'] ?? [];
-  const freshAi = Array.isArray(aiDeckOverride)
-    ? filterFreshQuizItems(aiDeckOverride, priorPrompts, (q) => q.text)
-    : [];
-
-  let deck: MeenQuestion[];
-  if (freshAi.length >= settings.totalRounds) {
-    deck = freshAi.slice(0, settings.totalRounds);
-  } else if (freshAi.length > 0) {
-    deck = [
-      ...freshAi,
-      ...buildMeenQuestionDeck(
-        settings.category,
-        settings.totalRounds - freshAi.length,
-        usedIds,
-        [...priorPrompts, ...freshAi.map((q) => q.text)],
-      ),
-    ].slice(0, settings.totalRounds);
-  } else {
-    deck = buildMeenQuestionDeck(
-      settings.category,
-      settings.totalRounds,
-      usedIds,
-      priorPrompts,
-    );
-  }
+  const deck = buildMeenQuestionDeck(
+    settings.category,
+    settings.totalRounds,
+    usedIds,
+    priorPrompts,
+  );
 
   const matchScores: Record<string, number> = {};
   const totalVotesReceived: Record<string, number> = {};

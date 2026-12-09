@@ -1,19 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AVATARS } from '../data/avatars';
-import { DEFAULT_FLAGS_SETTINGS } from '../data/flagsData';
-import { DEFAULT_IKHDAAHOM_SETTINGS } from '../data/ikhdaahomQuestions';
-import { DEFAULT_MAZAD_SETTINGS } from '../data/mazadPrompts';
-import { DEFAULT_MEEN_ELAQRAB_SETTINGS } from '../data/meenElaqrabQuestions';
-import { DEFAULT_MEEN_SETTINGS } from '../data/meenQuestions';
-import { DEFAULT_PROVERBS_SETTINGS } from '../data/proverbsData';
-import { DEFAULT_BUZZER_SETTINGS, DEFAULT_TRIVIA_SETTINGS } from '../data/triviaQuestions';
-import { DEFAULT_WHO_AM_I_SETTINGS } from '../data/whoAmICharacters';
-import { DEFAULT_WYR_SETTINGS } from '../data/wyrQuestions';
-import {
-  AI_SUPPORTED_GAME_IDS,
-  generateAiDeckForGame,
-  type AiDeckOverrides,
-} from '../lib/aiQuizGenerator';
 import { hasPendingBotAction } from '../lib/botEngine';
 import {
   subscribeToFirebaseConnection,
@@ -350,7 +336,6 @@ export function useRoom() {
     return urlCode.length === 4;
   });
   const [isBusy, setIsBusy] = useState(false);
-  const [isGeneratingQuestions, setIsGeneratingQuestions] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roomNotice, setRoomNotice] = useState<RoomNotice | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<RealtimeConnectionStatus>(
@@ -360,7 +345,6 @@ export function useRoom() {
   const prevPlayerCountRef = useRef<number>(0);
   const reclaimInFlightRef = useRef<boolean>(false);
   const intentionallyLeavingRef = useRef<boolean>(false);
-  const generatingQuestionsRef = useRef<boolean>(false);
   const seenOwnSessionRef = useRef<boolean>(false);
   const claimedRoomSessionRef = useRef<string | null>(null);
   const lastSeenHostTransferIdRef = useRef<string | null>(null);
@@ -1096,127 +1080,16 @@ export function useRoom() {
     [activeRoomCode, profile.id, service],
   );
 
-  const maybeGenerateAiDeckForGame = useCallback(
-    async (
-      currentRoom: RoomState | null,
-      gameId: GameId,
-    ): Promise<AiDeckOverrides | undefined> => {
-      if (!currentRoom?.useAiQuestions || !AI_SUPPORTED_GAME_IDS.has(gameId)) {
-        return undefined;
-      }
-
-      let count = 10;
-      let category = 'mixed';
-      let answerMode: string | undefined;
-      const priorRoomPrompts = currentRoom.usedQuizPrompts?.[gameId] ?? [];
-      let currentDeckPrompts: string[] = [];
-
-      if (gameId === 'trivia') {
-        const s = currentRoom.triviaSettings ?? DEFAULT_TRIVIA_SETTINGS;
-        count = s.totalRounds;
-        category = s.category;
-        currentDeckPrompts =
-          currentRoom.triviaGame?.questionDeck.map((q) => q.question) ?? [];
-      } else if (gameId === 'buzzer') {
-        const s = currentRoom.buzzerSettings ?? DEFAULT_BUZZER_SETTINGS;
-        count = s.totalRounds;
-        category = s.category;
-        answerMode = s.answerMode ?? 'mixed';
-        currentDeckPrompts =
-          currentRoom.buzzerGame?.questionDeck.map((q) => q.question) ?? [];
-      } else if (gameId === 'proverbs') {
-        const s = currentRoom.proverbsSettings ?? DEFAULT_PROVERBS_SETTINGS;
-        count = s.totalRounds;
-        category = s.category;
-        answerMode = s.answerMode;
-        currentDeckPrompts =
-          currentRoom.proverbsGame?.questionDeck.map((p) => p.fullText) ?? [];
-      } else if (gameId === 'flags') {
-        const s = currentRoom.flagsSettings ?? DEFAULT_FLAGS_SETTINGS;
-        count = s.totalRounds;
-        category = s.category;
-        answerMode = s.answerMode;
-        currentDeckPrompts =
-          currentRoom.flagsGame?.questionDeck.map((f) => f.nameAr) ?? [];
-      } else if (gameId === 'ikhdaahom') {
-        const s = currentRoom.ikhdaahomSettings ?? DEFAULT_IKHDAAHOM_SETTINGS;
-        count = s.totalRounds;
-        category = s.category;
-        currentDeckPrompts =
-          currentRoom.ikhdaahomGame?.questionDeck.map((q) => q.prompt) ?? [];
-      } else if (gameId === 'meen-elaqrab') {
-        const s = currentRoom.meenElaqrabSettings ?? DEFAULT_MEEN_ELAQRAB_SETTINGS;
-        count = s.totalRounds;
-        category = s.category;
-        currentDeckPrompts =
-          currentRoom.meenElaqrabGame?.questionDeck.map((q) => q.prompt) ?? [];
-      } else if (gameId === 'who-am-i') {
-        const s = currentRoom.whoAmISettings ?? DEFAULT_WHO_AM_I_SETTINGS;
-        count = s.roundsPerPlayer;
-        category = s.category;
-        currentDeckPrompts =
-          currentRoom.whoAmIGame?.customCharacters?.map((c) => c.name) ?? [];
-      } else if (gameId === 'would-you-rather') {
-        const s = currentRoom.wyrSettings ?? DEFAULT_WYR_SETTINGS;
-        count = s.totalRounds;
-        category = s.category;
-        currentDeckPrompts =
-          currentRoom.wyrGame?.questionDeck.map(
-            (q) => `${q.optionA} / ${q.optionB}`,
-          ) ?? [];
-      } else if (gameId === 'meen-feena') {
-        const s = currentRoom.meenSettings ?? DEFAULT_MEEN_SETTINGS;
-        count = s.totalRounds;
-        category = s.category;
-        currentDeckPrompts =
-          currentRoom.meenGame?.questionDeck.map((q) => q.text) ?? [];
-      } else if (gameId === 'mazad') {
-        const s = currentRoom.mazadSettings ?? DEFAULT_MAZAD_SETTINGS;
-        count = s.totalRounds;
-        category = s.category;
-        currentDeckPrompts =
-          currentRoom.mazadGame?.promptDeck.map((p) => p.title) ?? [];
-      }
-
-      const excludePrompts = Array.from(
-        new Set([...priorRoomPrompts, ...currentDeckPrompts]),
-      ).slice(-120);
-
-      generatingQuestionsRef.current = true;
-      setIsGeneratingQuestions(true);
-      try {
-        const generated = await generateAiDeckForGame({
-          gameId,
-          count,
-          category,
-          answerMode,
-          excludePrompts,
-        });
-        return generated ?? undefined;
-      } catch (err) {
-        console.warn('[useRoom] AI deck generation failed, falling back to local bank:', err);
-        return undefined;
-      } finally {
-        generatingQuestionsRef.current = false;
-        setIsGeneratingQuestions(false);
-      }
-    },
-    [],
-  );
-
   const startGame = useCallback(async () => {
-    if (!activeRoomCode || generatingQuestionsRef.current) return;
+    if (!activeRoomCode) return;
     setError(null);
     try {
-      const aiDeck = room
-        ? await maybeGenerateAiDeckForGame(room, room.selectedGameId)
-        : undefined;
-      await service.startGame(activeRoomCode, profile.id, aiDeck);
+      await service.startGame(activeRoomCode, profile.id);
       sound.startGame();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر بدء اللعبة.');
     }
-  }, [activeRoomCode, maybeGenerateAiDeckForGame, profile.id, room, service]);
+  }, [activeRoomCode, profile.id, service]);
 
   // ---------- Bara El Salfa ----------
 
@@ -1319,16 +1192,15 @@ export function useRoom() {
   }, [activeRoomCode, profile.id, service]);
 
   const restartMeenGame = useCallback(async () => {
-    if (!activeRoomCode || generatingQuestionsRef.current) return;
+    if (!activeRoomCode) return;
     setError(null);
     try {
-      const aiDeck = await maybeGenerateAiDeckForGame(room, 'meen-feena');
-      await service.restartMeenGame(activeRoomCode, profile.id, aiDeck);
+      await service.restartMeenGame(activeRoomCode, profile.id);
       sound.startGame();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر إعادة بدء اللعبة.');
     }
-  }, [activeRoomCode, maybeGenerateAiDeckForGame, profile.id, room, service]);
+  }, [activeRoomCode, profile.id, service]);
 
   const simulateDemoMeenVotes = useCallback(async () => {
     if (!activeRoomCode || !service.simulateDemoMeenVotes) return;
@@ -1619,16 +1491,15 @@ export function useRoom() {
   }, [activeRoomCode, profile.id, service]);
 
   const restartWyrGame = useCallback(async () => {
-    if (!activeRoomCode || generatingQuestionsRef.current) return;
+    if (!activeRoomCode) return;
     setError(null);
     try {
-      const aiDeck = await maybeGenerateAiDeckForGame(room, 'would-you-rather');
-      await service.restartWyrGame(activeRoomCode, profile.id, aiDeck);
+      await service.restartWyrGame(activeRoomCode, profile.id);
       sound.startGame();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر بدء جولة جديدة.');
     }
-  }, [activeRoomCode, maybeGenerateAiDeckForGame, profile.id, room, service]);
+  }, [activeRoomCode, profile.id, service]);
 
   // ---------- Letter Challenge (تحدي الحروف) Actions ----------
 
@@ -2091,16 +1962,15 @@ export function useRoom() {
   }, [activeRoomCode, profile.id, service]);
 
   const restartIkhdaahomGame = useCallback(async () => {
-    if (!activeRoomCode || generatingQuestionsRef.current) return;
+    if (!activeRoomCode) return;
     setError(null);
     try {
-      const aiDeck = await maybeGenerateAiDeckForGame(room, 'ikhdaahom');
-      await service.restartIkhdaahomGame(activeRoomCode, profile.id, aiDeck);
+      await service.restartIkhdaahomGame(activeRoomCode, profile.id);
       sound.startGame();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر بدء جولة جديدة.');
     }
-  }, [activeRoomCode, maybeGenerateAiDeckForGame, profile.id, room, service]);
+  }, [activeRoomCode, profile.id, service]);
 
   // ---------- Mafia (مافيا) Actions ----------
 
@@ -2193,16 +2063,15 @@ export function useRoom() {
   }, [activeRoomCode, profile.id, service]);
 
   const restartMeenElaqrabGame = useCallback(async () => {
-    if (!activeRoomCode || generatingQuestionsRef.current) return;
+    if (!activeRoomCode) return;
     setError(null);
     try {
-      const aiDeck = await maybeGenerateAiDeckForGame(room, 'meen-elaqrab');
-      await service.restartMeenElaqrabGame(activeRoomCode, profile.id, aiDeck);
+      await service.restartMeenElaqrabGame(activeRoomCode, profile.id);
       sound.startGame();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر بدء جولة جديدة.');
     }
-  }, [activeRoomCode, maybeGenerateAiDeckForGame, profile.id, room, service]);
+  }, [activeRoomCode, profile.id, service]);
 
   // ---------- Who Am I (من أنا؟) Actions ----------
 
@@ -2293,16 +2162,15 @@ export function useRoom() {
   }, [activeRoomCode, profile.id, service]);
 
   const restartWhoAmIGame = useCallback(async () => {
-    if (!activeRoomCode || generatingQuestionsRef.current) return;
+    if (!activeRoomCode) return;
     setError(null);
     try {
-      const aiDeck = await maybeGenerateAiDeckForGame(room, 'who-am-i');
-      await service.restartWhoAmIGame(activeRoomCode, profile.id, aiDeck);
+      await service.restartWhoAmIGame(activeRoomCode, profile.id);
       sound.startGame();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر بدء جولة جديدة.');
     }
-  }, [activeRoomCode, maybeGenerateAiDeckForGame, profile.id, room, service]);
+  }, [activeRoomCode, profile.id, service]);
 
   // ---------- Mazad (مزاد) Actions ----------
 
@@ -2382,16 +2250,15 @@ export function useRoom() {
   }, [activeRoomCode, profile.id, service]);
 
   const restartMazadGame = useCallback(async () => {
-    if (!activeRoomCode || generatingQuestionsRef.current) return;
+    if (!activeRoomCode) return;
     setError(null);
     try {
-      const aiDeck = await maybeGenerateAiDeckForGame(room, 'mazad');
-      await service.restartMazadGame(activeRoomCode, profile.id, aiDeck);
+      await service.restartMazadGame(activeRoomCode, profile.id);
       sound.startGame();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر بدء جولة جديدة.');
     }
-  }, [activeRoomCode, maybeGenerateAiDeckForGame, profile.id, room, service]);
+  }, [activeRoomCode, profile.id, service]);
 
   // ---------- Trivia (معلومات عامة) Actions ----------
 
@@ -2426,16 +2293,15 @@ export function useRoom() {
   }, [activeRoomCode, profile.id, service]);
 
   const restartTriviaGame = useCallback(async () => {
-    if (!activeRoomCode || generatingQuestionsRef.current) return;
+    if (!activeRoomCode) return;
     setError(null);
     try {
-      const aiDeck = await maybeGenerateAiDeckForGame(room, 'trivia');
-      await service.restartTriviaGame(activeRoomCode, profile.id, aiDeck);
+      await service.restartTriviaGame(activeRoomCode, profile.id);
       sound.startGame();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر بدء جولة جديدة.');
     }
-  }, [activeRoomCode, maybeGenerateAiDeckForGame, profile.id, room, service]);
+  }, [activeRoomCode, profile.id, service]);
 
   // ---------- Buzzer (الجرس) Actions ----------
 
@@ -2487,16 +2353,15 @@ export function useRoom() {
   }, [activeRoomCode, profile.id, service]);
 
   const restartBuzzerGame = useCallback(async () => {
-    if (!activeRoomCode || generatingQuestionsRef.current) return;
+    if (!activeRoomCode) return;
     setError(null);
     try {
-      const aiDeck = await maybeGenerateAiDeckForGame(room, 'buzzer');
-      await service.restartBuzzerGame(activeRoomCode, profile.id, aiDeck);
+      await service.restartBuzzerGame(activeRoomCode, profile.id);
       sound.startGame();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر بدء جولة جديدة.');
     }
-  }, [activeRoomCode, maybeGenerateAiDeckForGame, profile.id, room, service]);
+  }, [activeRoomCode, profile.id, service]);
 
   // ---------- Flags (أعلام) Actions ----------
 
@@ -2548,16 +2413,15 @@ export function useRoom() {
   }, [activeRoomCode, profile.id, service]);
 
   const restartFlagsGame = useCallback(async () => {
-    if (!activeRoomCode || generatingQuestionsRef.current) return;
+    if (!activeRoomCode) return;
     setError(null);
     try {
-      const aiDeck = await maybeGenerateAiDeckForGame(room, 'flags');
-      await service.restartFlagsGame(activeRoomCode, profile.id, aiDeck);
+      await service.restartFlagsGame(activeRoomCode, profile.id);
       sound.startGame();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر بدء جولة جديدة.');
     }
-  }, [activeRoomCode, maybeGenerateAiDeckForGame, profile.id, room, service]);
+  }, [activeRoomCode, profile.id, service]);
 
   // ---------- Proverbs (أكمل المثل) Actions ----------
 
@@ -2609,16 +2473,15 @@ export function useRoom() {
   }, [activeRoomCode, profile.id, service]);
 
   const restartProverbsGame = useCallback(async () => {
-    if (!activeRoomCode || generatingQuestionsRef.current) return;
+    if (!activeRoomCode) return;
     setError(null);
     try {
-      const aiDeck = await maybeGenerateAiDeckForGame(room, 'proverbs');
-      await service.restartProverbsGame(activeRoomCode, profile.id, aiDeck);
+      await service.restartProverbsGame(activeRoomCode, profile.id);
       sound.startGame();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر بدء جولة جديدة.');
     }
-  }, [activeRoomCode, maybeGenerateAiDeckForGame, profile.id, room, service]);
+  }, [activeRoomCode, profile.id, service]);
 
   // ---------- Royal Rumble (الرويال رامبل) ----------
 
@@ -2850,16 +2713,6 @@ export function useRoom() {
     [activeRoomCode, profile.id, service],
   );
 
-  const updateUseAiQuestions = useCallback(
-    async (enabled: boolean) => {
-      if (!activeRoomCode || !service.updateUseAiQuestions) return;
-      setError(null);
-      sound.click();
-      await service.updateUseAiQuestions(activeRoomCode, profile.id, enabled);
-    },
-    [activeRoomCode, profile.id, service],
-  );
-
   const resetScores = useCallback(async () => {
     if (!activeRoomCode || !service.resetScores) return;
     setError(null);
@@ -3042,7 +2895,6 @@ export function useRoom() {
     isHost,
     inviteCode,
     isBusy,
-    isGeneratingQuestions,
     error,
     clearError: () => setError(null),
     roomNotice,
@@ -3239,7 +3091,6 @@ export function useRoom() {
     updatePlayerAvatar,
     updatePlayerName,
     updateTimerEnabled,
-    updateUseAiQuestions,
     resetScores,
     addBotPlayer,
     addDemoPlayer: service.addDemoPlayer ? addDemoPlayer : undefined,

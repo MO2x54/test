@@ -258,7 +258,6 @@ export function canActorControlWhoAmITurn(
 export function createWhoAmIGamePatch(
   room: RoomState,
   overrideSettings?: WhoAmISettings,
-  aiCharactersOverride?: WhoAmICharacter[],
 ): {
   whoAmISettings: WhoAmISettings;
   whoAmIGame: WhoAmIGameState;
@@ -303,14 +302,7 @@ export function createWhoAmIGamePatch(
 
   const usedRoomIds = room.usedWhoAmICharacterIds ?? [];
   const priorPrompts = room.usedQuizPrompts?.['who-am-i'] ?? [];
-  const freshAi = Array.isArray(aiCharactersOverride)
-    ? filterFreshQuizItems(aiCharactersOverride, priorPrompts, (c) => c.name)
-    : [];
-  const customCharacters =
-    freshAi.length > 0 ? freshAi.slice(0, totalRounds) : undefined;
-  const picked = customCharacters
-    ? { character: customCharacters[0], nextUsedIds: usedRoomIds }
-    : pickRandomWhoAmICharacter(settings.category, usedRoomIds, priorPrompts);
+  const picked = pickRandomWhoAmICharacter(settings.category, usedRoomIds, priorPrompts);
 
   const matchScores: Record<string, number> = {};
   const solvedCountByPlayer: Record<string, number> = {};

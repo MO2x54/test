@@ -4,14 +4,11 @@ import {
   ROYAL_RUMBLE_PROMPTS,
 } from '../data/royalRumbleData';
 import type {
-  AiRoundEvaluation,
   BotDifficulty,
-  Player,
   RoomState,
   RoyalRumbleAnswer,
   RoyalRumbleEntryStatus,
   RoyalRumbleGameState,
-  RoyalRumbleHostAction,
   RoyalRumbleJudgeAction,
   RoyalRumblePrompt,
   RoyalRumbleRoundEntry,
@@ -19,7 +16,7 @@ import type {
   RoyalRumbleSettings,
 } from '../types/game';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { mergeUsedQuizPrompts, normalizeQuizPromptText } from './quizDedupe';
+import { mergeUsedQuizPromptsMap } from './quizDedupe';
 
 function shuffleArray<T>(items: T[]): T[] {
   const copy = [...items];
@@ -150,7 +147,6 @@ function buildPromptDeck(
 export function createRoyalRumbleGamePatch(
   room: RoomState,
   now = Date.now(),
-  customDeck?: RoyalRumblePrompt[],
 ): {
   royalRumbleSettings: RoyalRumbleSettings;
   royalRumbleGame: RoyalRumbleGameState;
@@ -161,28 +157,11 @@ export function createRoyalRumbleGamePatch(
   const prevUsed = Array.isArray(room.usedRoyalRumblePromptIds)
     ? room.usedRoyalRumblePromptIds
     : [];
-  const { deck: localDeck, updatedUsedIds } = buildPromptDeck(
+  const { deck, updatedUsedIds } = buildPromptDeck(
     settings.category,
     settings.totalRounds,
     prevUsed,
   );
-
-  let deck: RoyalRumblePrompt[] = localDeck;
-  if (Array.isArray(customDeck) && customDeck.length > 0) {
-    const seen = new Set<string>();
-    const combined: RoyalRumblePrompt[] = [];
-    for (const item of [...customDeck, ...localDeck]) {
-      if (!item?.prompt) continue;
-      const key = normalizeQuizPromptText(item.prompt);
-      if (!key || seen.has(key)) continue;
-      seen.add(key);
-      combined.push(item);
-      if (combined.length >= settings.totalRounds) break;
-    }
-    if (combined.length > 0) {
-      deck = combined;
-    }
-  }
 
   const firstPrompt = deck[0] ?? ROYAL_RUMBLE_PROMPTS[0];
   const players = Object.values(room.players ?? {});
@@ -203,7 +182,7 @@ export function createRoyalRumbleGamePatch(
   return {
     royalRumbleSettings: settings,
     usedRoyalRumblePromptIds: updatedUsedIds,
-    usedQuizPrompts: mergeUsedQuizPrompts(
+    usedQuizPrompts: mergeUsedQuizPromptsMap(
       room.usedQuizPrompts,
       'royal-rumble',
       deck.map((d) => d.prompt),
@@ -224,7 +203,6 @@ export function createRoyalRumbleGamePatch(
       matchScores,
       uniqueCounts,
       duplicateCounts,
-      aiReview: null,
       startedAt: now,
     },
   };
@@ -386,153 +364,6 @@ export function resolveRoyalRumbleRound(
       phase: 'review',
       writingEndsAt: null,
       roundSummary,
-      matchScores: nextMatchScores,
-      uniqueCounts: nextUniqueCounts,
-      duplicateCounts: nextDuplicateCounts,
-    },
-    scores: nextRoomScores,
-  };
-}
-
-export function applyRoyalRumbleAiEvaluation(
-  room: RoomState,
-  game: RoyalRumbleGameState,
-  hostId: string,
-  evaluation: AiRoundEvaluation,
-  applyRulings: boolean,
-  now = Date.now(),
-): {
-  royalRumbleGame: RoyalRumbleGameState;
-  scores: Record<string, number>;
-} {
-  if (game.phase !== 'review' || !game.roundSummary) {
-    return { royalRumbleGame: game, scores: room.scores ?? {} };
-  }
-
-  const savedReview: AiRoundEvaluation = {
-    ...evaluation,
-    appliedByHost: applyRulings,
-  };
-
-  if (!applyRulings) {
-    return {
-      royalRumbleGame: {
-        ...game,
-        aiReview: savedReview,
-      },
-      scores: room.scores ?? {},
-    };
-  }
-
-  const prevEntries = game.roundSummary.entries ?? [];
-  const prevByPlayer: Record<string, RoyalRumbleRoundEntry> = {};
-  for (const e of prevEntries) {
-    prevByPlayer[e.playerId] = e;
-  }
-
-  // Count how many valid entries share each AI duplicateGroup
-  const dupCounts: Record<string, number> = {};
-  for (const e of prevEntries) {
-    const v = evaluation.verdicts?.[e.playerId];
-    const grp = v?.isValid && v.duplicateGroup ? v.duplicateGroup.trim() : '';
-    if (grp) {
-      dupCounts[grp] = (dupCounts[grp] ?? 0) + 1;
-    }
-  }
-
-  const mutable = prevEntries.map((e) => {
-    const v = evaluation.verdicts?.[e.playerId];
-    if (!e.normalizedText || !v) {
-      return {
-        playerId: e.playerId,
-        rawText: e.rawText,
-        normalizedText: e.normalizedText,
-        hostOverride: e.hostOverride ?? null,
-        mergedWithGroupKey: e.mergedWithGroupKey ?? null,
-      };
-    }
-
-    if (!v.isValid) {
-      return {
-        playerId: e.playerId,
-        rawText: e.rawText,
-        normalizedText: e.normalizedText,
-        hostOverride: 'reject' as const,
-        mergedWithGroupKey: null,
-      };
-    }
-
-    const grp = v.duplicateGroup ? v.duplicateGroup.trim() : '';
-    const sharedKey = grp && (dupCounts[grp] ?? 0) >= 2 ? `ai_grp_${grp}` : null;
-    return {
-      playerId: e.playerId,
-      rawText: e.rawText,
-      normalizedText: e.normalizedText,
-      hostOverride: null as 'accept' | 'reject' | null,
-      mergedWithGroupKey: sharedKey,
-    };
-  });
-
-  const { entries, uniqueCount, duplicateCount } = evaluateRoyalRumbleEntries(mutable);
-
-  const nextMatchScores = { ...(game.matchScores ?? {}) };
-  const nextUniqueCounts = { ...(game.uniqueCounts ?? {}) };
-  const nextDuplicateCounts = { ...(game.duplicateCounts ?? {}) };
-  const nextRoomScores = { ...(room.scores ?? {}) };
-
-  for (const nextEntry of entries) {
-    const prev = prevByPlayer[nextEntry.playerId];
-    const prevPts = prev?.pointsEarned ?? 0;
-    const ptsDelta = nextEntry.pointsEarned - prevPts;
-    if (ptsDelta !== 0) {
-      nextMatchScores[nextEntry.playerId] = Math.max(
-        0,
-        (nextMatchScores[nextEntry.playerId] ?? 0) + ptsDelta,
-      );
-      nextRoomScores[nextEntry.playerId] = Math.max(
-        0,
-        (nextRoomScores[nextEntry.playerId] ?? 0) + ptsDelta,
-      );
-    }
-
-    const wasUnique = prev?.status === 'unique' ? 1 : 0;
-    const isUnique = nextEntry.status === 'unique' ? 1 : 0;
-    if (wasUnique !== isUnique) {
-      nextUniqueCounts[nextEntry.playerId] = Math.max(
-        0,
-        (nextUniqueCounts[nextEntry.playerId] ?? 0) + (isUnique - wasUnique),
-      );
-    }
-
-    const wasDup = prev?.status === 'duplicate' ? 1 : 0;
-    const isDup = nextEntry.status === 'duplicate' ? 1 : 0;
-    if (wasDup !== isDup) {
-      nextDuplicateCounts[nextEntry.playerId] = Math.max(
-        0,
-        (nextDuplicateCounts[nextEntry.playerId] ?? 0) + (isDup - wasDup),
-      );
-    }
-  }
-
-  const hostName = room.players?.[hostId]?.name ?? 'الهوست';
-  const lastHostAction: RoyalRumbleHostAction = {
-    id: `rr-ai-judge-${now}-${Math.random().toString(36).slice(2, 6)}`,
-    actorName: hostName,
-    summary: `طبّق ${hostName} مراجعة الذكاء الاصطناعي على إجابات الجولة (ويمكن التعديل اليدوي في أي وقت)`,
-    at: now,
-  };
-
-  return {
-    royalRumbleGame: {
-      ...game,
-      aiReview: savedReview,
-      roundSummary: {
-        ...game.roundSummary,
-        entries,
-        uniqueCount,
-        duplicateCount,
-        lastHostAction,
-      },
       matchScores: nextMatchScores,
       uniqueCounts: nextUniqueCounts,
       duplicateCounts: nextDuplicateCounts,
@@ -794,7 +625,6 @@ export function applyNextRoyalRumbleRound(
     writingEndsAt,
     answers: {},
     roundSummary: null,
-    aiReview: null,
   };
 }
 
@@ -914,7 +744,6 @@ export function normalizeRoyalRumbleGame(
       g.duplicateCounts && typeof g.duplicateCounts === 'object'
         ? g.duplicateCounts
         : {},
-    aiReview: g.aiReview && typeof g.aiReview === 'object' ? g.aiReview : null,
     startedAt: Number(g.startedAt) || Date.now(),
   };
 }

@@ -6,7 +6,7 @@ import {
   PROVERBS_BANK,
 } from '../data/proverbsData';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { filterFreshQuizItems, mergeUsedQuizPromptsMap } from './quizDedupe';
+import { mergeUsedQuizPromptsMap } from './quizDedupe';
 import type {
   BotDifficulty,
   Player,
@@ -189,10 +189,7 @@ export function haveAllActiveProverbsPlayersAnswered(
   return activeIds.every((id) => isValidProverbsAnswer(answers[id], roundMode));
 }
 
-export function createProverbsGamePatch(
-  room: RoomState,
-  aiDeckOverride?: ProverbsQuestion[],
-): {
+export function createProverbsGamePatch(room: RoomState): {
   proverbsSettings: ProverbsSettings;
   proverbsGame: ProverbsGameState;
   usedProverbIds: string[];
@@ -230,41 +227,15 @@ export function createProverbsGamePatch(
   };
 
   const priorPrompts = room.usedQuizPrompts?.proverbs ?? [];
-  const freshAi = Array.isArray(aiDeckOverride)
-    ? filterFreshQuizItems(
-        aiDeckOverride,
-        priorPrompts,
-        (p) => p.fullText || p.promptPart,
-        (p) => [p.promptPart],
-      )
-    : [];
-
-  let deck: ProverbsQuestion[];
-  let nextUsedIds: string[];
-  if (freshAi.length >= totalRounds) {
-    deck = freshAi.slice(0, totalRounds);
-    nextUsedIds = room.usedProverbIds ?? [];
-  } else if (freshAi.length > 0) {
-    const picked = pickProverbsQuestionDeck(
-      category,
-      totalRounds - freshAi.length,
-      answerMode,
-      room.usedProverbIds ?? [],
-      [...priorPrompts, ...freshAi.flatMap((p) => [p.fullText, p.promptPart])],
-    );
-    deck = [...freshAi, ...picked.deck].slice(0, totalRounds);
-    nextUsedIds = picked.nextUsedIds;
-  } else {
-    const picked = pickProverbsQuestionDeck(
-      category,
-      totalRounds,
-      answerMode,
-      room.usedProverbIds ?? [],
-      priorPrompts,
-    );
-    deck = picked.deck;
-    nextUsedIds = picked.nextUsedIds;
-  }
+  const picked = pickProverbsQuestionDeck(
+    category,
+    totalRounds,
+    answerMode,
+    room.usedProverbIds ?? [],
+    priorPrompts,
+  );
+  const deck = picked.deck;
+  const nextUsedIds = picked.nextUsedIds;
 
   const fb = PROVERBS_BANK[0];
   const safeDeck: ProverbsQuestion[] =

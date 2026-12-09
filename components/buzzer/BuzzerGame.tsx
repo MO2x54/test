@@ -33,7 +33,11 @@ import {
 import { stripParentheticalExtras } from '../../lib/quizOptionSanitizer';
 import { getServerNow } from '../../lib/serverTime';
 import { sound } from '../../lib/sound';
-import type { BuzzerGameState, Player, RoomState } from '../../types/game';
+import type {
+  BuzzerGameState,
+  Player,
+  RoomState,
+} from '../../types/game';
 import { OptionVoterBadges, type OptionVoterEntry } from '../OptionVoterBadges';
 import { WinnerPodium } from '../WinnerPodium';
 
@@ -43,7 +47,6 @@ interface BuzzerGameProps {
   players: Player[];
   currentPlayerId: string;
   isHost: boolean;
-  isGeneratingQuestions?: boolean;
   onPressBuzzer: () => Promise<boolean> | void;
   onSubmitAnswer: (
     payload: number | { optionIndex?: number | null; text?: string },
@@ -66,7 +69,6 @@ export function BuzzerGame({
   players,
   currentPlayerId,
   isHost,
-  isGeneratingQuestions = false,
   onPressBuzzer,
   onSubmitAnswer,
   onResolveTimeout,
@@ -117,7 +119,9 @@ export function BuzzerGame({
     remainingSec: autoAdvanceRemainingSec,
     cancelAutoAdvance,
   } = useAutoAdvance({
-    active: game.phase === 'round-results' && Boolean(game.roundSummary),
+    active:
+      game.phase === 'round-results' &&
+      Boolean(game.roundSummary),
     isHost,
     roundKey: game.roundNumber,
     autoAdvanceSec: game.autoAdvanceSec,
@@ -384,8 +388,7 @@ export function BuzzerGame({
           })}
           currentPlayerId={currentPlayerId}
           isHost={isHost}
-          isBusy={isGeneratingQuestions}
-          playAgainLabel={isGeneratingQuestions ? 'جاري تحضير الأسئلة...' : 'العب مرة أخرى'}
+          playAgainLabel="العب مرة أخرى"
           lobbyLabel="رجوع للغرفة"
           waitingMessage="بانتظار صاحب الغرفة لبدء تحدٍ جديد أو العودة للغرفة"
           onPlayAgain={() => void onRestartGame()}
@@ -940,6 +943,7 @@ export function BuzzerGame({
                         </span>
                       )}
                     </div>
+
                     <div className="space-y-2.5">
                       {summary.attempts.map((att, idx) => {
                         const p = playerMap[att.playerId];

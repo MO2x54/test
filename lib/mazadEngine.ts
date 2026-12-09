@@ -5,7 +5,7 @@ import {
 } from '../data/mazadPrompts';
 import { normalizeSharedQuizCategoryId } from '../data/quizCategories';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { filterFreshQuizItems, mergeUsedQuizPromptsMap } from './quizDedupe';
+import { mergeUsedQuizPromptsMap } from './quizDedupe';
 import type {
   BotDifficulty,
   MazadBidEntry,
@@ -115,10 +115,7 @@ export function getNonPassedActivePlayerIds(
   return getActiveMazadPlayerIds(players).filter((id) => !passedPlayerIds[id]);
 }
 
-export function createMazadGamePatch(
-  room: RoomState,
-  aiDeckOverride?: MazadPrompt[],
-): {
+export function createMazadGamePatch(room: RoomState): {
   mazadSettings: MazadSettings;
   mazadGame: MazadGameState;
   usedMazadPromptIds: string[];
@@ -156,34 +153,14 @@ export function createMazadGamePatch(
   };
 
   const priorPrompts = room.usedQuizPrompts?.mazad ?? [];
-  const freshAi = Array.isArray(aiDeckOverride)
-    ? filterFreshQuizItems(aiDeckOverride, priorPrompts, (p) => p.title)
-    : [];
-
-  let deck: MazadPrompt[];
-  let nextUsedIds: string[];
-  if (freshAi.length >= totalRounds) {
-    deck = freshAi.slice(0, totalRounds);
-    nextUsedIds = room.usedMazadPromptIds ?? [];
-  } else if (freshAi.length > 0) {
-    const picked = pickMazadPromptDeck(
-      category,
-      totalRounds - freshAi.length,
-      room.usedMazadPromptIds ?? [],
-      [...priorPrompts, ...freshAi.map((p) => p.title)],
-    );
-    deck = [...freshAi, ...picked.deck].slice(0, totalRounds);
-    nextUsedIds = picked.nextUsedIds;
-  } else {
-    const picked = pickMazadPromptDeck(
-      category,
-      totalRounds,
-      room.usedMazadPromptIds ?? [],
-      priorPrompts,
-    );
-    deck = picked.deck;
-    nextUsedIds = picked.nextUsedIds;
-  }
+  const picked = pickMazadPromptDeck(
+    category,
+    totalRounds,
+    room.usedMazadPromptIds ?? [],
+    priorPrompts,
+  );
+  const deck = picked.deck;
+  const nextUsedIds = picked.nextUsedIds;
 
   const safeDeck = deck.length > 0 ? deck : [MAZAD_PROMPTS[0]];
   const firstPrompt = safeDeck[0];

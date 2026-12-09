@@ -1,20 +1,12 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# لمّتنا — ألعاب جماعية أونلاين
 
-# Run and deploy your AI Studio app
+منصة ألعاب جماعية عربية تعمل عبر الويب مع مزامنة فورية عبر Firebase Realtime Database وبنك أسئلة ومواقف محلي ضخم ومنظم.
 
-This contains everything you need to run your app locally.
+## التشغيل المحلي
 
-View your app in AI Studio: https://ai.studio/apps/0a2d1596-374b-4dd4-b2d3-6a08825e5143
+**المتطلبات:** Node.js
 
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
+1. تثبيت الحزم:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
+2. تشغيل التطبيق:
    `npm run dev`

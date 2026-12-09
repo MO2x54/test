@@ -44,33 +44,6 @@ export type SharedQuizCategoryId =
 
 export type SharedQuizConcreteCategoryId = Exclude<SharedQuizCategoryId, 'mixed'>;
 
-export type AiQuizDifficulty = 'mixed' | 'easy' | 'medium' | 'hard';
-
-export type AiEvaluatableGameId =
-  | 'royal-rumble'
-  | 'mazad'
-  | 'word-rush'
-  | 'letter-challenge'
-  | 'buzzer';
-
-export interface AiAnswerVerdict {
-  entryId: string;
-  playerId?: string;
-  isValid: boolean;
-  score: number;
-  maxScore: number;
-  comment: string;
-  duplicateGroup?: string | null;
-}
-
-export interface AiRoundEvaluation {
-  evaluatedAt: number;
-  roundKey: string;
-  summaryComment: string;
-  verdicts: Record<string, AiAnswerVerdict>;
-  appliedByHost?: boolean;
-}
-
 // ---------- Bara El Salfa Types ----------
 
 export type BaraCategoryId =
@@ -513,7 +486,6 @@ export interface LetterGameState {
   busStoppedById?: string | null;
   roundPoints: Record<string, number>;
   matchScores: Record<string, number>;
-  aiReview?: AiRoundEvaluation | null;
 }
 
 // ---------- Snakes & Ladders (السلم والثعبان) Types ----------
@@ -1336,7 +1308,6 @@ export interface MazadGameState {
   matchScores: Record<string, number>;
   successfulBidsByPlayer: Record<string, number>;
   wonAuctionsByPlayer: Record<string, number>;
-  aiReview?: AiRoundEvaluation | null;
   startedAt: number;
 }
 
@@ -1485,7 +1456,6 @@ export interface BuzzerGameState {
   matchScores: Record<string, number>;
   correctBuzzes: Record<string, number>;
   stealsCount: Record<string, number>;
-  aiReview?: AiRoundEvaluation | null;
   startedAt: number;
 }
 
@@ -1752,7 +1722,6 @@ export interface RoyalRumbleGameState {
   matchScores: Record<string, number>;
   uniqueCounts: Record<string, number>;
   duplicateCounts: Record<string, number>;
-  aiReview?: AiRoundEvaluation | null;
   startedAt: number;
 }
 
@@ -1819,7 +1788,6 @@ export interface WordRushGameState {
   roundSummary: WordRushRoundSummary | null;
   matchScores: Record<string, number>;
   totalAcceptedWords: Record<string, number>;
-  aiReview?: AiRoundEvaluation | null;
   startedAt: number;
 }
 
@@ -1868,7 +1836,6 @@ export interface RoomState {
   createdAt: number;
   updatedAt: number;
   timerEnabled?: boolean;
-  useAiQuestions?: boolean;
   players: Record<string, Player>;
   kickedPlayerIds?: Record<string, number>;
   kickedDeviceIds?: Record<string, number>;
@@ -1971,7 +1938,6 @@ export interface RoomService {
   leaveRoom(code: string, playerId: string): Promise<void>;
   updatePlayerAvatar(code: string, playerId: string, avatarId: string): Promise<void>;
   updateTimerEnabled(code: string, hostId: string, enabled: boolean): Promise<void>;
-  updateUseAiQuestions(code: string, hostId: string, enabled: boolean): Promise<void>;
   resetScores(code: string, hostId: string): Promise<void>;
   selectGame(code: string, hostId: string, gameId: GameId): Promise<void>;
   updateBaraSettings(code: string, hostId: string, settings: BaraSettings): Promise<void>;
@@ -2067,7 +2033,7 @@ export interface RoomService {
     hostId: string,
     settings: WordRushSettings,
   ): Promise<void>;
-  startGame(code: string, hostId: string, aiDeck?: unknown): Promise<void>;
+  startGame(code: string, hostId: string): Promise<void>;
   // Bara El Salfa actions
   startNextBaraRound(code: string, hostId: string): Promise<void>;
   markBaraReady(code: string, playerId: string): Promise<void>;
@@ -2082,7 +2048,7 @@ export interface RoomService {
   skipMeenRound(code: string, hostId: string): Promise<void>;
   revealMeenRound(code: string, hostId: string): Promise<void>;
   nextMeenRound(code: string, hostId: string): Promise<void>;
-  restartMeenGame(code: string, hostId: string, aiDeck?: unknown): Promise<void>;
+  restartMeenGame(code: string, hostId: string): Promise<void>;
   simulateDemoMeenVotes?(code: string, hostId: string): Promise<void>;
   // Codenames actions
   assignCodenamesPlayer(
@@ -2155,7 +2121,7 @@ export interface RoomService {
   castWyrVote(code: string, voterId: string, choice: WyrChoice): Promise<void>;
   revealWyrRound(code: string, hostId: string): Promise<void>;
   nextWyrRound(code: string, hostId: string): Promise<void>;
-  restartWyrGame(code: string, hostId: string, aiDeck?: unknown): Promise<void>;
+  restartWyrGame(code: string, hostId: string): Promise<void>;
   // Letter Challenge (تحدي الحروف) actions
   submitLetterAnswers(
     code: string,
@@ -2275,7 +2241,7 @@ export interface RoomService {
   ): Promise<void>;
   revealIkhdaahomRound(code: string, hostId: string): Promise<void>;
   nextIkhdaahomRound(code: string, hostId: string): Promise<void>;
-  restartIkhdaahomGame(code: string, hostId: string, aiDeck?: unknown): Promise<void>;
+  restartIkhdaahomGame(code: string, hostId: string): Promise<void>;
   // Mafia (مافيا) actions
   submitMafiaNightAction(
     code: string,
@@ -2299,7 +2265,7 @@ export interface RoomService {
   ): Promise<void>;
   revealMeenElaqrabRound(code: string, hostId: string): Promise<void>;
   nextMeenElaqrabRound(code: string, hostId: string): Promise<void>;
-  restartMeenElaqrabGame(code: string, hostId: string, aiDeck?: unknown): Promise<void>;
+  restartMeenElaqrabGame(code: string, hostId: string): Promise<void>;
   // Who Am I (من أنا؟) actions
   revealWhoAmIHint(code: string, actorId: string, forceManual?: boolean): Promise<void>;
   submitWhoAmIGuess(
@@ -2325,7 +2291,7 @@ export interface RoomService {
   ): Promise<void>;
   endWhoAmITurn(code: string, actorId: string): Promise<void>;
   nextWhoAmITurn(code: string, hostId: string): Promise<void>;
-  restartWhoAmIGame(code: string, hostId: string, aiDeck?: unknown): Promise<void>;
+  restartWhoAmIGame(code: string, hostId: string): Promise<void>;
   // Mazad (مزاد) actions
   placeMazadBid(code: string, actorId: string, amount: number): Promise<void>;
   passMazadBid(code: string, actorId: string): Promise<void>;
@@ -2343,12 +2309,12 @@ export interface RoomService {
   ): Promise<void>;
   finalizeMazadReview(code: string, actorId: string): Promise<void>;
   nextMazadRound(code: string, hostId: string): Promise<void>;
-  restartMazadGame(code: string, hostId: string, aiDeck?: unknown): Promise<void>;
+  restartMazadGame(code: string, hostId: string): Promise<void>;
   // Trivia (معلومات عامة) actions
   submitTriviaAnswer(code: string, playerId: string, optionIndex: number): Promise<void>;
   revealTriviaRound(code: string, hostId: string): Promise<void>;
   nextTriviaRound(code: string, hostId: string): Promise<void>;
-  restartTriviaGame(code: string, hostId: string, aiDeck?: unknown): Promise<void>;
+  restartTriviaGame(code: string, hostId: string): Promise<void>;
   // Buzzer (الجرس) actions
   pressBuzzer(code: string, playerId: string): Promise<boolean>;
   submitBuzzerAnswer(
@@ -2364,7 +2330,7 @@ export interface RoomService {
     decision: 'accept' | 'reject',
   ): Promise<void>;
   nextBuzzerRound(code: string, hostId: string): Promise<void>;
-  restartBuzzerGame(code: string, hostId: string, aiDeck?: unknown): Promise<void>;
+  restartBuzzerGame(code: string, hostId: string): Promise<void>;
   // Flags (أعلام) actions
   submitFlagsAnswer(
     code: string,
@@ -2379,7 +2345,7 @@ export interface RoomService {
     action: 'toggle-correct' | 'add-10' | 'sub-10',
   ): Promise<void>;
   nextFlagsRound(code: string, hostId: string): Promise<void>;
-  restartFlagsGame(code: string, hostId: string, aiDeck?: unknown): Promise<void>;
+  restartFlagsGame(code: string, hostId: string): Promise<void>;
   // Proverbs (أكمل المثل) actions
   submitProverbsAnswer(
     code: string,
@@ -2394,7 +2360,7 @@ export interface RoomService {
     action: 'toggle-correct' | 'add-10' | 'sub-10',
   ): Promise<void>;
   nextProverbsRound(code: string, hostId: string): Promise<void>;
-  restartProverbsGame(code: string, hostId: string, aiDeck?: unknown): Promise<void>;
+  restartProverbsGame(code: string, hostId: string): Promise<void>;
   // Royal Rumble (الرويال رامبل) actions
   submitRoyalRumbleAnswer(
     code: string,
@@ -2408,7 +2374,7 @@ export interface RoomService {
     action: RoyalRumbleJudgeAction,
   ): Promise<void>;
   nextRoyalRumbleRound(code: string, hostId: string): Promise<void>;
-  restartRoyalRumbleGame(code: string, hostId: string, aiDeck?: unknown): Promise<void>;
+  restartRoyalRumbleGame(code: string, hostId: string): Promise<void>;
   // Word Rush (لعبة الكلمات) actions
   startWordRushLetterRound(
     code: string,
@@ -2439,14 +2405,6 @@ export interface RoomService {
     options?: { nextDurationSec?: number; nextLetter?: string },
   ): Promise<void>;
   restartWordRushGame(code: string, hostId: string): Promise<void>;
-  // Synced AI answer review across open-ended games
-  saveGameAiReview(
-    code: string,
-    hostId: string,
-    gameId: AiEvaluatableGameId,
-    evaluation: AiRoundEvaluation,
-    applyRulings: boolean,
-  ): Promise<void>;
   // Room lifecycle & Bot actions
   returnToLobby(code: string, hostId: string): Promise<void>;
   kickPlayer(code: string, hostId: string, targetPlayerId: string): Promise<void>;

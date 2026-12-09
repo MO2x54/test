@@ -3,7 +3,7 @@ import {
   pickWyrQuestionDeck,
 } from '../data/wyrQuestions';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { filterFreshQuizItems, mergeUsedQuizPromptsMap } from './quizDedupe';
+import { mergeUsedQuizPromptsMap } from './quizDedupe';
 import type {
   Player,
   RoomState,
@@ -54,10 +54,7 @@ export function haveAllActiveWyrPlayersVoted(
   return ids.every((id) => votes[id] === 'A' || votes[id] === 'B');
 }
 
-export function createWyrGamePatch(
-  room: RoomState,
-  aiDeckOverride?: WyrQuestion[],
-): {
+export function createWyrGamePatch(room: RoomState): {
   wyrGame: WyrGameState;
   usedWyrQuestionIds: string[];
   usedQuizPrompts: Partial<Record<import('../types/game').GameId, string[]>>;
@@ -71,35 +68,13 @@ export function createWyrGamePatch(
   const settings = getEffectiveWyrSettings(room);
   const customList = room.customWyrQuestions ?? [];
   const priorPrompts = room.usedQuizPrompts?.['would-you-rather'] ?? [];
-  const freshAi = Array.isArray(aiDeckOverride)
-    ? filterFreshQuizItems(
-        aiDeckOverride,
-        priorPrompts,
-        (q) => `${q.optionA} | ${q.optionB}`,
-      )
-    : [];
-
-  let deck: WyrQuestion[];
-  if (freshAi.length >= settings.totalRounds) {
-    deck = freshAi.slice(0, settings.totalRounds);
-  } else if (freshAi.length > 0) {
-    const backfill = pickWyrQuestionDeck(
-      settings.category,
-      settings.totalRounds - freshAi.length,
-      room.usedWyrQuestionIds ?? [],
-      customList,
-      [...priorPrompts, ...freshAi.map((q) => `${q.optionA} | ${q.optionB}`)],
-    );
-    deck = [...freshAi, ...backfill].slice(0, settings.totalRounds);
-  } else {
-    deck = pickWyrQuestionDeck(
-      settings.category,
-      settings.totalRounds,
-      room.usedWyrQuestionIds ?? [],
-      customList,
-      priorPrompts,
-    );
-  }
+  const deck = pickWyrQuestionDeck(
+    settings.category,
+    settings.totalRounds,
+    room.usedWyrQuestionIds ?? [],
+    customList,
+    priorPrompts,
+  );
 
   const matchScores: Record<string, number> = {};
   const majorityMatches: Record<string, number> = {};

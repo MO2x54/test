@@ -1,6 +1,6 @@
 import { normalizeSharedQuizCategoryId } from '../data/quizCategories';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { filterFreshQuizItems, mergeUsedQuizPromptsMap } from './quizDedupe';
+import { mergeUsedQuizPromptsMap } from './quizDedupe';
 import {
   sanitizeTriviaQuestion,
   stripParentheticalExtras,
@@ -49,10 +49,7 @@ export function haveAllActiveTriviaPlayersAnswered(
   });
 }
 
-export function createTriviaGamePatch(
-  room: RoomState,
-  aiDeckOverride?: TriviaQuestion[],
-): {
+export function createTriviaGamePatch(room: RoomState): {
   triviaSettings: TriviaSettings;
   triviaGame: TriviaGameState;
   usedTriviaQuestionIds: string[];
@@ -88,34 +85,14 @@ export function createTriviaGamePatch(
   };
 
   const priorPrompts = room.usedQuizPrompts?.trivia ?? [];
-  const freshAi = Array.isArray(aiDeckOverride)
-    ? filterFreshQuizItems(aiDeckOverride, priorPrompts, (q) => q.question)
-    : [];
-
-  let deck: TriviaQuestion[];
-  let nextUsedIds: string[];
-  if (freshAi.length >= totalRounds) {
-    deck = freshAi.slice(0, totalRounds);
-    nextUsedIds = room.usedTriviaQuestionIds ?? [];
-  } else if (freshAi.length > 0) {
-    const picked = pickTriviaQuestionDeck(
-      category,
-      totalRounds - freshAi.length,
-      room.usedTriviaQuestionIds ?? [],
-      [...priorPrompts, ...freshAi.map((q) => q.question)],
-    );
-    deck = [...freshAi, ...picked.deck].slice(0, totalRounds);
-    nextUsedIds = picked.nextUsedIds;
-  } else {
-    const picked = pickTriviaQuestionDeck(
-      category,
-      totalRounds,
-      room.usedTriviaQuestionIds ?? [],
-      priorPrompts,
-    );
-    deck = picked.deck;
-    nextUsedIds = picked.nextUsedIds;
-  }
+  const picked = pickTriviaQuestionDeck(
+    category,
+    totalRounds,
+    room.usedTriviaQuestionIds ?? [],
+    priorPrompts,
+  );
+  const deck = picked.deck;
+  const nextUsedIds = picked.nextUsedIds;
   const safeDeck = (deck.length > 0 ? deck : [TRIVIA_QUESTIONS[0]]).map(
     sanitizeTriviaQuestion,
   );

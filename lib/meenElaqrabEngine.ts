@@ -5,7 +5,7 @@ import {
 } from '../data/meenElaqrabQuestions';
 import { normalizeSharedQuizCategoryId } from '../data/quizCategories';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { filterFreshQuizItems, mergeUsedQuizPromptsMap } from './quizDedupe';
+import { mergeUsedQuizPromptsMap } from './quizDedupe';
 import type {
   BotDifficulty,
   MeenElaqrabEntry,
@@ -85,10 +85,7 @@ export function haveAllActiveMeenElaqrabPlayersGuessed(
   );
 }
 
-export function createMeenElaqrabGamePatch(
-  room: RoomState,
-  aiDeckOverride?: MeenElaqrabQuestion[],
-): {
+export function createMeenElaqrabGamePatch(room: RoomState): {
   meenElaqrabSettings: MeenElaqrabSettings;
   meenElaqrabGame: MeenElaqrabGameState;
   usedMeenElaqrabQuestionIds: string[];
@@ -117,34 +114,14 @@ export function createMeenElaqrabGamePatch(
   };
 
   const priorPrompts = room.usedQuizPrompts?.['meen-elaqrab'] ?? [];
-  const freshAi = Array.isArray(aiDeckOverride)
-    ? filterFreshQuizItems(aiDeckOverride, priorPrompts, (q) => q.prompt)
-    : [];
-
-  let questionDeck: MeenElaqrabQuestion[];
-  let nextUsedIds: string[];
-  if (freshAi.length >= settings.totalRounds) {
-    questionDeck = freshAi.slice(0, settings.totalRounds);
-    nextUsedIds = room.usedMeenElaqrabQuestionIds ?? [];
-  } else if (freshAi.length > 0) {
-    const picked = pickMeenElaqrabDeck(
-      settings.totalRounds - freshAi.length,
-      room.usedMeenElaqrabQuestionIds ?? [],
-      settings.category,
-      [...priorPrompts, ...freshAi.map((q) => q.prompt)],
-    );
-    questionDeck = [...freshAi, ...picked.deck].slice(0, settings.totalRounds);
-    nextUsedIds = picked.nextUsedIds;
-  } else {
-    const picked = pickMeenElaqrabDeck(
-      settings.totalRounds,
-      room.usedMeenElaqrabQuestionIds ?? [],
-      settings.category,
-      priorPrompts,
-    );
-    questionDeck = picked.deck;
-    nextUsedIds = picked.nextUsedIds;
-  }
+  const picked = pickMeenElaqrabDeck(
+    settings.totalRounds,
+    room.usedMeenElaqrabQuestionIds ?? [],
+    settings.category,
+    priorPrompts,
+  );
+  const questionDeck = picked.deck;
+  const nextUsedIds = picked.nextUsedIds;
   const currentQuestion = questionDeck[0] ?? MEEN_ELAQRAB_QUESTIONS[0];
 
   const scores: Record<string, number> = { ...(room.scores ?? {}) };

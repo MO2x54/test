@@ -27,7 +27,11 @@ import {
   MAZAD_WIN_PER_ANSWER_POINTS,
 } from '../../lib/mazadEngine';
 import { sound } from '../../lib/sound';
-import type { MazadGameState, Player, RoomState } from '../../types/game';
+import type {
+  MazadGameState,
+  Player,
+  RoomState,
+} from '../../types/game';
 import { WinnerPodium } from '../WinnerPodium';
 
 interface MazadGameProps {
@@ -132,7 +136,9 @@ export function MazadGame({
     remainingSec: autoAdvanceRemainingSec,
     cancelAutoAdvance,
   } = useAutoAdvance({
-    active: game.phase === 'round-results' && Boolean(game.roundSummary),
+    active:
+      game.phase === 'round-results' &&
+      Boolean(game.roundSummary),
     isHost,
     roundKey: game.roundNumber,
     autoAdvanceSec: game.autoAdvanceSec,
@@ -973,49 +979,49 @@ export function MazadGame({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {game.answers.map((ans, idx) => (
-                <button
-                  key={ans.id}
-                  type="button"
-                  disabled={!canReviewAnswers}
-                  onClick={() => void onToggleAnswerRejection(ans.id)}
-                  className={`min-h-[56px] px-4 py-3 rounded-2xl border text-right flex items-center justify-between gap-3 transition-colors ${
-                    ans.rejected
-                      ? 'bg-rose-500/12 border-rose-400/40 text-rose-200'
-                      : ans.autoVerified
-                        ? 'bg-emerald-500/10 border-emerald-400/30 text-white'
-                        : 'bg-[#0F1117] border-amber-400/35 text-white hover:border-amber-300'
-                  } ${canReviewAnswers ? 'cursor-pointer' : 'cursor-default'}`}
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs text-slate-400 tabular-nums">
-                        {String(idx + 1).padStart(2, '0')}.
-                      </span>
-                      <span
-                        className={`text-sm font-bold truncate ${
-                          ans.rejected ? 'line-through opacity-80' : ''
-                        }`}
-                      >
-                        {ans.text}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      {ans.rejected
-                        ? 'مرفوضة — اضغط لإلغاء الرفض'
+                  <button
+                    key={ans.id}
+                    type="button"
+                    disabled={!canReviewAnswers}
+                    onClick={() => void onToggleAnswerRejection(ans.id)}
+                    className={`min-h-[56px] px-4 py-3 rounded-2xl border text-right flex items-center justify-between gap-3 transition-colors ${
+                      ans.rejected
+                        ? 'bg-rose-500/12 border-rose-400/40 text-rose-200'
                         : ans.autoVerified
-                          ? 'تحقق تلقائي ذكي'
-                          : canReviewAnswers
-                            ? 'إجابة مخصصة — اضغط للرفض إن كانت خاطئة'
-                            : 'بانتظار مراجعة اللاعبين'}
-                    </p>
-                  </div>
+                          ? 'bg-emerald-500/10 border-emerald-400/30 text-white'
+                          : 'bg-[#0F1117] border-amber-400/35 text-white hover:border-amber-300'
+                    } ${canReviewAnswers ? 'cursor-pointer' : 'cursor-default'}`}
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs text-slate-400 tabular-nums">
+                          {String(idx + 1).padStart(2, '0')}.
+                        </span>
+                        <span
+                          className={`text-sm font-bold truncate ${
+                            ans.rejected ? 'line-through opacity-80' : ''
+                          }`}
+                        >
+                          {ans.text}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        {ans.rejected
+                          ? 'مرفوضة — اضغط لإلغاء الرفض'
+                          : ans.autoVerified
+                            ? 'تحقق تلقائي ذكي'
+                            : canReviewAnswers
+                              ? 'إجابة مخصصة — اضغط للرفض إن كانت خاطئة'
+                              : 'بانتظار مراجعة اللاعبين'}
+                      </p>
+                    </div>
 
-                  {ans.rejected ? (
-                    <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
-                  ) : (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                  )}
-                </button>
+                    {ans.rejected ? (
+                      <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
+                    ) : (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                    )}
+                  </button>
               ))}
             </div>
 
@@ -1119,26 +1125,32 @@ export function MazadGame({
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {game.roundSummary.answers.map((ans, idx) => (
-                      <div
-                        key={ans.id}
-                        className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border text-sm ${
-                          ans.rejected
-                            ? 'bg-rose-500/10 border-rose-400/30 text-rose-200 line-through'
-                            : 'bg-[#0F1117] border-white/[0.08] text-slate-100'
-                        }`}
-                      >
-                        <span className="truncate">
-                          <span className="font-mono text-xs text-slate-400 ml-2 tabular-nums">
-                            {String(idx + 1).padStart(2, '0')}.
-                          </span>
-                          {ans.text}
-                        </span>
-                        {ans.rejected ? (
-                          <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                        ) : (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        )}
-                      </div>
+                        <div
+                          key={ans.id}
+                          className={`flex items-start justify-between gap-2 px-3.5 py-2.5 rounded-2xl border text-sm ${
+                            ans.rejected
+                              ? 'bg-rose-500/10 border-rose-400/30 text-rose-200'
+                              : 'bg-[#0F1117] border-white/[0.08] text-slate-100'
+                          }`}
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <span
+                              className={`block truncate ${
+                                ans.rejected ? 'line-through' : ''
+                              }`}
+                            >
+                              <span className="font-mono text-xs text-slate-400 ml-2 tabular-nums">
+                                {String(idx + 1).padStart(2, '0')}.
+                              </span>
+                              {ans.text}
+                            </span>
+                          </div>
+                          {ans.rejected ? (
+                            <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                          ) : (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          )}
+                        </div>
                     ))}
                   </div>
                 )}
