@@ -1,27 +1,34 @@
 import { normalizeSharedQuizCategoryId } from '../data/quizCategories';
+import {
+  BELL_ENTRY_BY_ID,
+  BELL_PUBLIC_QUESTIONS,
+  getDeterministicMcqRound,
+  pickBellQuestionDeck,
+} from '../data/bellQuestions';
+import { DEFAULT_BUZZER_SETTINGS } from '../data/triviaQuestions';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { mergeUsedQuizPromptsMap } from './quizDedupe';
 import {
-  sanitizeTriviaQuestion,
-  stripParentheticalExtras,
-} from './quizOptionSanitizer';
+  mergeQuizPromptHistory,
+  normalizeQuizPromptText,
+  readLocalUsedBuzzerIdsForRoom,
+  readLocalUsedBuzzerPromptsForRoom,
+  writeLocalUsedBuzzerIdsForRoom,
+  writeLocalUsedBuzzerPromptsForRoom,
+} from './quizDedupe';
+import { stripParentheticalExtras } from './quizOptionSanitizer';
 import { getServerNow } from './serverTime';
-import {
-  DEFAULT_BUZZER_SETTINGS,
-  pickTriviaQuestionDeck,
-  TRIVIA_QUESTIONS,
-} from '../data/triviaQuestions';
 import type {
   BotDifficulty,
   BuzzerAnswerDurationOption,
   BuzzerAnswerMode,
   BuzzerAttemptEntry,
   BuzzerGameState,
+  BuzzerQuestion,
+  BuzzerQuestionType,
   BuzzerRoundsOption,
   BuzzerSettings,
   Player,
   RoomState,
-  TriviaQuestion,
 } from '../types/game';
 
 export const BUZZER_MIN_PLAYERS = 2;
@@ -44,7 +51,7 @@ export const BUZZER_BOT_MIN_READ_MS_HARD = 2150;
 export const BUZZER_BOT_MIN_READ_MS_MEDIUM = 2900;
 export const BUZZER_BOT_MIN_READ_MS_EASY = 4000;
 
-const ARABIC_DIACRITICS_REGEX = /[\u064B-\u065F\u0670\u0640]/g;
+const ARABIC_DIACRITICS_REGEX = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
 const EASTERN_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 
 export function normalizeBuzzerAnswerMode(
@@ -54,44 +61,33 @@ export function normalizeBuzzerAnswerMode(
   return 'mixed';
 }
 
-export function isQuestionTypingFriendly(question: TriviaQuestion): boolean {
-  const ans = (question.options[question.correctIndex] ?? '').trim();
-  if (!ans) return false;
-  return ans.length <= 28 && ans.split(/\s+/).length <= 4;
+export function getBuzzerRoundModeForType(
+  type: BuzzerQuestionType | undefined,
+): 'choices' | 'typing' {
+  return type === 'mcq' ? 'choices' : 'typing';
 }
 
-export function buildBuzzerRoundModes(
-  deck: TriviaQuestion[],
-  mode: BuzzerAnswerMode,
-): ('choices' | 'typing')[] {
-  if (mode === 'choices') {
-    return deck.map(() => 'choices');
+export function sanitizePublicBuzzerQuestion(
+  q: BuzzerQuestion,
+  includeMcqOptions: boolean,
+  roundSeed: number,
+): BuzzerQuestion {
+  const base: BuzzerQuestion = {
+    id: q.id,
+    categoryId: q.categoryId,
+    category: q.category,
+    type: q.type,
+    prompt: q.prompt,
+  };
+  if (includeMcqOptions && q.type === 'mcq') {
+    const mcq = getDeterministicMcqRound(q.id, roundSeed);
+    if (mcq) {
+      base.options = mcq.options;
+    } else if (q.options && q.options.length === 4) {
+      base.options = q.options;
+    }
   }
-  if (mode === 'typing') {
-    return deck.map((q) => (isQuestionTypingFriendly(q) ? 'typing' : 'choices'));
-  }
-
-  // Mixed: ~50/50 choices and typing across typing-friendly questions
-  const modes: ('choices' | 'typing')[] = deck.map(() => 'choices');
-  const friendlyIndices = deck
-    .map((q, idx) => (isQuestionTypingFriendly(q) ? idx : -1))
-    .filter((idx) => idx >= 0);
-
-  for (let i = friendlyIndices.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [friendlyIndices[i], friendlyIndices[j]] = [friendlyIndices[j], friendlyIndices[i]];
-  }
-
-  const targetTypingCount =
-    friendlyIndices.length === 1
-      ? 1
-      : Math.max(1, Math.round(friendlyIndices.length * 0.5));
-
-  for (let i = 0; i < Math.min(targetTypingCount, friendlyIndices.length); i++) {
-    modes[friendlyIndices[i]] = 'typing';
-  }
-
-  return modes;
+  return base;
 }
 
 export function normalizeBuzzerText(raw: string): string {
@@ -169,7 +165,6 @@ function expandAnswerCandidates(rawList: string[]): string[] {
     if (!raw) continue;
     addClean(raw);
 
-    // Split parenthetical notes like "الفهد الصياد (الشيتا)" -> "الفهد الصياد" AND "الشيتا"
     const withoutParens = raw.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
     if (withoutParens) addClean(withoutParens);
 
@@ -178,7 +173,6 @@ function expandAnswerCandidates(rawList: string[]): string[] {
       if (m[1]) addClean(m[1]);
     }
 
-    // Split synonym separators: "/", "،", ",", " أو ", "-", ":"
     const baseParts = [raw, withoutParens].filter(Boolean);
     for (const partSource of baseParts) {
       const splitParts = partSource.split(/\s*(?:\/|،|,|\s+أو\s+|\s+او\s+|\s+-\s+|:)\s*/);
@@ -195,24 +189,27 @@ function expandAnswerCandidates(rawList: string[]): string[] {
 
 export function isBuzzerTypedAnswerCorrect(
   rawInput: string,
-  question: TriviaQuestion,
+  questionId: string,
 ): boolean {
+  const entry = BELL_ENTRY_BY_ID[questionId];
+  if (!entry) return false;
+
   const inputNorm = normalizeBuzzerText(rawInput);
   if (!inputNorm) return false;
   const inputNoAl = stripAlPrefixFromWords(inputNorm);
   const inputTokens = inputNoAl.split(' ').filter(Boolean);
   if (inputTokens.length === 0) return false;
 
-  const correctRaw = question.options[question.correctIndex] ?? '';
-  const expanded = expandAnswerCandidates([
-    correctRaw,
-    ...(question.acceptedAnswers ?? []),
-  ]);
+  const rawCandidates =
+    entry.type === 'mcq'
+      ? [entry.options[entry.correctIndex] ?? '']
+      : [entry.answer, ...(entry.acceptedAnswers ?? [])];
+  const expanded = expandAnswerCandidates(rawCandidates);
 
-  // Also extract standalone leading numeric answer from "٢٠٦ عظمة"
-  const normCorrect = normalizeBuzzerText(correctRaw);
-  const numMatch = normCorrect.match(/^(\d+(?:\.\d+)?)\b/);
-  if (numMatch?.[1] && normCorrect.split(' ').length <= 3) {
+  const primaryRaw = rawCandidates[0] ?? '';
+  const normPrimary = normalizeBuzzerText(primaryRaw);
+  const numMatch = normPrimary.match(/^(\d+(?:\.\d+)?)\b/);
+  if (numMatch?.[1] && normPrimary.split(' ').length <= 3) {
     expanded.push(numMatch[1]);
   }
 
@@ -226,7 +223,6 @@ export function isBuzzerTypedAnswerCorrect(
       return true;
     }
 
-    // Numeric answers must match cleanly
     if (/^\d+$/.test(targetNorm) || /^\d+$/.test(inputNorm)) {
       if (inputNorm.replace(/\s+/g, '') === targetNorm.replace(/\s+/g, '')) {
         return true;
@@ -234,7 +230,6 @@ export function isBuzzerTypedAnswerCorrect(
       continue;
     }
 
-    // Whole-string Levenshtein tolerance
     const maxDist = targetNoAl.length >= 8 ? 2 : targetNoAl.length >= 4 ? 1 : 0;
     if (maxDist > 0 && Math.abs(inputNoAl.length - targetNoAl.length) <= maxDist) {
       if (levenshtein(inputNoAl, targetNoAl) <= maxDist) {
@@ -242,9 +237,6 @@ export function isBuzzerTypedAnswerCorrect(
       }
     }
 
-    // Smart Arabic core-word & multi-word partial matching:
-    // Handles cases like "الفهد" / "فهد" matching "الفهد الصياد (الشيتا)"
-    // while guarding against single generic prefixes like "البحر" for "البحر الاحمر".
     if (targetTokens.length >= 2) {
       const coreTokens = targetTokens.filter(
         (t) => t.length >= 3 && !BUZZER_GENERIC_DESCRIPTORS.has(t),
@@ -253,14 +245,16 @@ export function isBuzzerTypedAnswerCorrect(
       if (inputTokens.length === 1 && coreTokens.length >= 1) {
         const single = inputTokens[0];
         if (single.length >= 3 && !BUZZER_GENERIC_DESCRIPTORS.has(single)) {
-          // Allow single core keyword when there is 1 distinctive noun (e.g. "فهد" in "فهد صياد")
-          // OR when it matches a distinctive 5+ char surname/word in a 2-3 word target (e.g. "اينشتاين", "رونالدو")
           const distinctiveMatch = coreTokens.some((ct, idx) => {
             const isAllowedCore =
               coreTokens.length === 1 || (idx === coreTokens.length - 1 && ct.length >= 4);
             if (!isAllowedCore) return false;
             if (single === ct) return true;
-            return ct.length >= 4 && Math.abs(single.length - ct.length) <= 1 && levenshtein(single, ct) <= 1;
+            return (
+              ct.length >= 4 &&
+              Math.abs(single.length - ct.length) <= 1 &&
+              levenshtein(single, ct) <= 1
+            );
           });
           if (distinctiveMatch) {
             return true;
@@ -268,7 +262,6 @@ export function isBuzzerTypedAnswerCorrect(
         }
       }
 
-      // Multi-word input matching >= 65% of meaningful target tokens
       if (inputTokens.length >= 2) {
         const meaningfulTarget = targetTokens.filter(
           (t) => t.length >= 2 && !['في', 'من', 'علي', 'عن', 'و', 'او'].includes(t),
@@ -348,33 +341,55 @@ export function createBuzzerGamePatch(room: RoomState): {
     autoAdvanceSec,
   };
 
-  const priorPrompts = room.usedQuizPrompts?.buzzer ?? [];
-  const picked = pickTriviaQuestionDeck(
+  const combinedUsedIds = Array.from(
+    new Set([
+      ...(room.usedBuzzerQuestionIds ?? []),
+      ...readLocalUsedBuzzerIdsForRoom(room.code),
+    ]),
+  );
+  const priorPrompts = Array.from(
+    new Set([
+      ...(room.usedQuizPrompts?.buzzer ?? []),
+      ...readLocalUsedBuzzerPromptsForRoom(room.code),
+    ]),
+  );
+
+  const picked = pickBellQuestionDeck(
     category,
+    answerMode,
     totalRounds,
-    room.usedBuzzerQuestionIds ?? [],
+    combinedUsedIds,
     priorPrompts,
   );
-  const pickedDeck = picked.deck;
   const nextUsedIds = picked.nextUsedIds;
-
-  const baseDeck = (pickedDeck.length > 0 ? pickedDeck : [TRIVIA_QUESTIONS[0]]).map(
-    sanitizeTriviaQuestion,
-  );
-  const usedQuizPrompts = mergeUsedQuizPromptsMap(
-    room.usedQuizPrompts,
-    'buzzer',
-    baseDeck.map((q) => q.question),
-  );
-  const roundModes = buildBuzzerRoundModes(baseDeck, answerMode);
-  const safeDeck: TriviaQuestion[] = baseDeck.map((q, idx) => ({
-    ...q,
-    roundMode: roundModes[idx] ?? 'choices',
-  }));
-  const firstQuestion = safeDeck[0];
-  const firstRoundMode = firstQuestion.roundMode ?? roundModes[0] ?? 'choices';
+  writeLocalUsedBuzzerIdsForRoom(room.code, nextUsedIds);
 
   const now = getServerNow();
+  const baseDeck = (
+    picked.deck.length > 0 ? picked.deck : [BELL_PUBLIC_QUESTIONS[0]]
+  ).map((q) => sanitizePublicBuzzerQuestion(q, false, now));
+
+  const pruneSet = new Set(
+    (picked.recycledPrompts ?? []).map(normalizeQuizPromptText).filter(Boolean),
+  );
+  const retainedPriorPrompts = priorPrompts.filter(
+    (p) => !pruneSet.has(normalizeQuizPromptText(p)),
+  );
+  const nextBuzzerPrompts = mergeQuizPromptHistory(
+    retainedPriorPrompts,
+    baseDeck.map((q) => q.prompt),
+    1500,
+  );
+  writeLocalUsedBuzzerPromptsForRoom(room.code, nextBuzzerPrompts);
+  const usedQuizPrompts: Partial<Record<import('../types/game').GameId, string[]>> = {
+    ...(room.usedQuizPrompts ?? {}),
+    buzzer: nextBuzzerPrompts,
+  };
+
+  const roundModes = baseDeck.map((q) => getBuzzerRoundModeForType(q.type));
+  const firstQuestion = baseDeck[0];
+  const firstRoundMode = getBuzzerRoundModeForType(firstQuestion.type);
+
   const matchScores: Record<string, number> = {};
   const correctBuzzes: Record<string, number> = {};
   const stealsCount: Record<string, number> = {};
@@ -391,7 +406,7 @@ export function createBuzzerGamePatch(room: RoomState): {
     buzzerSettings: settings,
     buzzerGame: {
       roundNumber: 1,
-      totalRounds: safeDeck.length,
+      totalRounds: baseDeck.length,
       answerDurationSec,
       category,
       answerMode,
@@ -400,7 +415,7 @@ export function createBuzzerGamePatch(room: RoomState): {
       speedBonus,
       autoAdvanceSec,
       phase: 'open-buzz',
-      questionDeck: safeDeck,
+      questionDeck: baseDeck,
       currentQuestion: firstQuestion,
       activeBuzzerId: null,
       lockedOutPlayerIds: {},
@@ -435,6 +450,46 @@ function aggregateRoundPointsDelta(
   return delta;
 }
 
+function buildAuthoritativeRevealForQuestion(
+  q: BuzzerQuestion,
+  roundSeed: number,
+): {
+  questionType: BuzzerQuestionType;
+  options?: [string, string, string, string];
+  correctIndex: number;
+  correctOptionText: string;
+  acceptedAnswers?: string[];
+} {
+  const entry = BELL_ENTRY_BY_ID[q.id];
+  if (entry?.type === 'mcq') {
+    const mcq = getDeterministicMcqRound(entry.id, roundSeed);
+    const options = mcq?.options ?? entry.options;
+    const correctIndex = mcq?.correctIndex ?? entry.correctIndex;
+    const correctOptionText = stripParentheticalExtras(
+      options[correctIndex] ?? options[0] ?? '',
+    );
+    return {
+      questionType: 'mcq',
+      options,
+      correctIndex,
+      correctOptionText,
+    };
+  }
+  if (entry && (entry.type === 'complete' || entry.type === 'direct')) {
+    return {
+      questionType: entry.type,
+      correctIndex: 0,
+      correctOptionText: stripParentheticalExtras(entry.answer),
+      acceptedAnswers: entry.acceptedAnswers,
+    };
+  }
+  return {
+    questionType: q.type ?? 'direct',
+    correctIndex: 0,
+    correctOptionText: '',
+  };
+}
+
 function finalizeBuzzerRound(
   game: BuzzerGameState,
   attempts: BuzzerAttemptEntry[],
@@ -446,13 +501,16 @@ function finalizeBuzzerRound(
   reason: 'answered' | 'all-missed' | 'timeout',
 ): BuzzerGameState {
   const q = game.currentQuestion;
-  const correctOptionText = stripParentheticalExtras(
-    q.options[q.correctIndex] ?? q.options[0] ?? '',
-  );
+  const reveal = buildAuthoritativeRevealForQuestion(q, game.startedAt);
+  const revealedQuestion: BuzzerQuestion =
+    reveal.questionType === 'mcq' && reveal.options
+      ? { ...sanitizePublicBuzzerQuestion(q, false, game.startedAt), options: reveal.options }
+      : sanitizePublicBuzzerQuestion(q, false, game.startedAt);
 
   return {
     ...game,
     phase: 'round-results',
+    currentQuestion: revealedQuestion,
     activeBuzzerId: null,
     buzzReadyAt: null,
     buzzEndsAt: null,
@@ -464,9 +522,12 @@ function finalizeBuzzerRound(
     stealsCount,
     roundSummary: {
       roundNumber: game.roundNumber,
-      correctIndex: q.correctIndex,
-      correctOptionText,
-      explanation: q.explanation,
+      questionType: reveal.questionType,
+      ...(reveal.options ? { options: reveal.options } : {}),
+      correctIndex: reveal.correctIndex,
+      correctOptionText: reveal.correctOptionText,
+      ...(reveal.acceptedAnswers ? { acceptedAnswers: reveal.acceptedAnswers } : {}),
+      explanation: '',
       winnerId,
       wasSteal,
       reason,
@@ -479,6 +540,7 @@ function finalizeBuzzerRound(
 /**
  * Atomically claims the buzzer for the first eligible player who clicks
  * once the anti-mash fairness reading window has elapsed.
+ * For `mcq` questions, populates the 4 choices only upon buzzing (still without correctIndex).
  */
 export function applyBuzzerPress(
   room: RoomState,
@@ -496,16 +558,18 @@ export function applyBuzzerPress(
     return { claimed: false, buzzerGame: game };
   }
 
-  const lockedRoundMode =
-    game.currentQuestion?.roundMode ??
-    game.roundModes?.[Math.max(0, game.roundNumber - 1)] ??
-    game.currentRoundMode ??
-    'choices';
+  const lockedRoundMode = getBuzzerRoundModeForType(game.currentQuestion.type);
+  const answeringQuestion = sanitizePublicBuzzerQuestion(
+    game.currentQuestion,
+    game.currentQuestion.type === 'mcq',
+    game.startedAt,
+  );
 
   return {
     claimed: true,
     buzzerGame: {
       ...game,
+      currentQuestion: answeringQuestion,
       currentRoundMode: lockedRoundMode,
       phase: 'answering',
       activeBuzzerId: playerId,
@@ -533,11 +597,11 @@ export function applyBuzzerAnswer(
     return { buzzerGame: game, scores: roomScores };
   }
 
-  const roundMode =
-    game.currentQuestion?.roundMode ??
-    game.roundModes?.[Math.max(0, game.roundNumber - 1)] ??
-    game.currentRoundMode ??
-    'choices';
+  const entry = BELL_ENTRY_BY_ID[game.currentQuestion.id];
+  const questionType: BuzzerQuestionType =
+    entry?.type ?? game.currentQuestion.type ?? 'direct';
+  const roundMode = getBuzzerRoundModeForType(questionType);
+
   let optionIndex: number | null = null;
   let submittedText: string | null = null;
   let isCorrect = false;
@@ -546,15 +610,13 @@ export function applyBuzzerAnswer(
     const rawText =
       typeof payload === 'object'
         ? payload.text ?? ''
-        : typeof payload === 'number'
-          ? game.currentQuestion.options[payload] ?? ''
-          : '';
+        : '';
     const cleanText = rawText.trim().slice(0, 80);
     if (!cleanText) {
       return { buzzerGame: game, scores: roomScores };
     }
     submittedText = cleanText;
-    isCorrect = isBuzzerTypedAnswerCorrect(cleanText, game.currentQuestion);
+    isCorrect = isBuzzerTypedAnswerCorrect(cleanText, game.currentQuestion.id);
   } else {
     const idx =
       typeof payload === 'number' ? payload : payload?.optionIndex ?? -1;
@@ -562,7 +624,8 @@ export function applyBuzzerAnswer(
       return { buzzerGame: game, scores: roomScores };
     }
     optionIndex = idx;
-    isCorrect = idx === game.currentQuestion.correctIndex;
+    const mcq = getDeterministicMcqRound(game.currentQuestion.id, game.startedAt);
+    isCorrect = mcq ? idx === mcq.correctIndex : false;
   }
 
   const now = getServerNow();
@@ -620,7 +683,7 @@ export function applyBuzzerAnswer(
     };
   }
 
-  // Wrong answer -> penalty, lock out this player, reopen buzzer if others remain
+  // Wrong answer -> penalty, lock out this player, strip options & reopen buzzer if others remain
   const penalty = BUZZER_WRONG_PENALTY;
   nextMatchScores[playerId] = (nextMatchScores[playerId] ?? 0) - penalty;
   roomScores[playerId] = Math.max(0, (roomScores[playerId] ?? 0) - penalty);
@@ -658,10 +721,14 @@ export function applyBuzzerAnswer(
     };
   }
 
-  // Reopen buzzer for steal with brief fairness window!
   return {
     buzzerGame: {
       ...game,
+      currentQuestion: sanitizePublicBuzzerQuestion(
+        game.currentQuestion,
+        false,
+        game.startedAt,
+      ),
       phase: 'open-buzz',
       activeBuzzerId: null,
       lockedOutPlayerIds: nextLockedOut,
@@ -779,15 +846,16 @@ export function applyBuzzerTimeout(
       };
     }
 
-    const lockedRoundMode =
-      game.currentQuestion?.roundMode ??
-      game.roundModes?.[Math.max(0, game.roundNumber - 1)] ??
-      game.currentRoundMode ??
-      'choices';
+    const lockedRoundMode = getBuzzerRoundModeForType(game.currentQuestion.type);
 
     return {
       buzzerGame: {
         ...game,
+        currentQuestion: sanitizePublicBuzzerQuestion(
+          game.currentQuestion,
+          false,
+          game.startedAt,
+        ),
         currentRoundMode: lockedRoundMode,
         phase: 'open-buzz',
         activeBuzzerId: null,
@@ -827,24 +895,19 @@ export function applyNextBuzzerRound(game: BuzzerGameState): BuzzerGameState {
     };
   }
 
-  const nextQuestion = game.questionDeck[nextRoundNum - 1];
-  const fallbackMode =
-    game.answerMode === 'typing' && isQuestionTypingFriendly(nextQuestion)
-      ? 'typing'
-      : 'choices';
-  const nextRoundMode =
-    nextQuestion.roundMode ?? game.roundModes?.[nextRoundNum - 1] ?? fallbackMode;
-  const lockedNextQuestion: TriviaQuestion = {
-    ...nextQuestion,
-    roundMode: nextRoundMode,
-  };
+  const nextQuestion = sanitizePublicBuzzerQuestion(
+    game.questionDeck[nextRoundNum - 1],
+    false,
+    game.startedAt,
+  );
+  const nextRoundMode = getBuzzerRoundModeForType(nextQuestion.type);
   const now = getServerNow();
 
   return {
     ...game,
     roundNumber: nextRoundNum,
     phase: 'open-buzz',
-    currentQuestion: lockedNextQuestion,
+    currentQuestion: nextQuestion,
     currentRoundMode: nextRoundMode,
     activeBuzzerId: null,
     lockedOutPlayerIds: {},
@@ -867,10 +930,8 @@ export function applyBuzzerHostJudgeAttempt(
   attemptId: string,
   decision: 'accept' | 'reject',
 ): { buzzerGame: BuzzerGameState; scores: Record<string, number> } {
-  if (
-    room.hostId !== hostId ||
-    (game.phase !== 'open-buzz' && game.phase !== 'round-results')
-  ) {
+  // Only permit host judgment once the round result is revealed (anti-cheat: never expose answers mid-round)
+  if (room.hostId !== hostId || game.phase !== 'round-results') {
     return { buzzerGame: game, scores: room.scores ?? {} };
   }
 
@@ -880,11 +941,7 @@ export function applyBuzzerHostJudgeAttempt(
     return { buzzerGame: game, scores: room.scores ?? {} };
   }
 
-  const roundMode =
-    game.currentQuestion?.roundMode ??
-    game.roundModes?.[Math.max(0, game.roundNumber - 1)] ??
-    game.currentRoundMode ??
-    'choices';
+  const roundMode = getBuzzerRoundModeForType(game.currentQuestion.type);
   if (roundMode !== 'typing') {
     return { buzzerGame: game, scores: room.scores ?? {} };
   }
@@ -900,11 +957,17 @@ export function applyBuzzerHostJudgeAttempt(
   const nextStealsCount: Record<string, number> = { ...(game.stealsCount ?? {}) };
   const nextRoomScores: Record<string, number> = { ...(room.scores ?? {}) };
 
+  const reveal = buildAuthoritativeRevealForQuestion(
+    game.currentQuestion,
+    game.startedAt,
+  );
+  const prevSummary = game.roundSummary;
+
   if (decision === 'accept') {
-    if (target.outcome === 'correct' && target.hostOverride === 'accepted') {
-      return { buzzerGame: game, scores: nextRoomScores };
-    }
-    if (target.outcome === 'correct' && !target.hostOverride) {
+    if (
+      (target.outcome === 'correct' && target.hostOverride === 'accepted') ||
+      (target.outcome === 'correct' && !target.hostOverride)
+    ) {
       return { buzzerGame: game, scores: nextRoomScores };
     }
 
@@ -928,28 +991,6 @@ export function applyBuzzerHostJudgeAttempt(
       hostOverride: 'accepted',
     };
 
-    if (game.phase === 'open-buzz') {
-      return {
-        buzzerGame: finalizeBuzzerRound(
-          game,
-          attempts,
-          nextMatchScores,
-          nextCorrectBuzzes,
-          nextStealsCount,
-          pid,
-          target.isSteal,
-          'answered',
-        ),
-        scores: nextRoomScores,
-      };
-    }
-
-    const prevSummary = game.roundSummary;
-    const q = game.currentQuestion;
-    const correctOptionText = stripParentheticalExtras(
-      prevSummary?.correctOptionText ?? q.options[q.correctIndex] ?? q.options[0] ?? '',
-    );
-
     return {
       buzzerGame: {
         ...game,
@@ -959,9 +1000,14 @@ export function applyBuzzerHostJudgeAttempt(
         stealsCount: nextStealsCount,
         roundSummary: {
           roundNumber: game.roundNumber,
-          correctIndex: prevSummary?.correctIndex ?? q.correctIndex,
-          correctOptionText,
-          explanation: prevSummary?.explanation ?? q.explanation,
+          questionType: reveal.questionType,
+          correctIndex: prevSummary?.correctIndex ?? reveal.correctIndex,
+          correctOptionText:
+            prevSummary?.correctOptionText ?? reveal.correctOptionText,
+          ...(reveal.acceptedAnswers
+            ? { acceptedAnswers: reveal.acceptedAnswers }
+            : {}),
+          explanation: prevSummary?.explanation ?? '',
           winnerId: prevSummary?.winnerId ?? pid,
           wasSteal: prevSummary?.winnerId ? prevSummary.wasSteal : target.isSteal,
           reason: 'answered',
@@ -1001,49 +1047,6 @@ export function applyBuzzerHostJudgeAttempt(
     hostOverride: 'rejected',
   };
 
-  if (game.phase === 'open-buzz') {
-    const nextLockedOut: Record<string, boolean> = {
-      ...(game.lockedOutPlayerIds ?? {}),
-      [pid]: true,
-    };
-    const remainingEligible = getEligibleBuzzerPlayerIds(
-      room.players ?? {},
-      nextLockedOut,
-    );
-    if (remainingEligible.length === 0) {
-      return {
-        buzzerGame: finalizeBuzzerRound(
-          { ...game, lockedOutPlayerIds: nextLockedOut },
-          attempts,
-          nextMatchScores,
-          nextCorrectBuzzes,
-          nextStealsCount,
-          null,
-          false,
-          'all-missed',
-        ),
-        scores: nextRoomScores,
-      };
-    }
-
-    return {
-      buzzerGame: {
-        ...game,
-        lockedOutPlayerIds: nextLockedOut,
-        attempts,
-        matchScores: nextMatchScores,
-        correctBuzzes: nextCorrectBuzzes,
-        stealsCount: nextStealsCount,
-      },
-      scores: nextRoomScores,
-    };
-  }
-
-  const prevSummary = game.roundSummary;
-  const q = game.currentQuestion;
-  const correctOptionText = stripParentheticalExtras(
-    prevSummary?.correctOptionText ?? q.options[q.correctIndex] ?? q.options[0] ?? '',
-  );
   const remainingCorrect = attempts.find((a) => a.outcome === 'correct') ?? null;
 
   return {
@@ -1055,9 +1058,14 @@ export function applyBuzzerHostJudgeAttempt(
       stealsCount: nextStealsCount,
       roundSummary: {
         roundNumber: game.roundNumber,
-        correctIndex: prevSummary?.correctIndex ?? q.correctIndex,
-        correctOptionText,
-        explanation: prevSummary?.explanation ?? q.explanation,
+        questionType: reveal.questionType,
+        correctIndex: prevSummary?.correctIndex ?? reveal.correctIndex,
+        correctOptionText:
+          prevSummary?.correctOptionText ?? reveal.correctOptionText,
+        ...(reveal.acceptedAnswers
+          ? { acceptedAnswers: reveal.acceptedAnswers }
+          : {}),
+        explanation: prevSummary?.explanation ?? '',
         winnerId: remainingCorrect ? remainingCorrect.playerId : null,
         wasSteal: remainingCorrect ? remainingCorrect.isSteal : false,
         reason: remainingCorrect ? 'answered' : 'all-missed',
@@ -1110,14 +1118,15 @@ export function recoverBuzzerAfterPlayerRemoval(
         ),
       };
     }
-    const lockedRoundMode =
-      game.currentQuestion?.roundMode ??
-      game.roundModes?.[Math.max(0, game.roundNumber - 1)] ??
-      game.currentRoundMode ??
-      'choices';
+    const lockedRoundMode = getBuzzerRoundModeForType(game.currentQuestion.type);
     return {
       buzzerGame: {
         ...game,
+        currentQuestion: sanitizePublicBuzzerQuestion(
+          game.currentQuestion,
+          false,
+          game.startedAt,
+        ),
         currentRoundMode: lockedRoundMode,
         phase: 'open-buzz',
         activeBuzzerId: null,
@@ -1176,7 +1185,6 @@ export function shouldBuzzerBotPressNow(
   const openedAt = game.buzzOpenedAt ?? game.startedAt;
   const elapsedMs = now - openedAt;
 
-  // Shorter wait on steal opportunities since everyone already read the question
   const stealFactor = game.isStealOpportunity ? 0.55 : 1;
   const minReadMs =
     (difficulty === 'hard'
@@ -1197,32 +1205,40 @@ export function shouldBuzzerBotPressNow(
 }
 
 export function chooseBuzzerBotAnswer(
-  question: TriviaQuestion,
+  question: BuzzerQuestion,
   difficulty: BotDifficulty,
-  roundMode: 'choices' | 'typing' = 'choices',
+  _roundMode?: 'choices' | 'typing',
+  roundSeed = 0,
 ): { optionIndex?: number | null; text?: string } {
+  const entry = BELL_ENTRY_BY_ID[question.id];
   const baseAccuracy =
     difficulty === 'hard' ? 0.84 : difficulty === 'medium' ? 0.62 : 0.38;
-  const questionMod =
-    question.difficulty === 'easy'
-      ? 0.06
-      : question.difficulty === 'hard'
-        ? -0.08
-        : 0;
-  const finalAccuracy = Math.max(0.2, Math.min(0.92, baseAccuracy + questionMod));
-
+  const finalAccuracy = Math.max(0.2, Math.min(0.92, baseAccuracy));
   const isHit = Math.random() < finalAccuracy;
-  const chosenIdx = isHit
-    ? question.correctIndex
-    : (() => {
-        const wrongIndices = [0, 1, 2, 3].filter(
-          (idx) => idx !== question.correctIndex,
-        );
-        return wrongIndices[Math.floor(Math.random() * wrongIndices.length)] ?? 0;
-      })();
 
-  if (roundMode === 'typing') {
-    return { text: question.options[chosenIdx] ?? question.options[0] ?? '' };
+  if (entry?.type === 'mcq' || question.type === 'mcq') {
+    const mcq = getDeterministicMcqRound(question.id, roundSeed);
+    const correctIdx = mcq?.correctIndex ?? 0;
+    const chosenIdx = isHit
+      ? correctIdx
+      : (() => {
+          const wrongIndices = [0, 1, 2, 3].filter((idx) => idx !== correctIdx);
+          return wrongIndices[Math.floor(Math.random() * wrongIndices.length)] ?? 0;
+        })();
+    return { optionIndex: chosenIdx };
   }
-  return { optionIndex: chosenIdx };
+
+  const answerText = entry ? entry.answer : 'إجابة غير دقيقة';
+  if (isHit) {
+    return { text: answerText };
+  }
+  const wrongGuesses = [
+    'لا أعلم',
+    'تخمين غير مؤكد',
+    'إجابة أخرى',
+    'غير متأكد',
+  ];
+  return {
+    text: wrongGuesses[Math.floor(Math.random() * wrongGuesses.length)] ?? 'لا أعلم',
+  };
 }

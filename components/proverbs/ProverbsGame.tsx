@@ -52,12 +52,6 @@ interface ProverbsGameProps {
 
 const OPTION_LETTERS = ['أ', 'ب', 'ج', 'د'] as const;
 
-function getDifficultyLabel(d: 'easy' | 'medium' | 'hard'): string {
-  if (d === 'easy') return 'سهل';
-  if (d === 'hard') return 'صعب';
-  return 'متوسط';
-}
-
 export function ProverbsGame({
   room,
   game,
@@ -284,8 +278,6 @@ export function ProverbsGame({
           </span>
           <span aria-hidden="true" className="text-slate-600">·</span>
           <span>{question.category}</span>
-          <span aria-hidden="true" className="text-slate-600">·</span>
-          <span className="text-slate-400">{getDifficultyLabel(question.difficulty)}</span>
         </div>
 
         {myStreak >= 2 && (

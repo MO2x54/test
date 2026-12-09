@@ -111,7 +111,10 @@ import {
   MAFIA_MIN_PLAYERS,
   MAFIA_NIGHT_DURATION_OPTIONS,
 } from '../lib/mafiaEngine';
-import { DEFAULT_MEEN_ELAQRAB_SETTINGS } from '../data/meenElaqrabQuestions';
+import {
+  DEFAULT_MEEN_ELAQRAB_SETTINGS,
+  MEEN_ELAQRAB_CATEGORIES,
+} from '../data/meenElaqrabQuestions';
 import {
   MEEN_ELAQRAB_MAX_PLAYERS,
   MEEN_ELAQRAB_MIN_PLAYERS,
@@ -131,7 +134,9 @@ import {
   DEFAULT_BUZZER_SETTINGS,
   DEFAULT_TRIVIA_SETTINGS,
   getBuzzerAnswerModeLabel,
+  TRIVIA_GENERAL_INFO_CATEGORIES,
 } from '../data/triviaQuestions';
+import { BUZZER_BELL_CATEGORIES } from '../data/bellQuestions';
 import {
   DEFAULT_FLAGS_SETTINGS,
   FLAGS_ANSWER_MODES,
@@ -2082,6 +2087,8 @@ export function LobbyScreen({
                             aria-checked={active}
                             onClick={() => handleMeenCategoryChange(cat.id)}
                             className={`w-full min-w-0 min-h-[38px] px-3 py-2 rounded-xl text-right transition-colors flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                              cat.id === 'mixed' ? 'col-span-2' : ''
+                            } ${
                               active
                                 ? 'bg-[#C81E2B]/20 border border-[#E12D39] text-red-200 font-bold shadow-sm shadow-amber-500/10'
                                 : 'bg-[#0F1117] border border-white/[0.08] text-slate-200 hover:border-white/25'
@@ -2538,6 +2545,8 @@ export function LobbyScreen({
                             aria-checked={active}
                             onClick={() => handleWyrCategoryChange(cat.id)}
                             className={`w-full min-w-0 min-h-[38px] px-3 py-2 rounded-xl text-right transition-colors flex items-center justify-between gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                              cat.id === 'mixed' ? 'col-span-2' : ''
+                            } ${
                               active
                                 ? 'bg-[#C81E2B]/20 border border-[#E12D39] text-red-200 font-bold shadow-sm shadow-amber-500/10'
                                 : 'bg-[#0F1117] border border-white/[0.08] text-slate-200 hover:border-white/25'
@@ -3467,7 +3476,7 @@ export function LobbyScreen({
                       role="radiogroup"
                       aria-label="فئة أسئلة مين الأقرب"
                     >
-                      {SHARED_QUIZ_CATEGORIES.map((cat) => {
+                      {MEEN_ELAQRAB_CATEGORIES.map((cat) => {
                         const active = meenElaqrabSettings.category === cat.id;
                         return (
                           <button
@@ -3745,7 +3754,7 @@ export function LobbyScreen({
                       role="radiogroup"
                       aria-label="فئة أسئلة معلومات عامة"
                     >
-                      {SHARED_QUIZ_CATEGORIES.map((cat) => {
+                      {TRIVIA_GENERAL_INFO_CATEGORIES.map((cat) => {
                         const active = triviaSettings.category === cat.id;
                         return (
                           <button
@@ -3800,7 +3809,7 @@ export function LobbyScreen({
                 />
 
                 <p className="text-xs text-slate-400 pt-2 border-t border-white/[0.06]">
-                  أجب بدقة لتتصدر الترتيب مع مضاعفة السلسلة، وكشف الإجابة الصحيحة وشرح موجز بعد كل سؤال!
+                  أجب بدقة لتتصدر الترتيب مع مضاعفة السلسلة، واكتشف الإجابة الصحيحة وترتيب السرعة بعد كل سؤال!
                 </p>
               </motion.div>
             )}
@@ -3836,7 +3845,7 @@ export function LobbyScreen({
                       role="radiogroup"
                       aria-label="فئة أسئلة لعبة الجرس"
                     >
-                      {SHARED_QUIZ_CATEGORIES.map((cat) => {
+                      {BUZZER_BELL_CATEGORIES.map((cat) => {
                         const active = buzzerSettings.category === cat.id;
                         return (
                           <button
@@ -4118,7 +4127,7 @@ export function LobbyScreen({
                             aria-checked={active}
                             onClick={() => handleProverbsCategoryChange(cat.id)}
                             className={`w-full min-w-0 min-h-[38px] px-3 py-2 rounded-xl text-[13px] font-semibold transition-colors flex items-center justify-between gap-2 text-right cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
-                              cat.id === 'mixed' ? 'col-span-2' : ''
+                              cat.id === 'mixed' || cat.id === 'life' ? 'col-span-2' : ''
                             } ${
                               active
                                 ? 'bg-[#C81E2B]/20 border border-[#E12D39] text-red-200 font-bold shadow-sm shadow-amber-500/10'

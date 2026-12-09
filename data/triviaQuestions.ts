@@ -1,7 +1,13 @@
+import generalInfoJson from './generalInfo.json';
 import {
   getSharedQuizCategoryLabel,
+  normalizeSharedQuizCategoryId,
   pickCategorizedDeck,
+  SHARED_QUIZ_CATEGORIES,
+  shuffleQuizItems,
+  type SharedQuizCategoryMeta,
 } from './quizCategories';
+import { normalizeQuizPromptText } from '../lib/quizDedupe';
 import { sanitizeTriviaQuestion } from '../lib/quizOptionSanitizer';
 import type {
   BuzzerAnswerDurationOption,
@@ -9,11 +15,74 @@ import type {
   BuzzerRoundsOption,
   BuzzerSettings,
   SharedQuizCategoryId,
+  SharedQuizConcreteCategoryId,
   TriviaDurationOption,
   TriviaQuestion,
   TriviaRoundsOption,
   TriviaSettings,
 } from '../types/game';
+
+interface RawGeneralInfoEntry {
+  id: string;
+  category: string;
+  difficulty: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+}
+
+const GENERAL_INFO_CATEGORY_MAP: Record<string, SharedQuizConcreteCategoryId> = {
+  'تاريخ': 'history-science',
+  'علوم': 'history-science',
+  'فضاء': 'history-science',
+  'تكنولوجيا': 'history-science',
+  'جغرافيا': 'geography-places',
+  'رياضة': 'sports',
+  'فنون': 'arts-media',
+  'ثقافة وأدب': 'culture-oddities',
+};
+
+const GENERAL_INFO_DIFFICULTY_MAP: Record<string, 'easy' | 'medium' | 'hard'> = {
+  'سهل': 'easy',
+  'متوسط': 'medium',
+  'صعب': 'hard',
+};
+
+export const GENERAL_INFO_QUESTIONS: TriviaQuestion[] = (
+  generalInfoJson as RawGeneralInfoEntry[]
+).map((item) => {
+  const opts: [string, string, string, string] = [
+    item.options[0] ?? '',
+    item.options[1] ?? '',
+    item.options[2] ?? '',
+    item.options[3] ?? '',
+  ];
+  return sanitizeTriviaQuestion({
+    id: item.id,
+    categoryId: GENERAL_INFO_CATEGORY_MAP[item.category] ?? 'culture-oddities',
+    category: item.category,
+    question: item.question,
+    options: opts,
+    correctIndex:
+      Number.isInteger(item.correctIndex) &&
+      item.correctIndex >= 0 &&
+      item.correctIndex <= 3
+        ? item.correctIndex
+        : 0,
+    explanation: '',
+    difficulty: GENERAL_INFO_DIFFICULTY_MAP[item.difficulty] ?? 'medium',
+  });
+});
+
+const GENERAL_INFO_ACTIVE_CATEGORY_IDS = new Set<SharedQuizCategoryId>([
+  'mixed',
+  ...GENERAL_INFO_QUESTIONS.map((q) => q.categoryId),
+]);
+
+export const TRIVIA_GENERAL_INFO_CATEGORIES: SharedQuizCategoryMeta[] =
+  SHARED_QUIZ_CATEGORIES.filter((cat) =>
+    GENERAL_INFO_ACTIVE_CATEGORY_IDS.has(cat.id),
+  );
 
 export const TRIVIA_ROUNDS_OPTIONS: TriviaRoundsOption[] = [5, 8, 10];
 export const TRIVIA_DURATION_OPTIONS: TriviaDurationOption[] = [15, 20, 30];
@@ -966,36 +1035,6 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     difficulty: 'easy',
   },
   {
-    id: 'tr_hs_15',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    question: 'في أي عام تمكن الإنسان لأول مرة من الهبوط على سطح القمر؟',
-    options: ['1965', '1969', '1972', '1975'],
-    correctIndex: 1,
-    explanation: 'هبطت رحلة أبولو 11 على سطح القمر في يوليو 1969 بقيادة نيل أرمسترونغ.',
-    difficulty: 'easy',
-  },
-  {
-    id: 'tr_hs_16',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    question: 'من هو العالم العربي المسلم الذي يُلقب بـ «أبو الجبر»؟',
-    options: ['ابن سينا', 'محمد بن موسى الخوارزمي', 'البيروني', 'جابر بن حيان'],
-    correctIndex: 1,
-    explanation: 'وضع الخوارزمي كتاب «الجبر والمقابلة» في بغداد خلال العصر العباسي فأسس علم الجبر الحديث.',
-    difficulty: 'easy',
-  },
-  {
-    id: 'tr_hs_17',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    question: 'ما هو أصلب معدن طبيعي معروف على وجه الأرض؟',
-    options: ['التيتانيوم', 'الكوارتز', 'الألماس', 'التنغستن'],
-    correctIndex: 2,
-    explanation: 'يسجل الألماس الدرجة القصوى (10/10) على مقياس موس لصلابة المعادن.',
-    difficulty: 'easy',
-  },
-  {
     id: 'tr_hs_18',
     categoryId: 'history-science',
     category: 'التاريخ والعلوم',
@@ -1035,26 +1074,6 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     correctIndex: 2,
     explanation: 'يجري نهر الفولغا في روسيا بطول يتجاوز 3,530 كيلومتراً ليصب في بحر قزوين.',
     difficulty: 'hard',
-  },
-  {
-    id: 'tr_gp_16',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    question: 'في أي دولة تقع مدينة البتراء الأثرية المنحوتة في الصخر الوردي؟',
-    options: ['لبنان', 'الأردن', 'سوريا', 'عُمان'],
-    correctIndex: 1,
-    explanation: 'تقع البتراء جنوب الأردن وهي إحدى عجائب الدنيا السبع الجديدة وعاصمة الأنباط قديماً.',
-    difficulty: 'easy',
-  },
-  {
-    id: 'tr_gp_17',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    question: 'ما المضيق البحري الذي يربط بين البحر المتوسط والمحيط الأطلسي؟',
-    options: ['مضيق هرمز', 'مضيق باب المندب', 'مضيق جبل طارق', 'مضيق البوسفور'],
-    correctIndex: 2,
-    explanation: 'يفصل مضيق جبل طارق بين المغرب وإسبانيا ويصل البحر المتوسط بالمحيط الأطلسي.',
-    difficulty: 'easy',
   },
   {
     id: 'tr_gp_18',
@@ -1104,36 +1123,6 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     options: ['رياض محرز', 'محمد صلاح', 'أشرف حكيمي', 'ساديو ماني'],
     correctIndex: 1,
     explanation: 'تُوّج النجم المصري محمد صلاح بجائزة أفضل لاعب في أفريقيا عامين متتاليين 2017 و2018.',
-    difficulty: 'easy',
-  },
-  {
-    id: 'tr_sp_17',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    question: 'في أي رياضة يُستخدم مصطلح «ضربة إرسال ساحقة» (Ace) و«شوط كسر التعادل»؟',
-    options: ['كرة الطائرة', 'التنس الأرضي', 'الريشة الطائرة', 'الإسكواش'],
-    correctIndex: 1,
-    explanation: 'تشتهر رياضة التنس الأرضي بالإرسال الساحق وشوط كسر التعادل (Tie-break) لحسم المجموعات.',
-    difficulty: 'medium',
-  },
-  {
-    id: 'tr_sp_18',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    question: 'أي منتخب عربي حقق إنجازاً تاريخياً بالوصول إلى نصف نهائي كأس العالم 2022؟',
-    options: ['السعودية', 'تونس', 'المغرب', 'مصر'],
-    correctIndex: 2,
-    explanation: 'أصبح منتخب المغرب في مونديال قطر 2022 أول منتخب عربي وأفريقي يبلغ نصف نهائي كأس العالم.',
-    difficulty: 'easy',
-  },
-  {
-    id: 'tr_am_13',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    question: 'من هو الأديب العربي الوحيد الحائز على جائزة نوبل في الأدب؟',
-    options: ['طه حسين', 'نجيب محفوظ', 'توفيق الحكيم', 'جبران خليل جبران'],
-    correctIndex: 1,
-    explanation: 'حاز الروائي المصري نجيب محفوظ جائزة نوبل للآداب عام 1988 عن مجمل أعماله الروائية.',
     difficulty: 'easy',
   },
   {
@@ -1215,16 +1204,6 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     options: ['٢٥ سنة', '٥٠ سنة', '٧٥ سنة', '١٠٠ سنة'],
     correctIndex: 1,
     explanation: 'اليوبيل الفضي يحتفل بـ 25 عاماً، والذهبي بـ 50 عاماً، والماسي بـ 60 أو 75 عاماً.',
-    difficulty: 'medium',
-  },
-  {
-    id: 'tr_co_16',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    question: 'ما هو الغاز الأكثر وفرة في الغلاف الجوي لكوكب الأرض؟',
-    options: ['الأكسجين', 'النيتروجين', 'ثاني أكسيد الكربون', 'الأرجون'],
-    correctIndex: 1,
-    explanation: 'يشكّل النيتروجين نحو 78% من الغلاف الجوي للأرض مقابل قرابة 21% للأكسجين.',
     difficulty: 'medium',
   },
   {
@@ -1409,17 +1388,6 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     difficulty: 'easy',
   },
   {
-    id: 'tr_hs_24',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    question: 'ما هو العنصر الكيميائي السائل الوحيد بين المعادن عند درجة حرارة الغرفة؟',
-    options: ['الرصاص', 'الزئبق', 'القصدير', 'الصوديوم'],
-    correctIndex: 1,
-    acceptedAnswers: ['الزئبق', 'زئبق'],
-    explanation: 'ينفرد الزئبق بكونه الفلز الوحيد الذي يبقى سائلاً في درجة الحرارة الاعتيادية.',
-    difficulty: 'easy',
-  },
-  {
     id: 'tr_hs_25',
     categoryId: 'history-science',
     category: 'التاريخ والعلوم',
@@ -1576,17 +1544,6 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     difficulty: 'easy',
   },
   {
-    id: 'tr_gp_23',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    question: 'ما هو أطول نهر في قارة أوروبا؟',
-    options: ['نهر الدانوب', 'نهر الفولغا', 'نهر الراين', 'نهر التايمز'],
-    correctIndex: 1,
-    acceptedAnswers: ['الفولغا', 'نهر الفولغا', 'فولجا'],
-    explanation: 'يبلغ طول نهر الفولغا في روسيا نحو 3,530 كم ويصب في بحر قزوين.',
-    difficulty: 'hard',
-  },
-  {
     id: 'tr_gp_24',
     categoryId: 'geography-places',
     category: 'الجغرافيا والأماكن',
@@ -1596,17 +1553,6 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     acceptedAnswers: ['الأرجنتين', 'ارجنتين'],
     explanation: 'كلمة Argentina مشتقة من اللاتينية Argentum التي تعني الفضة.',
     difficulty: 'medium',
-  },
-  {
-    id: 'tr_gp_25',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    question: 'ما هو المضيق الذي يربط بين البحر المتوسط والمحيط الأطلسي؟',
-    options: ['مضيق هرمز', 'مضيق جبل طارق', 'باب المندب', 'مضيق البوسفور'],
-    correctIndex: 1,
-    acceptedAnswers: ['جبل طارق', 'مضيق جبل طارق'],
-    explanation: 'يفصل مضيق جبل طارق بين المغرب وإسبانيا ويصل البحر المتوسط بالمحيط الأطلسي.',
-    difficulty: 'easy',
   },
   {
     id: 'tr_gp_26',
@@ -2277,17 +2223,6 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     difficulty: 'easy',
   },
   {
-    id: 'tr_gc_21',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    question: 'ما اسم بطل سلسلة ألعاب «ذا ليجند أوف زيلدا» الذي يرتدي الزي الأخضر غالباً؟',
-    options: ['زيلدا', 'لينك', 'غانون', 'ماريو'],
-    correctIndex: 1,
-    acceptedAnswers: ['لينك', 'Link'],
-    explanation: 'يخلط كثيرون بين اسم الأميرة زيلدا واسم البطل القابل للعب وهو «لينك».',
-    difficulty: 'medium',
-  },
-  {
     id: 'tr_gc_22',
     categoryId: 'games-characters',
     category: 'الألعاب والشخصيات',
@@ -2398,17 +2333,6 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     difficulty: 'easy',
   },
   {
-    id: 'tr_gc_32',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    question: 'كم عدد البطاقات في مجموعة ورق اللعب القياسية (الكوتشينة) بدون الجوكر؟',
-    options: ['48 ورقة', '52 ورقة', '54 ورقة', '56 ورقة'],
-    correctIndex: 1,
-    acceptedAnswers: ['52', '٥٢', '52 ورقة'],
-    explanation: 'تتكوّن المجموعة القياسية من 4 نقوش في كل منها 13 بطاقة بإجمالي 52 ورقة.',
-    difficulty: 'easy',
-  },
-  {
     id: 'tr_gc_33',
     categoryId: 'games-characters',
     category: 'الألعاب والشخصيات',
@@ -2417,17 +2341,6 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     correctIndex: 1,
     acceptedAnswers: ['إيرين', 'ايرين ييغر', 'ايرين'],
     explanation: 'يقود إيرين ييغر مع ميكاسا وأرمين أحداث أنمي هجوم العمالقة.',
-    difficulty: 'easy',
-  },
-  {
-    id: 'tr_gc_34',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    question: 'ما هي اللعبة الإلكترونية الأعلى مبيعاً في التاريخ بأكثر من 300 مليون نسخة؟',
-    options: ['فورتنايت', 'ماينكرافت', 'فيفا', 'تتريس الكلاسيكية'],
-    correctIndex: 1,
-    acceptedAnswers: ['ماينكرافت', 'Minecraft'],
-    explanation: 'تتصدر ماينكرافت مبيعات الألعاب الفردية عالمياً بأكثر من 300 مليون نسخة عبر جميع المنصات.',
     difficulty: 'easy',
   },
   {
@@ -2443,17 +2356,6 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
   },
 
   // الطبيعة والحيوانات (nature-animals)
-  {
-    id: 'tr_na_19',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    question: 'ما هو الطائر الوحيد القادر على الطيران إلى الخلف أيضاً؟',
-    options: ['السنونو', 'الطنان', 'الصقر', 'الببغاء'],
-    correctIndex: 1,
-    acceptedAnswers: ['الطنان', 'طائر الطنان', 'Hummingbird'],
-    explanation: 'ترتفع خفقات أجنحة الطنان لعشرات المرات في الثانية مما يمكّنه من التحليق للخلف وللأعلى.',
-    difficulty: 'medium',
-  },
   {
     id: 'tr_na_20',
     categoryId: 'nature-animals',
@@ -2485,17 +2387,6 @@ export const TRIVIA_QUESTIONS: TriviaQuestion[] = [
     correctIndex: 1,
     acceptedAnswers: ['8', '٨', 'ثمانية', '8 أرجل'],
     explanation: 'تمتلك الحشرات 6 أرجل، أما العناكب والعقارب فتنتمي للعنكبيات ولها 8 أرجل.',
-    difficulty: 'easy',
-  },
-  {
-    id: 'tr_na_23',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    question: 'ما هو الثديي الوحيد القادر على الطيران الحقيقي المتواصل؟',
-    options: ['السنجاب الطائر', 'الخفاش', 'الليمور', 'البطريق'],
-    correctIndex: 1,
-    acceptedAnswers: ['الخفاش', 'خفاش', 'الوطواط'],
-    explanation: 'الخفاش هو الثديي الوحيد الذي يمتلك أجنحة حقيقية تتيح له الطيران المستمر لا مجرد الانزلاق.',
     difficulty: 'easy',
   },
   {
@@ -2683,6 +2574,95 @@ export function pickTriviaQuestionDeck(
   return {
     deck: result.deck.map(shuffleTriviaQuestionOptions),
     nextUsedIds: result.nextUsedIds,
+  };
+}
+
+const MIXED_CATEGORY_ALIASES = new Set([
+  '',
+  'mixed',
+  'all',
+  'random',
+  'متنوع',
+  'عشوائي',
+  'الكل',
+  'كل الفئات',
+  'متنوع / عشوائي',
+  'متنوع/عشوائي',
+]);
+
+export function pickGeneralInfoQuestionDeck(
+  category: SharedQuizCategoryId | string,
+  count: number,
+  usedIds: string[] = [],
+  excludePrompts: string[] = [],
+): { deck: TriviaQuestion[]; nextUsedIds: string[]; recycledPrompts: string[] } {
+  const rawCategory = typeof category === 'string' ? category.trim() : '';
+  const isMixedAlias = MIXED_CATEGORY_ALIASES.has(rawCategory.toLowerCase()) ||
+    MIXED_CATEGORY_ALIASES.has(rawCategory);
+  const isExactArabicCategory = rawCategory in GENERAL_INFO_CATEGORY_MAP;
+
+  let primaryPool: TriviaQuestion[];
+  let deckCategoryForPicker: SharedQuizCategoryId;
+
+  if (isMixedAlias) {
+    primaryPool = GENERAL_INFO_QUESTIONS;
+    deckCategoryForPicker = 'mixed';
+  } else if (isExactArabicCategory) {
+    const exactFiltered = GENERAL_INFO_QUESTIONS.filter(
+      (item) => item.category === rawCategory,
+    );
+    primaryPool = exactFiltered.length > 0 ? exactFiltered : GENERAL_INFO_QUESTIONS;
+    deckCategoryForPicker = 'mixed';
+  } else {
+    const normCat = normalizeSharedQuizCategoryId(rawCategory);
+    const filtered =
+      normCat === 'mixed'
+        ? GENERAL_INFO_QUESTIONS
+        : GENERAL_INFO_QUESTIONS.filter((item) => item.categoryId === normCat);
+    primaryPool = filtered.length > 0 ? filtered : GENERAL_INFO_QUESTIONS;
+    deckCategoryForPicker = normCat;
+  }
+
+  const usedSet = new Set(usedIds);
+  const usedPromptSet = new Set(
+    excludePrompts.map(normalizeQuizPromptText).filter(Boolean),
+  );
+  const unusedCount = primaryPool.filter((item) => {
+    if (usedSet.has(item.id)) return false;
+    const norm = normalizeQuizPromptText(item.question);
+    return !(norm && usedPromptSet.has(norm));
+  }).length;
+
+  const didRecycle = unusedCount < count;
+  const recycledPrompts = didRecycle
+    ? primaryPool.map((item) => item.question)
+    : [];
+
+  // When pulling from exact Arabic category, pass primaryPool directly into pickCategorizedDeck with 'mixed'
+  // so all items in primaryPool are treated as the active pool and Fisher-Yates shuffled.
+  const result = pickCategorizedDeck({
+    items: isExactArabicCategory ? primaryPool : GENERAL_INFO_QUESTIONS,
+    category: isExactArabicCategory ? 'mixed' : deckCategoryForPicker,
+    count,
+    usedIds,
+    excludePrompts,
+    getPromptText: (q) => q.question,
+  });
+
+  // Preserve IDs from other categories if exact Arabic category recycled
+  const mergedNextUsedIds = isExactArabicCategory
+    ? Array.from(
+        new Set([
+          ...usedIds.filter((id) => !primaryPool.some((p) => p.id === id) || result.nextUsedIds.includes(id)),
+          ...result.nextUsedIds,
+        ]),
+      ).slice(-1500)
+    : result.nextUsedIds;
+
+  return {
+    deck: shuffleQuizItems(result.deck).map(shuffleTriviaQuestionOptions),
+    nextUsedIds: mergedNextUsedIds,
+    recycledPrompts,
   };
 }
 

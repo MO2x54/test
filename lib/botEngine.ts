@@ -2224,6 +2224,7 @@ export function applySingleBotTick(room: RoomState): {
         game.currentQuestion,
         difficulty,
         game.currentRoundMode ?? 'choices',
+        game.startedAt,
       );
       const resolved = applyBuzzerAnswer(room, game, activeBot.id, answerPayload);
       if (resolved.buzzerGame === game) return { changed: false, nextRoom: room };

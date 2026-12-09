@@ -98,7 +98,14 @@ export interface BaraGameState {
 
 // ---------- Meen Feena Types ----------
 
-export type MeenCategoryId = 'mixed' | 'funny' | 'bold' | 'friends';
+export type MeenCategoryId =
+  | 'mixed'
+  | 'travel'
+  | 'food'
+  | 'games'
+  | 'forgetful'
+  | 'daily'
+  | 'pranks';
 
 export type MeenConcreteCategoryId = Exclude<MeenCategoryId, 'mixed'>;
 
@@ -110,6 +117,12 @@ export interface MeenSettings {
   totalRounds: MeenRoundsOption;
   category: MeenCategoryId;
   autoAdvanceSec?: number;
+}
+
+export interface MeenDataEntry {
+  id: string;
+  category: string;
+  prompt: string;
 }
 
 export interface MeenQuestion {
@@ -376,7 +389,14 @@ export interface TelephoneGameState {
 
 // ---------- Would You Rather (لو خُيّرت) Types ----------
 
-export type WyrCategoryId = 'mixed' | 'funny' | 'dilemma' | 'hangout';
+export type WyrCategoryId =
+  | 'mixed'
+  | 'daily'
+  | 'food'
+  | 'travel'
+  | 'challenges'
+  | 'powers'
+  | 'social';
 
 export type WyrConcreteCategoryId = Exclude<WyrCategoryId, 'mixed'>;
 
@@ -394,6 +414,13 @@ export interface WyrSettings {
   category: WyrCategoryId;
   speedBonus?: boolean;
   autoAdvanceSec?: number;
+}
+
+export interface WyrDataEntry {
+  id: string;
+  category: string;
+  optionA: string;
+  optionB: string;
 }
 
 export interface WyrQuestion {
@@ -1061,16 +1088,31 @@ export interface MeenElaqrabSettings {
   autoAdvanceSec?: number;
 }
 
+export type ClosestCategoryName =
+  | 'تاريخ'
+  | 'جغرافيا'
+  | 'علوم'
+  | 'فضاء'
+  | 'رياضة'
+  | 'ثقافة عامة';
+
+export interface ClosestDataEntry {
+  id: string;
+  category: ClosestCategoryName | string;
+  question: string;
+  answer: number;
+  unit: string;
+  funFact: string;
+}
+
 export interface MeenElaqrabQuestion {
   id: string;
   categoryId: SharedQuizConcreteCategoryId;
   category: string;
   prompt: string;
-  answer: number;
   unit: string;
   allowDecimal?: boolean;
   allowNegative?: boolean;
-  fact?: string;
 }
 
 export interface MeenElaqrabEntry {
@@ -1086,6 +1128,7 @@ export interface MeenElaqrabRoundSummary {
   roundNumber: number;
   correctAnswer: number;
   unit: string;
+  fact?: string;
   entries: MeenElaqrabEntry[];
   winnerIds: string[];
   exactHitIds: string[];
@@ -1394,6 +1437,36 @@ export type BuzzerAnswerDurationOption = number;
 
 export type BuzzerAnswerMode = 'mixed' | 'choices' | 'typing';
 
+export type BuzzerQuestionType = 'mcq' | 'complete' | 'direct';
+
+export type BellDataEntry =
+  | {
+      id: string;
+      category: string;
+      type: 'mcq';
+      prompt: string;
+      options: [string, string, string, string];
+      correctIndex: number;
+    }
+  | {
+      id: string;
+      category: string;
+      type: 'complete' | 'direct';
+      prompt: string;
+      answer: string;
+      acceptedAnswers: string[];
+    };
+
+export interface BuzzerQuestion {
+  id: string;
+  categoryId: SharedQuizConcreteCategoryId;
+  category: string;
+  type: BuzzerQuestionType;
+  prompt: string;
+  /** Populated only during answering/results for mcq questions; never includes correctIndex */
+  options?: [string, string, string, string];
+}
+
 export type BuzzerPhase = 'open-buzz' | 'answering' | 'round-results' | 'final-results';
 
 export interface BuzzerSettings {
@@ -1419,8 +1492,11 @@ export interface BuzzerAttemptEntry {
 
 export interface BuzzerRoundSummary {
   roundNumber: number;
+  questionType?: BuzzerQuestionType;
+  options?: [string, string, string, string];
   correctIndex: number;
   correctOptionText: string;
+  acceptedAnswers?: string[];
   explanation: string;
   winnerId: string | null;
   wasSteal: boolean;
@@ -1440,8 +1516,8 @@ export interface BuzzerGameState {
   speedBonus?: boolean;
   autoAdvanceSec?: number;
   phase: BuzzerPhase;
-  questionDeck: TriviaQuestion[];
-  currentQuestion: TriviaQuestion;
+  questionDeck: BuzzerQuestion[];
+  currentQuestion: BuzzerQuestion;
   activeBuzzerId: string | null;
   lockedOutPlayerIds: Record<string, boolean>;
   isStealOpportunity: boolean;
@@ -1549,10 +1625,11 @@ export interface FlagsGameState {
 
 export type ProverbsCategoryId =
   | 'mixed'
-  | 'popular'
   | 'wisdom'
-  | 'poetry'
-  | 'funny-life';
+  | 'work'
+  | 'relations'
+  | 'caution'
+  | 'life';
 
 export type ProverbsConcreteCategoryId = Exclude<ProverbsCategoryId, 'mixed'>;
 
@@ -1569,25 +1646,26 @@ export interface ProverbsSettings {
   autoAdvanceSec?: number;
 }
 
+export interface ProverbDataEntry {
+  id: string;
+  category: string;
+  start: string;
+  completion: string;
+  acceptedAnswers: string[];
+}
+
 export interface ProverbsQuestion {
   id: string;
   categoryId: ProverbsConcreteCategoryId;
   category: string;
   promptPart: string;
-  missingPart: string;
-  fullText: string;
-  acceptedAnswers: string[];
-  meaning: string;
-  difficulty: 'easy' | 'medium' | 'hard';
   roundMode: 'choices' | 'typing';
   options: [string, string, string, string];
-  correctIndex: number;
 }
 
 export interface ProverbsPlayerAnswer {
   optionIndex: number | null;
   text?: string;
-  isCorrect?: boolean;
   answeredAt: number;
 }
 
@@ -1606,7 +1684,7 @@ export interface ProverbsRoundSummary {
   promptPart: string;
   missingPart: string;
   fullText: string;
-  meaning: string;
+  meaning?: string;
   correctIndex: number;
   roundMode: 'choices' | 'typing';
   entries: ProverbsRoundEntry[];
@@ -1899,6 +1977,7 @@ export interface RoomState {
   usedWhoAmICharacterIds?: string[];
   usedMazadPromptIds?: string[];
   usedTriviaQuestionIds?: string[];
+  usedQuestionIds?: string[];
   usedBuzzerQuestionIds?: string[];
   usedFlagIds?: string[];
   usedProverbIds?: string[];

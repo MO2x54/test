@@ -1,1171 +1,240 @@
+import closestJson from './closest.json';
+import {
+  normalizeSharedQuizCategoryId,
+  SHARED_QUIZ_CATEGORIES,
+  shuffleQuizItems,
+  type SharedQuizCategoryMeta,
+} from './quizCategories';
+import { filterFreshQuizItems, normalizeQuizPromptText } from '../lib/quizDedupe';
 import type {
+  ClosestDataEntry,
   MeenElaqrabDurationOption,
   MeenElaqrabQuestion,
   MeenElaqrabRoundsOption,
   MeenElaqrabSettings,
   SharedQuizCategoryId,
+  SharedQuizConcreteCategoryId,
 } from '../types/game';
-import { pickCategorizedDeck } from './quizCategories';
 
 export const DEFAULT_MEEN_ELAQRAB_SETTINGS: MeenElaqrabSettings = {
-  totalRounds: 10,
+  totalRounds: 8,
   guessDurationSec: 25,
   category: 'mixed',
   speedBonus: true,
-  autoAdvanceSec: 0,
+  autoAdvanceSec: 5,
 };
 
-export const MEEN_ELAQRAB_ROUNDS_OPTIONS: {
-  value: MeenElaqrabRoundsOption;
-  label: string;
-}[] = [
-  { value: 5, label: '٥ أسئلة' },
-  { value: 8, label: '٨ أسئلة' },
-  { value: 10, label: '١٠ أسئلة' },
+export const MEEN_ELAQRAB_ROUNDS_OPTIONS: MeenElaqrabRoundsOption[] = [5, 8, 12];
+
+export const MEEN_ELAQRAB_DURATION_OPTIONS: MeenElaqrabDurationOption[] = [
+  20, 25, 35,
 ];
 
-export const MEEN_ELAQRAB_DURATION_OPTIONS: {
-  value: MeenElaqrabDurationOption;
-  label: string;
-}[] = [
-  { value: 20, label: '٢٠ ثانية' },
-  { value: 30, label: '٣٠ ثانية' },
-  { value: 45, label: '٤٥ ثانية' },
-];
+const CLOSEST_CATEGORY_MAP: Record<string, SharedQuizConcreteCategoryId> = {
+  'تاريخ': 'history-science',
+  'علوم': 'history-science',
+  'فضاء': 'history-science',
+  'جغرافيا': 'geography-places',
+  'رياضة': 'sports',
+  'ثقافة عامة': 'culture-oddities',
+};
 
-export const MEEN_ELAQRAB_QUESTIONS: MeenElaqrabQuestion[] = [
-  // =========================================================================
-  // 1. التاريخ والعلوم (history-science) — 11 سؤالاً
-  // =========================================================================
-  {
-    id: 'meq_hs_1',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'في أي سنة هبط أول إنسان على سطح القمر (مهمة أبولو ١١)؟',
-    answer: 1969,
-    unit: 'سنة',
-    fact: 'خطا نيل أرمسترونغ على القمر في ٢٠ يوليو ١٩٦٩.',
-  },
-  {
-    id: 'meq_hs_2',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'كم عدد العظام في جسم الإنسان البالغ؟',
-    answer: 206,
-    unit: 'عظمة',
-    fact: 'يولد الطفل بنحو ٢٧٠ عظمة تندمج بعضها مع النمو لتصبح ٢٠٦.',
-  },
-  {
-    id: 'meq_hs_3',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'في أي سنة أُطلق أول هاتف آيفون في العالم؟',
-    answer: 2007,
-    unit: 'سنة',
-    fact: 'أعلن ستيف جوبز عن الآيفون الأول في يناير ٢٠٠٧.',
-  },
-  {
-    id: 'meq_hs_4',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'كم دقيقة يستغرق ضوء الشمس للوصول إلى كوكب الأرض تقريباً؟',
-    answer: 8.3,
-    unit: 'دقيقة',
-    allowDecimal: true,
-    fact: 'يقطع الضوء نحو ١٥٠ مليون كيلومتر في ٨ دقائق و٢٠ ثانية.',
-  },
-  {
-    id: 'meq_hs_5',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'في أي سنة سقطت الدولة العثمانية وأُعلنت الجمهورية التركية؟',
-    answer: 1923,
-    unit: 'سنة',
-    fact: 'أُعلنت الجمهورية في ٢٩ أكتوبر ١٩٢٣.',
-  },
-  {
-    id: 'meq_hs_6',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'كم عدد العناصر الكيميائية المعتمدة رسمياً في الجدول الدوري الحديث؟',
-    answer: 118,
-    unit: 'عنصراً',
-    fact: 'العنصر رقم ١١٨ هو الأوغانيسون، وقد أُضيف رسمياً عام ٢٠١٦.',
-  },
-  {
-    id: 'meq_hs_7',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'كم درجة مئوية تبلغ درجة حرارة جسم الإنسان الطبيعية تقريباً؟',
-    answer: 37,
-    unit: 'درجة مئوية',
-    allowDecimal: true,
-    fact: 'المتوسط الطبيعي يتراوح بين ٣٦.٥ و٣٧.٢ درجة مئوية.',
-  },
-  {
-    id: 'meq_hs_8',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'في أي سنة انتهت الحرب العالمية الثانية رسمياً؟',
-    answer: 1945,
-    unit: 'سنة',
-    fact: 'انتهت الحرب العالمية الثانية في سبتمبر ١٩٤٥ بعد استسلام اليابان.',
-  },
-  {
-    id: 'meq_hs_9',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'في أي سنة اخترع تيم بيرنرز لي شبكة الويب العالمية (World Wide Web)؟',
-    answer: 1989,
-    unit: 'سنة',
-    fact: 'قدّم بيرنرز لي مقترح الويب في مركز سيرن الأوروبي عام ١٩٨٩.',
-  },
-  {
-    id: 'meq_hs_10',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'كم يوماً تقريباً تستغرق الأرض لإتمام دورة كاملة حول الشمس في السنة العادية؟',
-    answer: 365.25,
-    unit: 'يوماً',
-    allowDecimal: true,
-    fact: 'يتراكم الربع يوم كل ٤ سنوات ليُضاف يوم ٢٩ فبراير في السنة الكبيسة.',
-  },
-  {
-    id: 'meq_hs_11',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'في أي سنة تأسس مصنع ومشروع مدينة زويل أو فاز أحمد زويل بجائزة نوبل في الكيمياء؟',
-    answer: 1999,
-    unit: 'سنة',
-    fact: 'فاز الدكتور أحمد زويل بجائزة نوبل في الكيمياء عام ١٩٩٩ لأبحاث الفيمتو ثانية.',
-  },
+const MIXED_CATEGORY_ALIASES = new Set([
+  '',
+  'mixed',
+  'all',
+  'random',
+  'متنوع',
+  'عشوائي',
+  'الكل',
+  'كل الفئات',
+  'متنوع / عشوائي',
+  'متنوع/عشوائي',
+]);
 
-  // =========================================================================
-  // 2. الجغرافيا والأماكن (geography-places) — 11 سؤالاً
-  // =========================================================================
-  {
-    id: 'meq_gp_1',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'ما ارتفاع برج خليفة في دبي بالمتر؟',
-    answer: 828,
-    unit: 'متر',
-    fact: 'افتُتح برج خليفة عام ٢٠١٠ ويضم ١٦٣ طابقاً مأهولاً.',
-  },
-  {
-    id: 'meq_gp_2',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم يبلغ طول نهر النيل تقريباً بالكيلومتر؟',
-    answer: 6650,
-    unit: 'كم',
-    fact: 'يمر نهر النيل عبر ١١ دولة أفريقية قبل أن يصب في البحر المتوسط.',
-  },
-  {
-    id: 'meq_gp_3',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم دولة عربية تنتمي إلى جامعة الدول العربية حالياً؟',
-    answer: 22,
-    unit: 'دولة',
-    fact: 'تضم جامعة الدول العربية ٢٢ دولة عضواً في قارتي آسيا وأفريقيا.',
-  },
-  {
-    id: 'meq_gp_4',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم يبلغ الارتفاع الأصلي للهرم الأكبر (خوفو) بالجيزة بالمتر؟',
-    answer: 146.6,
-    unit: 'متر',
-    allowDecimal: true,
-    fact: 'ظل الهرم الأكبر أطول مبنى من صنع الإنسان لأكثر من ٣٨٠٠ عام.',
-  },
-  {
-    id: 'meq_gp_5',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'ما عمق أعمق نقطة في محيطات الأرض (خندق ماريانا) بالكيلومتر تقريباً؟',
-    answer: 11,
-    unit: 'كم',
-    fact: 'يصل عمق تشالنجر ديب إلى نحو ١٠٩٩٤ متراً تحت سطح البحر.',
-  },
-  {
-    id: 'meq_gp_6',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم عدد المناطق الزمنية القياسية على كوكب الأرض؟',
-    answer: 24,
-    unit: 'منطقة',
-    fact: 'تقابل كل ساعة دوران للأرض ١٥ درجة من خطوط الطول.',
-  },
-  {
-    id: 'meq_gp_7',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'ما ارتفاع قمة جبل إيفرست (أعلى قمة على الأرض) بالمتر؟',
-    answer: 8849,
-    unit: 'متر',
-    fact: 'الارتفاع الرسمي المعتمد لجبل إيفرست في الهمالايا هو ٨٨٤٨.٨٦ متراً.',
-  },
-  {
-    id: 'meq_gp_8',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم عدد الولايات في الولايات المتحدة الأمريكية؟',
-    answer: 50,
-    unit: 'ولاية',
-    fact: 'انضمت ألاسكا وهاواي عام ١٩٥٩ لتصبحا الولايتين ٤٩ و٥٠.',
-  },
-  {
-    id: 'meq_gp_9',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم كيلومتراً يبلغ طول قناة السويس المائية تقريباً؟',
-    answer: 193,
-    unit: 'كم',
-    fact: 'تربط قناة السويس البحر المتوسط بالبحر الأحمر بطول ١٩٣.٣ كم.',
-  },
-  {
-    id: 'meq_gp_10',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم يبلغ ارتفاع برج إيفل في باريس شاملاً الهوائي العلوي بالمتر؟',
-    answer: 330,
-    unit: 'متر',
-    fact: 'ارتفع برج إيفل إلى ٣٣٠ متراً بعد تركيب هوائي بث جديد عام ٢٠٢٢.',
-  },
-  {
-    id: 'meq_gp_11',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم يبلغ ارتفاع ساعة مكة المكرمة (أبراج البيت) بالمتر؟',
-    answer: 601,
-    unit: 'متر',
-    fact: 'يصل ارتفاع برج ساعة مكة إلى ٦٠١ متر، وهي أكبر ساعة واجهة في العالم.',
-  },
+export const CLOSEST_ENTRIES: ClosestDataEntry[] = (
+  closestJson as ClosestDataEntry[]
+)
+  .filter(
+    (entry) =>
+      entry &&
+      typeof entry.id === 'string' &&
+      typeof entry.question === 'string' &&
+      typeof entry.answer === 'number' &&
+      Number.isFinite(entry.answer),
+  )
+  .map((entry) => ({
+    id: entry.id.trim(),
+    category: entry.category.trim(),
+    question: entry.question.trim(),
+    answer: entry.answer,
+    unit: (entry.unit ?? '').trim(),
+    funFact: (entry.funFact ?? '').trim(),
+  }));
 
-  // =========================================================================
-  // 3. الرياضة (sports) — 11 سؤالاً
-  // =========================================================================
-  {
-    id: 'meq_sp_1',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'في أي سنة أُقيمت أول بطولة لكأس العالم لكرة القدم؟',
-    answer: 1930,
-    unit: 'سنة',
-    fact: 'استضافت أوروغواي النسخة الأولى عام ١٩٣٠ وفازت باللقب.',
-  },
-  {
-    id: 'meq_sp_2',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم متراً يبلغ طول ملعب كرة القدم الدولي القياسي عادةً؟',
-    answer: 105,
-    unit: 'متر',
-    fact: 'الأبعاد القياسية لملاعب البطولات الكبرى هي ١٠٥ × ٦٨ متراً.',
-  },
-  {
-    id: 'meq_sp_3',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم متراً تبعد نقطة ركلة الجزاء عن خط المرمى في كرة القدم؟',
-    answer: 11,
-    unit: 'متر',
-    fact: 'تُنفذ ركلة الجزاء من مسافة ١١ متراً (١٢ ياردة) عن منتصف خط المرمى.',
-  },
-  {
-    id: 'meq_sp_4',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم كيلومتراً تبلغ مسافة سباق الماراثون الأولمبي الرسمية تقريباً؟',
-    answer: 42.2,
-    unit: 'كم',
-    allowDecimal: true,
-    fact: 'المسافة الرسمية للماراثون هي ٤٢.١٩٥ كيلومتراً.',
-  },
-  {
-    id: 'meq_sp_5',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم عدد اللاعبين الأساسيين في فريق كرة السلة الواحد داخل الملعب؟',
-    answer: 5,
-    unit: 'لاعبين',
-    fact: 'يلعب كل فريق بخمسة لاعبين أساسيين في نفس الوقت على أرض الملعب.',
-  },
-  {
-    id: 'meq_sp_6',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'في أي سنة أُقيمت أول دورة ألعاب أولمبية حديثة في أثينا؟',
-    answer: 1896,
-    unit: 'سنة',
-    fact: 'انطلقت الألعاب الأولمبية الحديثة في أبريل ١٨٩٦ باليونان.',
-  },
-  {
-    id: 'meq_sp_7',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم مرة فاز ليونيل ميسي بجائزة الكرة الذهبية (Ballon d’Or) حتى عام ٢٠٢٤؟',
-    answer: 8,
-    unit: 'مرات',
-    fact: 'حقق ميسي الكرة الذهبية أعوام ٢٠٠٩، ٢٠١٠، ٢٠١١، ٢٠١٢، ٢٠١٥، ٢٠١٩، ٢٠٢١، ٢٠٢٣.',
-  },
-  {
-    id: 'meq_sp_8',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم يبلغ ارتفاع طوق سلة كرة السلة القياسي عن أرضية الملعب بالمتر؟',
-    answer: 3.05,
-    unit: 'متر',
-    allowDecimal: true,
-    fact: 'الارتفاع الرسمي المعتمد منذ اختراع اللعبة هو ١٠ أقدام (٣.٠٥ متر).',
-  },
-  {
-    id: 'meq_sp_9',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'ما الرقم القياسي العالمي للعدّاء يوسين بولت في سباق ١٠٠ متر جري (بالثانية)؟',
-    answer: 9.58,
-    unit: 'ثانية',
-    allowDecimal: true,
-    fact: 'سجّل بولت ٩.٥٨ ثانية في بطولة العالم لألعاب القوى ببرلين ٢٠٠٩.',
-  },
-  {
-    id: 'meq_sp_10',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم يبلغ طول حوض السباحة الأولمبي القياسي بالمتر؟',
-    answer: 50,
-    unit: 'متر',
-    fact: 'طول المسبح الأولمبي ٥٠ متراً وعرضه ٢٥ متراً ويضم ٨ حارات سباق رئيسية.',
-  },
-  {
-    id: 'meq_sp_11',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم مرة توّج المنتخب البرازيلي بلقب كأس العالم لكرة القدم حتى الآن؟',
-    answer: 5,
-    unit: 'مرات',
-    fact: 'فازت البرازيل باللقب أعوام ١٩٥٨ و١٩٦٢ و١٩٧٠ و١٩٩٤ و٢٠٠٢.',
-  },
+export const CLOSEST_ENTRY_BY_ID: Record<string, ClosestDataEntry> = Object.fromEntries(
+  CLOSEST_ENTRIES.map((entry) => [entry.id, entry]),
+);
 
-  // =========================================================================
-  // 4. الفن والسينما والأدب (arts-media) — 11 سؤالاً
-  // =========================================================================
-  {
-    id: 'meq_am_1',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'كم عدد مفاتيح البيانو الكبير الكلاسيكي القياسي؟',
-    answer: 88,
-    unit: 'مفتاح',
-    fact: 'يتكوّن من ٥٢ مفتاحاً أبيض و٣٦ مفتاحاً أسود.',
-  },
-  {
-    id: 'meq_am_2',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'في أي سنة تأسس حفل جوائز الأوسكار وأُقيمت دورته الأولى؟',
-    answer: 1929,
-    unit: 'سنة',
-    fact: 'أُقيم أول حفل لجوائز الأكاديمية (الأوسكار) في مايو ١٩٢٩ بهوليوود.',
-  },
-  {
-    id: 'meq_am_3',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'كم عدد أوتار آلة الكمان القياسية؟',
-    answer: 4,
-    unit: 'أوتار',
-    fact: 'أوتار الكمان الأربعة هي صول وري ولا ومي.',
-  },
-  {
-    id: 'meq_am_4',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'كم عدد أجزاء (كتب) سلسلة روايات «هاري بوتر» الأصلية؟',
-    answer: 7,
-    unit: 'أجزاء',
-    fact: 'نُشر الكتاب الأول عام ١٩٩٧ والسابع الأخير عام ٢٠٠٧.',
-  },
-  {
-    id: 'meq_am_5',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'كم عدد جوائز الأوسكار التي حصدها فيلم «تايتانيك» عام ١٩٩٧ (معادلاً للرقم القياسي)؟',
-    answer: 11,
-    unit: 'جائزة',
-    fact: 'تساوى تايتانيك مع بن هور وسيد الخواتم: عودة الملك بـ ١١ جائزة أوسكار.',
-  },
-  {
-    id: 'meq_am_6',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'في أي سنة صدر فيلم الرسوم المتحركة الشهير «الأسد الملك» (The Lion King) الأصلي؟',
-    answer: 1994,
-    unit: 'سنة',
-    fact: 'صدر الفيلم الأصلي في صيف ١٩٩٤ وحقق نجاحاً عالمياً ضخماً.',
-  },
-  {
-    id: 'meq_am_7',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'كم مسرحية ألّفها الكاتب الإنجليزي ويليام شكسبير تقريباً طوال حياته؟',
-    answer: 38,
-    unit: 'مسرحية',
-    fact: 'تشمل أعماله التراجيديا والكوميديا والتاريخ مثل هاملت وروميو وجولييت.',
-  },
-  {
-    id: 'meq_am_8',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'كم سيمفونية كاملة ألّفها الموسيقار الألماني لودفيغ فان بيتهوفن؟',
-    answer: 9,
-    unit: 'سيمفونيات',
-    fact: 'تُعد السيمفونية التاسعة من أشهر الأعمال الموسيقية الكلاسيكية في التاريخ.',
-  },
-  {
-    id: 'meq_am_9',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'كم عدد صفحات أو قصص «ألف ليلة وليلة» بحسب عنوان الكتاب الشهير؟',
-    answer: 1001,
-    unit: 'ليلة',
-    fact: 'يروي الكتاب حكايات شهرزاد للملك شهريار على مدار ألف ليلة وليلة.',
-  },
-  {
-    id: 'meq_am_10',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'كم سم يبلغ طول لوحة «الموناليزا» المعروضة في اللوفر (ارتفاعها) تقريباً؟',
-    answer: 77,
-    unit: 'سم',
-    fact: 'يُفاجأ كثير من الزوار بحجمها الصغير نسبياً (٧٧ × ٥٣ سنتيمتراً فقط).',
-  },
-  {
-    id: 'meq_am_11',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'في أي سنة افتُتح مهرجان القاهرة السينمائي الدولي في دورته الأولى؟',
-    answer: 1976,
-    unit: 'سنة',
-    fact: 'انطلق المهرجان عام ١٩٧٦ ويُعد أقدم مهرجان سينمائي دولي في العالم العربي.',
-  },
+function mapClosestCategoryToShared(
+  rawCategory: string,
+): SharedQuizConcreteCategoryId {
+  return (
+    CLOSEST_CATEGORY_MAP[rawCategory.trim()] ??
+    normalizeSharedQuizCategoryId(rawCategory)
+  );
+}
 
-  // =========================================================================
-  // 5. الثقافة العامة والغرائب (culture-oddities) — 11 سؤالاً
-  // =========================================================================
-  {
-    id: 'meq_co_1',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم عدد الحروف الأبجدية في اللغة العربية؟',
-    answer: 28,
-    unit: 'حرفاً',
-    fact: 'تتألف الأبجدية العربية من ٢٨ حرفاً أساسياً تُكتب من اليمين إلى اليسار.',
+/**
+ * Public-safe question bank without `answer` or `funFact` to prevent client/RTDB leaks before reveal.
+ */
+export const MEEN_ELAQRAB_QUESTIONS: MeenElaqrabQuestion[] = CLOSEST_ENTRIES.map(
+  (entry) => {
+    const isDecimal = !Number.isInteger(entry.answer);
+    const isNegative = entry.answer < 0;
+    const item: MeenElaqrabQuestion = {
+      id: entry.id,
+      categoryId: mapClosestCategoryToShared(entry.category),
+      category: entry.category,
+      prompt: entry.question,
+      unit: entry.unit,
+    };
+    if (isDecimal) item.allowDecimal = true;
+    if (isNegative) item.allowNegative = true;
+    return item;
   },
-  {
-    id: 'meq_co_2',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم عدد السور في القرآن الكريم؟',
-    answer: 114,
-    unit: 'سورة',
-    fact: 'تبدأ بسورة الفاتحة وتنتهي بسورة الناس.',
-  },
-  {
-    id: 'meq_co_3',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم عدد الأسنان الدائمة في فم الإنسان البالغ المكتمل (شاملاً أضراس العقل)؟',
-    answer: 32,
-    unit: 'سناً',
-    fact: 'تتوزع إلى ١٦ سناً في الفك العلوي و١٦ في الفك السفلي.',
-  },
-  {
-    id: 'meq_co_4',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم عدد ساعات اليوم الواحد على كوكب الأرض؟',
-    answer: 24,
-    unit: 'ساعة',
-    fact: 'وتحتوي الساعة الواحدة على ٦٠ دقيقة، أي ١٤٤٠ دقيقة في اليوم.',
-  },
-  {
-    id: 'meq_co_5',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم عدد الدقائق في اليوم الكامل (٢٤ ساعة)؟',
-    answer: 1440,
-    unit: 'دقيقة',
-    fact: '٢٤ ساعة × ٦٠ دقيقة = ١٤٤٠ دقيقة يومياً.',
-  },
-  {
-    id: 'meq_co_6',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم رشفة أو فنجاناً؟ بل كم عدد الحبات في لوح الشوكولاتة؟ لنختبر القياس: كم غراماً يعادل الكيلوغرام الواحد؟',
-    answer: 1000,
-    unit: 'غرام',
-    fact: 'الكيلوغرام في النظام المتري يساوي ألف غرام بالضبط.',
-  },
-  {
-    id: 'meq_co_7',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم عاماً يُكمل الشخص عند احتفاله بـ «اليوبيل الذهبي»؟',
-    answer: 50,
-    unit: 'سنة',
-    fact: 'الفضي ٢٥ عاماً، والذهبي ٥٠ عاماً، والماسي ٦٠ أو ٧٥ عاماً.',
-  },
-  {
-    id: 'meq_co_8',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم عدد النقاط الموجودة على حجر النرد (الزهر) السداسي الكلاسيكي من ١ إلى ٦ مجتمعة؟',
-    answer: 21,
-    unit: 'نقطة',
-    fact: 'مجموع ١ + ٢ + ٣ + ٤ + ٥ + ٦ يساوي ٢١ نقطة.',
-  },
-  {
-    id: 'meq_co_9',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم قيراطاً يعادل الذهب الخالص النقي ١٠٠٪ تقريباً؟',
-    answer: 24,
-    unit: 'قيراط',
-    fact: 'الذهب عيار ٢٤ هو الأنقى بنسبة تقارب ٩٩.٩٪.',
-  },
-  {
-    id: 'meq_co_10',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم عدد مفاتيح الحروف الإنجليزية على لوحة المفاتيح القياسية (QWERTY)؟',
-    answer: 26,
-    unit: 'حرفاً',
-    fact: 'تضم الأبجدية الإنجليزية ٢٦ حرفاً مرتبة بنظام QWERTY منذ القرن التاسع عشر.',
-  },
-  {
-    id: 'meq_co_11',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم عدد شهور السنة الميلادية والهجرية معاً؟ كلاهما يضم كم شهراً في السنة الواحدة؟',
-    answer: 12,
-    unit: 'شهراً',
-    fact: 'تتكون كل من السنة الميلادية والهجرية من ١٢ شهراً.',
-  },
+);
 
-  // =========================================================================
-  // 6. الألعاب والشخصيات (games-characters) — 11 سؤالاً
-  // =========================================================================
-  {
-    id: 'meq_gc_1',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'كم عدد المربعات في رقعة الشطرنج القياسية؟',
-    answer: 64,
-    unit: 'مربعاً',
-    fact: 'تتكون الرقعة من ٨ صفوف × ٨ أعمدة = ٦٤ مربعاً أبيض وأسود.',
-  },
-  {
-    id: 'meq_gc_2',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'كم عدد قطع الدومينو في المجموعة الكلاسيكية القياسية (دبل ستة)؟',
-    answer: 28,
-    unit: 'قطعة',
-    fact: 'تتدرج من (٠-٠) حتى (٦-٦) بإجمالي ٢٨ قطعة.',
-  },
-  {
-    id: 'meq_gc_3',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'كم عدد البطاقات في مجموعة أوراق اللعب (الكوتشينة) القياسية بدون الجوكر؟',
-    answer: 52,
-    unit: 'بطاقة',
-    fact: 'تضم ٤ مجموعات × ١٣ رتبة من الآس إلى الشايب.',
-  },
-  {
-    id: 'meq_gc_4',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'كم عدد اللاعبين الذين ينافسون معاً في جولة واحدة على خريطة لعبة «فورتنايت» أو «ببجي» الكلاسيكية عند اكتمال الساحة؟',
-    answer: 100,
-    unit: 'لاعب',
-    fact: 'تعتمد ألعاب الباتل رويال الكلاسيكية على هبوط ١٠٠ لاعب في جزيرة واحدة.',
-  },
-  {
-    id: 'meq_gc_5',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'في أي سنة صدر جهاز الألعاب المنزلي الأول «بلايستيشن ١» (PS1) في اليابان؟',
-    answer: 1994,
-    unit: 'سنة',
-    fact: 'أطلقت سوني جهاز بلايستيشن الأول في ٣ ديسمبر ١٩٩٤.',
-  },
-  {
-    id: 'meq_gc_6',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'في لعبة «مونوبولي» الكلاسيكية، كم يبلغ المبلغ الذي يحصل عليه اللاعب عند مروره بنقطة البداية (GO)؟',
-    answer: 200,
-    unit: 'وحدة نقدية',
-    fact: 'في الإصدار القياسي من مونوبولي وبنك الحظ يحصل اللاعب على ٢٠٠ عند عبور البداية.',
-  },
-  {
-    id: 'meq_gc_7',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'كم عدد المربعات الملونة في الوجه الواحد من مكعب روبيك القياسي (٣×٣×٣)؟',
-    answer: 9,
-    unit: 'مربعات',
-    fact: 'يمتلك مكعب روبيك القياسي ٦ أوجه في كل وجه ٩ مربعات (٥٤ مربعاً إجمالاً).',
-  },
-  {
-    id: 'meq_gc_8',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'في لعبة «أونو (UNO)» القياسية، كم بطاقة يأخذها كل لاعب عند بداية الجولة؟',
-    answer: 7,
-    unit: 'بطاقات',
-    fact: 'يبدأ كل لاعب في أونو بـ ٧ بطاقات في يده.',
-  },
-  {
-    id: 'meq_gc_9',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'في أي سنة صدرت لعبة «ماينكرافت» بإصدارها الأول التجريبي للجمهور؟',
-    answer: 2009,
-    unit: 'سنة',
-    fact: 'ظهرت النسخة الأولى في مايو ٢٠٠٩ قبل إطلاقها الرسمي في ٢٠١١.',
-  },
-  {
-    id: 'meq_gc_10',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'كم عدد الألوان الرئيسية في خريطة وبطاقات لعبة الكلمات السرية (Codenames)؟ كم إجمالي بطاقات اللوحة الواحدة؟',
-    answer: 25,
-    unit: 'بطاقة',
-    fact: 'تتكون لوحة كودنيمز من شبكة ٥ × ٥ أي ٢٥ كلمة.',
-  },
-  {
-    id: 'meq_gc_11',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'كم عدد القطع الإجمالية لكل لاعب على رقعة الشطرنج في بداية المباراة؟',
-    answer: 16,
-    unit: 'قطعة',
-    fact: 'يبدأ كل لاعب بـ ٨ بيادق و٨ قطع رئيسية (٣٢ قطعة إجمالاً على الرقعة).',
-  },
+const ACTIVE_CONCRETE_CATEGORIES = new Set<SharedQuizConcreteCategoryId>(
+  MEEN_ELAQRAB_QUESTIONS.map((q) => q.categoryId),
+);
 
-  // =========================================================================
-  // 7. الطبيعة والحيوانات (nature-animals) — 11 سؤالاً
-  // =========================================================================
-  {
-    id: 'meq_na_1',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم تبلغ سرعة الفهد الصيّاد القصوى بالكيلومتر في الساعة؟',
-    answer: 120,
-    unit: 'كم/س',
-    fact: 'يصل الفهد إلى ١٠٠ كم/س خلال ٣ ثوانٍ فقط.',
-  },
-  {
-    id: 'meq_na_2',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم قلباً يمتلكه الأخطبوط داخل جسمه؟',
-    answer: 3,
-    unit: 'قلوب',
-    fact: 'قلبان لضخ الدم إلى الخياشيم وقلب ثالث لضخه إلى باقي الجسم.',
-  },
-  {
-    id: 'meq_na_3',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم متراً قد يصل طول الحوت الأزرق (أكبر حيوان عرفته الأرض)؟',
-    answer: 30,
-    unit: 'متر',
-    fact: 'يصل طول الحوت الأزرق البالغ إلى نحو ٣٠ متراً ووزنه فوق ١٥٠ طناً.',
-  },
-  {
-    id: 'meq_na_4',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم شهراً تستغرق فترة حمل أنثى الفيل الأفريقي تقريباً؟',
-    answer: 22,
-    unit: 'شهراً',
-    fact: 'يُعد حمل الفيل أطول فترة حمل بين جميع الثدييات البرية بنحو عامين.',
-  },
-  {
-    id: 'meq_na_5',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم أرجلاً يمتلكها العنكبوت؟',
-    answer: 8,
-    unit: 'أرجل',
-    fact: 'تنتمي العناكب إلى العنكبيات ذات ٨ أرجل، بخلاف الحشرات ذات الـ ٦ أرجل.',
-  },
-  {
-    id: 'meq_na_6',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم عاماً تقريباً قد تعيش السلحفاة العملاقة في جزر غالاباغوس في المتوسط؟',
-    answer: 150,
-    unit: 'سنة',
-    fact: 'تتجاوز أعمار بعض سلاحف غالاباغوس حاجز ١٥٠ عاماً.',
-  },
-  {
-    id: 'meq_na_7',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم عدد القلوب أو المعدات لدى البقرة؟ لنأخذ المعدة: كم حُجرة تتكون منها معدة البقرة؟',
-    answer: 4,
-    unit: 'حجرات',
-    fact: 'تساعد الحجرات الأربع البقرة على هضم الأعشاب والألياف النباتية القاسية.',
-  },
-  {
-    id: 'meq_na_8',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم ساعة تقريباً ينام حيوان الكوالا الأسترالي في اليوم الواحد؟',
-    answer: 20,
-    unit: 'ساعة',
-    fact: 'ينام الكوالا ما بين ١٨ و٢٢ ساعة يومياً لتوفير الطاقة لهضم أوراق الأوكالبتوس.',
-  },
-  {
-    id: 'meq_na_9',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم درجة مئوية يغلي عندها الماء النقي عند مستوى سطح البحر؟',
-    answer: 100,
-    unit: 'درجة مئوية',
-    fact: 'يغلي الماء عند ١٠٠ درجة مئوية ويتجمد عند الصفر المئوي عند الضغط القياسي.',
-  },
-  {
-    id: 'meq_na_10',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم كيلوغراماً تقريباً يبلغ وزن بيضة النعامة الواحدة (أكبر بيضة طائر في العالم)؟',
-    answer: 1.5,
-    unit: 'كجم',
-    allowDecimal: true,
-    fact: 'تعادل بيضة النعامة الواحدة نحو ٢٤ بيضة دجاج!',
-  },
-  {
-    id: 'meq_na_11',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم عدد ألوان قوس قزح الكلاسيكية المعروفة عند تحلل ضوء الشمس؟',
-    answer: 7,
-    unit: 'ألوان',
-    fact: 'الأحمر، البرتقالي، الأصفر، الأخضر، الأزرق، النيلي، والبنفسجي.',
-  },
+export const MEEN_ELAQRAB_CATEGORIES: SharedQuizCategoryMeta[] =
+  SHARED_QUIZ_CATEGORIES.filter(
+    (cat) => cat.id === 'mixed' || ACTIVE_CONCRETE_CATEGORIES.has(cat.id),
+  );
 
-  // =========================================================================
-  // إضافات موسعة عبر جميع الفئات (+42 سؤالاً رقمياً جديداً)
-  // =========================================================================
-  {
-    id: 'meq_hs_12',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'في أي سنة افتُتحت قناة السويس للملاحة البحرية العالمية؟',
-    answer: 1869,
-    unit: 'سنة',
-    fact: 'افتُتحت قناة السويس في ١٧ نوفمبر ١٨٦٩.',
-  },
-  {
-    id: 'meq_hs_13',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'في أي سنة أُطلق القمر الصناعي الأول «سبوتنيك ١» إلى الفضاء؟',
-    answer: 1957,
-    unit: 'سنة',
-    fact: 'انطلق سبوتنيك ١ في ٤ أكتوبر ١٩٥٧ معلناً بداية عصر الفضاء.',
-  },
-  {
-    id: 'meq_hs_14',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'ما سرعة الصوت في الهواء عند مستوى سطح البحر تقريباً بالمتر في الثانية؟',
-    answer: 343,
-    unit: 'م/ث',
-    fact: 'تبلغ سرعة الصوت في الهواء عند ٢٠ درجة مئوية نحو ٣٤٣ متراً في الثانية.',
-  },
-  {
-    id: 'meq_hs_15',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'في أي سنة تم اختراع أول مصباح كهربائي تجاري عملي لإديسون؟',
-    answer: 1879,
-    unit: 'سنة',
-    fact: 'أضاء مصباح إديسون في مختبره عام ١٨٧٩ لمدة ساعات طويلة.',
-  },
-  {
-    id: 'meq_hs_16',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'كم عدد الكواكب المعترف بها رسمياً في المجموعة الشمسية حالياً؟',
-    answer: 8,
-    unit: 'كواكب',
-    fact: 'عطارد، الزهرة، الأرض، المريخ، المشتري، زحل، أورانوس، نبتون.',
-  },
-  {
-    id: 'meq_hs_17',
-    categoryId: 'history-science',
-    category: 'التاريخ والعلوم',
-    prompt: 'في أي سنة غرقت سفينة التايتانيك في رحلتها الأولى عبر الأطلسي؟',
-    answer: 1912,
-    unit: 'سنة',
-    fact: 'غرقت التايتانيك في ١٥ أبريل ١٩١٢ بعد اصطدامها بجبل جليدي.',
-  },
+export function getClosestAnswerEntry(
+  questionId: string | undefined,
+): ClosestDataEntry | undefined {
+  if (!questionId) return undefined;
+  return CLOSEST_ENTRY_BY_ID[questionId];
+}
 
-  {
-    id: 'meq_gp_12',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم عدد الدول المستقلة الأعضاء في منظمة الأمم المتحدة تقريباً؟',
-    answer: 193,
-    unit: 'دولة',
-    fact: 'تضم الأمم المتحدة ١٩٣ دولة عضواً معترفاً بها رسمياً.',
-  },
-  {
-    id: 'meq_gp_13',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم عدد قارات كوكب الأرض في التصنيف الجغرافي الأشهر؟',
-    answer: 7,
-    unit: 'قارات',
-    fact: 'آسيا، أفريقيا، أوروبا، أمريكا الشمالية، أمريكا الجنوبية، أوقيانوسيا، وأنتاركتيكا.',
-  },
-  {
-    id: 'meq_gp_14',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم تبلغ مساحة المملكة العربية السعودية بملايين الكيلومترات المربعة تقريباً؟',
-    answer: 2.15,
-    unit: 'مليون كم²',
-    allowDecimal: true,
-    fact: 'تبلغ مساحتها نحو ٢.١٥ مليون كيلومتر مربع وهي أكبر دولة عربية في آسيا.',
-  },
-  {
-    id: 'meq_gp_15',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم طابقاً مأهولاً يوجد في برج خليفة بدبي (إجمالي الطوابق فوق الأرض)؟',
-    answer: 163,
-    unit: 'طابقاً',
-    fact: 'يضم برج خليفة ١٦٣ طابقاً مأهولاً وأعلى شرفة مشاهدة في العالم.',
-  },
-  {
-    id: 'meq_gp_16',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم كيلومتراً يبلغ عرض مضيق جبل طارق عند أضيق نقطة بين المغرب وإسبانيا تقريباً؟',
-    answer: 14,
-    unit: 'كم',
-    fact: 'لا تفصل بين قارتي أفريقيا وأوروبا في أضيق نقطة إلا نحو ١٤ كيلومتراً.',
-  },
-  {
-    id: 'meq_gp_17',
-    categoryId: 'geography-places',
-    category: 'الجغرافيا والأماكن',
-    prompt: 'كم دولة تتكون منها المملكة المتحدة (بريطانيا العظمى وأيرلندا الشمالية)؟',
-    answer: 4,
-    unit: 'دول/أقاليم',
-    fact: 'تضم إنجلترا، اسكتلندا، ويلز، وأيرلندا الشمالية.',
-  },
+function resolveClosestPool(
+  category: SharedQuizCategoryId | string,
+): MeenElaqrabQuestion[] {
+  const trimmed = typeof category === 'string' ? category.trim() : '';
+  const lower = trimmed.toLowerCase();
 
-  {
-    id: 'meq_sp_12',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم عدد الميداليات الأولمبية الإجمالية التي حققها السباح مايكل فيلبس كرقم قياسي تاريخي؟',
-    answer: 28,
-    unit: 'ميدالية',
-    fact: 'حصد فيلبس ٢٨ ميدالية أولمبية بينها ٢٣ ذهبية.',
-  },
-  {
-    id: 'meq_sp_13',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم عدد الدقائق الرسمية في مباراة كرة اليد الكاملة (شوطان)؟',
-    answer: 60,
-    unit: 'دقيقة',
-    fact: 'تُقسم مباراة كرة اليد إلى شوطين مدة كل منهما ٣٠ دقيقة.',
-  },
-  {
-    id: 'meq_sp_14',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم متراً تبلغ المسافة الفاصلة بين الحاجز واللاعب... عفواً، كم يبلغ ارتفاع العارضة الأفقية لمرمى كرة القدم عن الأرض بالمتر؟',
-    answer: 2.44,
-    unit: 'متر',
-    allowDecimal: true,
-    fact: 'عرض المرمى ٧.٣٢ متر وارتفاعه ٢.٤٤ متر (٨ أقدام).',
-  },
-  {
-    id: 'meq_sp_15',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم منتخباً سيشارك في نهائيات كأس العالم لكرة القدم ٢٠٢٦ بنظامه الموسع الجديد؟',
-    answer: 48,
-    unit: 'منتخباً',
-    fact: 'ارتفع عدد المنتخبات من ٣٢ إلى ٤٨ منتخباً بدءاً من مونديال ٢٠٢٦.',
-  },
-  {
-    id: 'meq_sp_16',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'كم عدد لاعبي فريق الكرة الطائرة الأساسيين داخل الملعب لكل فريق؟',
-    answer: 6,
-    unit: 'لاعبين',
-    fact: 'يلعب كل فريق بستة لاعبين أساسيين في الملعب في الكرة الطائرة.',
-  },
-  {
-    id: 'meq_sp_17',
-    categoryId: 'sports',
-    category: 'الرياضة',
-    prompt: 'في أي سنة توّج ريال مدريد بأول لقب لدوري أبطال أوروبا في التاريخ؟',
-    answer: 1956,
-    unit: 'سنة',
-    fact: 'فاز ريال مدريد بأول خمس نسخ متتالية بداية من ١٩٥٦.',
-  },
+  if (MIXED_CATEGORY_ALIASES.has(lower)) {
+    return MEEN_ELAQRAB_QUESTIONS;
+  }
 
-  {
-    id: 'meq_am_12',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'كم عدد أوتار آلة العود العربية التقليدية الأشهر؟',
-    answer: 5,
-    unit: 'أوتار مزدوجة',
-    fact: 'تحتوي آلة العود غالباً على ٥ أو ٦ أزواج من الأوتار، و٥ هي الأساس التاريخي منذ زرياب.',
-  },
-  {
-    id: 'meq_am_13',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'في أي سنة عُرضت الحلقة الأولى من المسلسل الكوميدي الشهير «فريندز» (Friends)؟',
-    answer: 1994,
-    unit: 'سنة',
-    fact: 'بدأ عرض مسلسل Friends في سبتمبر ١٩٩٤ واستمر ١٠ مواسم.',
-  },
-  {
-    id: 'meq_am_14',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'كم لوحة باعها الرسام العالمي فينسنت فان غوخ تقريباً في حياته وفق الروايات التاريخية الموثقة؟',
-    answer: 1,
-    unit: 'لوحة',
-    fact: 'الموثق أنه باع لوحة واحدة فقط رسمياً في حياته هي «الكرم الأحمر»!',
-  },
-  {
-    id: 'meq_am_15',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'في أي سنة صدر فيلم الخيال العلمي الشهير «أفاتار» (Avatar) الأول للمخرج جيمس كاميرون؟',
-    answer: 2009,
-    unit: 'سنة',
-    fact: 'صدر الجزء الأول من أفاتار في ديسمبر ٢٠٠٩ وتصدر شباك التذاكر العالمي.',
-  },
-  {
-    id: 'meq_am_16',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'كم تبلغ مدة عرض فيلم «التايتانيك» الكامل بالدقائق تقريباً؟',
-    answer: 194,
-    unit: 'دقيقة',
-    fact: 'تزيد مدة الفيلم عن ثلاث ساعات (نحو ١٩٤ دقيقة).',
-  },
-  {
-    id: 'meq_am_17',
-    categoryId: 'arts-media',
-    category: 'الفن والسينما والأدب',
-    prompt: 'في أي سنة حصل الأديب العربي نجيب محفوظ على جائزة نوبل للآداب؟',
-    answer: 1988,
-    unit: 'سنة',
-    fact: 'فاز نجيب محفوظ بجائزة نوبل للأدب في أكتوبر ١٩٨٨.',
-  },
+  // Exact Arabic sub-category match if passed directly (e.g. 'تاريخ', 'فضاء')
+  if (CLOSEST_CATEGORY_MAP[trimmed]) {
+    const directMatches = MEEN_ELAQRAB_QUESTIONS.filter(
+      (q) => q.category === trimmed,
+    );
+    if (directMatches.length > 0) return directMatches;
+  }
 
-  {
-    id: 'meq_co_12',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم عدد أسابيع السنة الميلادية الكاملة تقريباً؟',
-    answer: 52,
-    unit: 'أسبوعاً',
-    fact: '٥٢ أسبوعاً × ٧ أيام = ٣٦٤ يوماً، ويزيد يوم أو يومان في نهاية السنة.',
-  },
-  {
-    id: 'meq_co_13',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم عدد فقرات العمود الفقري لدى الإنسان في الرقبة فقط؟',
-    answer: 7,
-    unit: 'فقرات',
-    fact: 'يمتلك الإنسان ٧ فقرات عنقية في الرقبة تماماً مثل الزرافة!',
-  },
-  {
-    id: 'meq_co_14',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم ثانية توجد في الساعة الواحدة الكاملة؟',
-    answer: 3600,
-    unit: 'ثانية',
-    fact: '٦٠ دقيقة × ٦٠ ثانية = ٣٦٠٠ ثانية.',
-  },
-  {
-    id: 'meq_co_15',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'في أي سنة انطلقت منصة مقاطع الفيديو الأشهر «يوتيوب» (YouTube)؟',
-    answer: 2005,
-    unit: 'سنة',
-    fact: 'تأسس يوتيوب في فبراير ٢٠٠٥ ورُفع أول فيديو عليه في أبريل ٢٠٠٥.',
-  },
-  {
-    id: 'meq_co_16',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم مليلتراً يحتوي اللتر القياسي الواحد؟',
-    answer: 1000,
-    unit: 'مل',
-    fact: 'اللتر الواحد يساوي ١٠٠٠ مليلتر بالضبط.',
-  },
-  {
-    id: 'meq_co_17',
-    categoryId: 'culture-oddities',
-    category: 'الثقافة العامة والغرائب',
-    prompt: 'كم عدد النبضات التقريبية لقلب الإنسان السليم في الدقيقة الواحدة أثناء الراحة؟',
-    answer: 72,
-    unit: 'نبضة/دقيقة',
-    fact: 'المعدل الطبيعي أثناء الراحة بين ٦٠ و١٠٠ نبضة، والمتوسط نحو ٧٢.',
-  },
+  const normalizedShared = normalizeSharedQuizCategoryId(category);
+  if (normalizedShared === 'mixed') {
+    return MEEN_ELAQRAB_QUESTIONS;
+  }
 
-  {
-    id: 'meq_gc_12',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'كم عدد أحجار النرد الخشبية أو النردية التي تشتمل عليها لعبة الطاولة (النرد)؟ بل كم خانة (مثلث) يوجد على لوح لعبة الطاولة؟',
-    answer: 24,
-    unit: 'خانة',
-    fact: 'تتكون رقعة الطاولة من ٢٤ مثلثاً (١٢ في كل نصف).',
-  },
-  {
-    id: 'meq_gc_13',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'في أي سنة أصدرت شركة نينتندو لعبة «سوبر ماريو بروس» الشهيرة على جهاز NES؟',
-    answer: 1985,
-    unit: 'سنة',
-    fact: 'صدرت لعبة Super Mario Bros الأسطورية في اليابان عام ١٩٨٥.',
-  },
-  {
-    id: 'meq_gc_14',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'كم عدد الخانات أو المربعات المرقمة على لوحة لعبة «السلم والثعبان» الكلاسيكية؟',
-    answer: 100,
-    unit: 'خانة',
-    fact: 'تمتد لوحة السلم والثعبان القياسية من ١ حتى ١٠٠.',
-  },
-  {
-    id: 'meq_gc_15',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'كم عدد ألوان كرات البلياردو المرقمة في لعبة البلياردو (٨-بول) مع الكرة البيضاء الإجمالية؟',
-    answer: 16,
-    unit: 'كرة',
-    fact: '١٥ كرة مرقمة (من ١ إلى ١٥) بالإضافة إلى الكرة البيضاء الرئيسية.',
-  },
-  {
-    id: 'meq_gc_16',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'في أي سنة صدرت لعبة «GTA V» لأول مرة؟',
-    answer: 2013,
-    unit: 'سنة',
-    fact: 'صدرت GTA V في سبتمبر ٢٠١٣ وأصبحت من أنجح الألعاب مبيعاً على الإطلاق.',
-  },
-  {
-    id: 'meq_gc_17',
-    categoryId: 'games-characters',
-    category: 'الألعاب والشخصيات',
-    prompt: 'كم عدد أحجار الدومينو التي يسحبها كل لاعب في بداية لعبة الدومينو القياسية لأربعة لاعبين؟',
-    answer: 7,
-    unit: 'قطع',
-    fact: '٢٨ قطعة دومينو تُقسّم بالتساوي على ٤ لاعبين بمعدل ٧ قطع لكل لاعب.',
-  },
-
-  {
-    id: 'meq_na_12',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم جناحاً تمتلكه النحلة الواحدة؟',
-    answer: 4,
-    unit: 'أجنحة',
-    fact: 'تمتلك النحلة أربعة أجنحة (زوجان أماميان وزوجان خلفيان مترابطان).',
-  },
-  {
-    id: 'meq_na_13',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم كيلومتراً في الساعة تصل سرعة انقضاض الصقر الشاهين (أسرع كائن حي)؟',
-    answer: 320,
-    unit: 'كم/س',
-    fact: 'يتجاوز الصقر الشاهين سرعة ٣٢٠ كيلومتراً في الساعة أثناء الانقضاض!',
-  },
-  {
-    id: 'meq_na_14',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم سنةً تقريباً تستغرق شجرة الزيتون المباركة أحياناً لتعيش إذا اعتُني بها (بعض المعمرة في المنطقة العربية)؟ بل ما متوسط عمق المحيطات على الأرض بالمتر؟',
-    answer: 3700,
-    unit: 'متر',
-    fact: 'يبلغ متوسط عمق محيطات الأرض نحو ٣٦٨٨ متراً (٣.٧ كيلومتر).',
-  },
-  {
-    id: 'meq_na_15',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم متراً تقريباً يصل طول لسان الزرافة؟ (بالسنتيمتر)',
-    answer: 45,
-    unit: 'سم',
-    fact: 'يتراوح طول لسان الزرافة بين ٤٥ و٥٠ سنتيمتراً.',
-  },
-  {
-    id: 'meq_na_16',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم عدد العيون البسيطة والمركبة لدى النحلة مجتمعة؟',
-    answer: 5,
-    unit: 'عيون',
-    fact: 'تمتلك النحلة عينين مركبتين كبيرتين وثلاث عيون بسيطة في أعلى الرأس.',
-  },
-  {
-    id: 'meq_na_17',
-    categoryId: 'nature-animals',
-    category: 'الطبيعة والحيوانات',
-    prompt: 'كم بالمئة تقريباً من سطح كوكب الأرض تغطيه المياه؟',
-    answer: 71,
-    unit: '٪',
-    fact: 'تغطي المياه نحو ٧١٪ من مساحة سطح الأرض مقابل ٢٩٪ لليابسة.',
-  },
-];
+  const filtered = MEEN_ELAQRAB_QUESTIONS.filter(
+    (q) => q.categoryId === normalizedShared,
+  );
+  return filtered.length > 0 ? filtered : MEEN_ELAQRAB_QUESTIONS;
+}
 
 export function pickMeenElaqrabDeck(
-  totalRounds: number,
-  usedIds: string[] = [],
-  category: SharedQuizCategoryId = 'mixed',
+  category: SharedQuizCategoryId | string,
+  count: number,
+  excludeIds: string[] = [],
   excludePrompts: string[] = [],
-): { deck: MeenElaqrabQuestion[]; nextUsedIds: string[] } {
-  return pickCategorizedDeck({
-    items: MEEN_ELAQRAB_QUESTIONS,
-    category,
-    count: totalRounds,
-    usedIds,
-    excludePrompts,
-    getPromptText: (q) => q.prompt,
-  });
+): {
+  selected: MeenElaqrabQuestion[];
+  nextUsedIds: string[];
+  recycledPrompts: string[];
+} {
+  const pool = resolveClosestPool(category);
+  const poolIdSet = new Set(pool.map((q) => q.id));
+  const poolPromptSet = new Set(
+    pool.map((q) => normalizeQuizPromptText(q.prompt)).filter(Boolean),
+  );
+
+  const normalizedExcludeIds = excludeIds.filter(
+    (id): id is string => typeof id === 'string' && id.trim().length > 0,
+  );
+  const usedIdSet = new Set(normalizedExcludeIds);
+
+  const filterCandidates = (
+    blockedIds: Set<string>,
+    blockedPrompts: string[],
+  ): MeenElaqrabQuestion[] => {
+    const byId = pool.filter((q) => !blockedIds.has(q.id));
+    return filterFreshQuizItems(byId, blockedPrompts, (q) => q.prompt);
+  };
+
+  let available = filterCandidates(usedIdSet, excludePrompts);
+  if (available.length === 0) {
+    // Only reset/recycle when the entire selected category pool is exhausted
+    available = filterCandidates(new Set<string>(), []);
+  }
+
+  const picked: MeenElaqrabQuestion[] = [];
+  const pickedPromptNorms = new Set<string>();
+  const recycledPromptNorms = new Set<string>();
+  let recycledPool = false;
+
+  const pushUnique = (item: MeenElaqrabQuestion) => {
+    const norm = normalizeQuizPromptText(item.prompt);
+    if (!norm || pickedPromptNorms.has(norm)) return false;
+    pickedPromptNorms.add(norm);
+    picked.push(item);
+    return true;
+  };
+
+  for (const item of shuffleQuizItems(available)) {
+    if (picked.length >= count) break;
+    pushUnique(item);
+  }
+
+  if (picked.length < count && pool.length > picked.length) {
+    recycledPool = true;
+    const pickedIds = new Set(picked.map((q) => q.id));
+    const fallbackPool = shuffleQuizItems(
+      pool.filter((q) => !pickedIds.has(q.id)),
+    );
+    for (const item of fallbackPool) {
+      if (picked.length >= count) break;
+      pushUnique(item);
+    }
+  }
+
+  const wasAlreadyResetBeforeStart = available.length === pool.length;
+  const resetHistoryForPool = recycledPool || wasAlreadyResetBeforeStart;
+
+  const nextUsedBase = resetHistoryForPool
+    ? normalizedExcludeIds.filter((id) => !poolIdSet.has(id))
+    : normalizedExcludeIds;
+
+  if (resetHistoryForPool) {
+    for (const p of poolPromptSet) {
+      recycledPromptNorms.add(p);
+    }
+  }
+
+  const nextUsedIds = Array.from(
+    new Set([...nextUsedBase, ...picked.map((q) => q.id)]),
+  ).slice(-1500);
+
+  return {
+    selected: picked,
+    nextUsedIds,
+    recycledPrompts: Array.from(recycledPromptNorms),
+  };
 }

@@ -469,7 +469,7 @@ export const IKHDAAHOM_QUESTIONS: IkhdaahomQuestion[] = [
     id: 'ikh_co_7',
     categoryId: 'culture-oddities',
     category: 'الثقافة العامة والغرائب',
-    prompt: 'أصل كلمة «قهوة» في الإنجليزية واللغات الأوروبية (Coffee) يعود عبر التركية إلى الكلمة العربية ______.',
+    prompt: 'أصل كلمة «Coffee» في الإنجليزية واللغات الأوروبية يعود عبر التركية إلى الكلمة العربية ______.',
     correctAnswer: 'قهوة',
     sampleLies: ['قوة', 'حبة', 'كفاية', 'هواء'],
   },

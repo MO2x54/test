@@ -870,7 +870,7 @@ export const WHO_AM_I_CHARACTERS: WhoAmICharacter[] = [
   },
   {
     id: 'wai-umbrella',
-    name: 'المظلة (الشمسية)',
+    name: 'المظلة',
     aliases: ['شمسية', 'مظلة', 'الشمسية', 'umbrella'],
     category: 'culture-oddities',
     hints: [

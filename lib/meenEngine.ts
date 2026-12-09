@@ -1,13 +1,21 @@
 import {
   buildMeenQuestionDeck,
   DEFAULT_MEEN_SETTINGS,
+  MEEN_QUESTIONS,
   MEEN_VOTING_SECONDS,
+  normalizeMeenCategoryId,
 } from '../data/meenQuestions';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { mergeUsedQuizPromptsMap } from './quizDedupe';
+import {
+  mergeQuizPromptHistory,
+  normalizeQuizPromptText,
+  readLocalUsedMeenIdsForRoom,
+  readLocalUsedMeenPromptsForRoom,
+  writeLocalUsedMeenIdsForRoom,
+  writeLocalUsedMeenPromptsForRoom,
+} from './quizDedupe';
 import type {
   MeenGameState,
-  MeenQuestion,
   MeenRoundResult,
   MeenSettings,
   Player,
@@ -21,7 +29,9 @@ export const MEEN_SKIP_VOTE_VALUE = '__skip__';
 export function getEffectiveMeenSettings(room: RoomState): MeenSettings {
   return {
     totalRounds: room.meenSettings?.totalRounds ?? DEFAULT_MEEN_SETTINGS.totalRounds,
-    category: room.meenSettings?.category ?? DEFAULT_MEEN_SETTINGS.category,
+    category: normalizeMeenCategoryId(
+      room.meenSettings?.category ?? DEFAULT_MEEN_SETTINGS.category,
+    ),
     autoAdvanceSec: normalizeAutoAdvanceSec(room.meenSettings?.autoAdvanceSec),
   };
 }
@@ -38,14 +48,46 @@ export function createMeenGamePatch(room: RoomState): {
   }
 
   const settings = getEffectiveMeenSettings(room);
-  const usedIds = room.usedMeenQuestionIds ?? [];
-  const priorPrompts = room.usedQuizPrompts?.['meen-feena'] ?? [];
-  const deck = buildMeenQuestionDeck(
+  const combinedUsedIds = Array.from(
+    new Set([
+      ...(room.usedMeenQuestionIds ?? []),
+      ...readLocalUsedMeenIdsForRoom(room.code),
+    ]),
+  );
+  const priorPrompts = Array.from(
+    new Set([
+      ...(room.usedQuizPrompts?.['meen-feena'] ?? []),
+      ...readLocalUsedMeenPromptsForRoom(room.code),
+    ]),
+  );
+
+  const picked = buildMeenQuestionDeck(
     settings.category,
     settings.totalRounds,
-    usedIds,
+    combinedUsedIds,
     priorPrompts,
   );
+  const deck = picked.deck.length > 0 ? picked.deck : [MEEN_QUESTIONS[0]];
+  const nextUsedIds = picked.nextUsedIds;
+  writeLocalUsedMeenIdsForRoom(room.code, nextUsedIds);
+
+  const pruneSet = new Set(
+    (picked.recycledPrompts ?? []).map(normalizeQuizPromptText).filter(Boolean),
+  );
+  const retainedPriorPrompts = priorPrompts.filter(
+    (p) => !pruneSet.has(normalizeQuizPromptText(p)),
+  );
+  const nextMeenPrompts = mergeQuizPromptHistory(
+    retainedPriorPrompts,
+    deck.map((q) => q.text),
+    1500,
+  );
+  writeLocalUsedMeenPromptsForRoom(room.code, nextMeenPrompts);
+
+  const usedQuizPrompts: Partial<Record<import('../types/game').GameId, string[]>> = {
+    ...(room.usedQuizPrompts ?? {}),
+    'meen-feena': nextMeenPrompts,
+  };
 
   const matchScores: Record<string, number> = {};
   const totalVotesReceived: Record<string, number> = {};
@@ -78,18 +120,10 @@ export function createMeenGamePatch(room: RoomState): {
     totalVotesReceived,
   };
 
-  const nextUsedIds = Array.from(
-    new Set([...usedIds, ...deck.map((q) => q.id)]),
-  ).slice(-250);
-
   return {
     meenGame,
     usedMeenQuestionIds: nextUsedIds,
-    usedQuizPrompts: mergeUsedQuizPromptsMap(
-      room.usedQuizPrompts,
-      'meen-feena',
-      deck.map((q) => q.text),
-    ),
+    usedQuizPrompts,
     scores: roomScores,
   };
 }
@@ -223,16 +257,28 @@ export function skipMeenRoundState(
     };
   }
 
-  const prevUsed = room.usedMeenQuestionIds ?? [];
-  const priorPrompts = room.usedQuizPrompts?.['meen-feena'] ?? [];
+  const prevUsed = Array.from(
+    new Set([
+      ...(room.usedMeenQuestionIds ?? []),
+      ...readLocalUsedMeenIdsForRoom(room.code),
+    ]),
+  );
+  const priorPrompts = Array.from(
+    new Set([
+      ...(room.usedQuizPrompts?.['meen-feena'] ?? []),
+      ...readLocalUsedMeenPromptsForRoom(room.code),
+    ]),
+  );
   const deckIds = game.questionDeck.map((q) => q.id);
   const deckTexts = game.questionDeck.map((q) => q.text);
   const excludeIds = Array.from(new Set([...prevUsed, ...deckIds, game.currentQuestion.id]));
-  const excludePrompts = Array.from(new Set([...priorPrompts, ...deckTexts, game.currentQuestion.text]));
-  const candidates = buildMeenQuestionDeck(game.category, 5, excludeIds, excludePrompts);
+  const excludePrompts = Array.from(
+    new Set([...priorPrompts, ...deckTexts, game.currentQuestion.text]),
+  );
+  const picked = buildMeenQuestionDeck(game.category, 5, excludeIds, excludePrompts);
   const replacement =
-    candidates.find((q) => q.id !== game.currentQuestion.id) ??
-    candidates[0] ??
+    picked.deck.find((q) => q.id !== game.currentQuestion.id) ??
+    picked.deck[0] ??
     game.currentQuestion;
 
   const nextDeck = [...game.questionDeck];
@@ -245,6 +291,16 @@ export function skipMeenRoundState(
       : room.timerEnabled !== false;
   const now = Date.now();
 
+  const nextUsedIds = Array.from(new Set([...prevUsed, replacement.id])).slice(-1500);
+  writeLocalUsedMeenIdsForRoom(room.code, nextUsedIds);
+
+  const nextMeenPrompts = mergeQuizPromptHistory(
+    priorPrompts,
+    [replacement.text],
+    1500,
+  );
+  writeLocalUsedMeenPromptsForRoom(room.code, nextMeenPrompts);
+
   return {
     meenGame: {
       ...game,
@@ -254,11 +310,10 @@ export function skipMeenRoundState(
       votes: {},
       roundResult: null,
     },
-    usedMeenQuestionIds: Array.from(new Set([...prevUsed, replacement.id])).slice(-250),
-    usedQuizPrompts: mergeUsedQuizPromptsMap(
-      room.usedQuizPrompts,
-      'meen-feena',
-      [replacement.text],
-    ),
+    usedMeenQuestionIds: nextUsedIds,
+    usedQuizPrompts: {
+      ...(room.usedQuizPrompts ?? {}),
+      'meen-feena': nextMeenPrompts,
+    },
   };
 }

@@ -19,12 +19,18 @@ import {
 import { DEFAULT_BARA_SETTINGS } from '../data/baraWords';
 import { DEFAULT_DRAW_SETTINGS, DRAW_WORDS } from '../data/drawWords';
 import { DEFAULT_GAME_ID } from '../data/games';
-import { DEFAULT_MEEN_SETTINGS } from '../data/meenQuestions';
+import {
+  DEFAULT_MEEN_SETTINGS,
+  normalizeMeenCategoryId,
+} from '../data/meenQuestions';
 import {
   DEFAULT_TELEPHONE_SETTINGS,
   pickRandomTelephonePrompt,
 } from '../data/telephonePrompts';
-import { DEFAULT_WYR_SETTINGS } from '../data/wyrQuestions';
+import {
+  DEFAULT_WYR_SETTINGS,
+  normalizeWyrCategoryId,
+} from '../data/wyrQuestions';
 import { DEFAULT_LETTER_SETTINGS } from '../data/letterCategories';
 import { DEFAULT_SNAKES_SETTINGS } from '../data/snakesLaddersBoard';
 import { DEFAULT_BANK_SETTINGS } from '../data/bankBoard';
@@ -49,6 +55,7 @@ import {
   DEFAULT_TRIVIA_SETTINGS,
   TRIVIA_QUESTIONS,
 } from '../data/triviaQuestions';
+import { BELL_PUBLIC_QUESTIONS } from '../data/bellQuestions';
 import {
   DEFAULT_FLAGS_SETTINGS,
   FLAGS_BANK,
@@ -284,7 +291,17 @@ import {
   normalizePlayerName,
   stripTempBotSuffix,
 } from '../lib/playerName';
-import { normalizeUsedQuizPromptsMap } from '../lib/quizDedupe';
+import {
+  clearLocalUsedBuzzerForRoom,
+  clearLocalUsedClosestForRoom,
+  clearLocalUsedMeenForRoom,
+  clearLocalUsedProverbsForRoom,
+  clearLocalUsedTriviaForRoom,
+  clearLocalUsedWyrForRoom,
+  normalizeUsedQuizPromptsMap,
+  readLocalUsedQuizPrompts,
+  writeLocalUsedTriviaIdsForRoom,
+} from '../lib/quizDedupe';
 import type {
   BankGameState,
   BankLogEntry,
@@ -296,6 +313,8 @@ import type {
   BotDifficulty,
   BuzzerAttemptEntry,
   BuzzerGameState,
+  BuzzerQuestion,
+  BuzzerQuestionType,
   BuzzerSettings,
   CodenamesGameState,
   CodenamesRole,
@@ -724,11 +743,20 @@ function normalizeBaraGame(game: BaraGameState | null | undefined): BaraGameStat
 
 function normalizeMeenGame(game: MeenGameState | null | undefined): MeenGameState | null {
   if (!game) return null;
+  const normalizeQ = (q: MeenGameState['currentQuestion']) => {
+    const mapped = normalizeMeenCategoryId(q?.category);
+    return {
+      ...q,
+      category: mapped === 'mixed' ? ('daily' as const) : mapped,
+    };
+  };
   return {
     ...game,
+    category: normalizeMeenCategoryId(game.category),
     timerEnabled: typeof game.timerEnabled === 'boolean' ? game.timerEnabled : undefined,
     autoAdvanceSec: normalizeAutoAdvanceSec(game.autoAdvanceSec),
-    questionDeck: game.questionDeck ?? [],
+    questionDeck: (game.questionDeck ?? []).filter(Boolean).map(normalizeQ),
+    currentQuestion: normalizeQ(game.currentQuestion),
     votes: game.votes ?? {},
     matchScores: game.matchScores ?? {},
     totalVotesReceived: game.totalVotesReceived ?? {},
@@ -978,6 +1006,7 @@ function normalizeWyrGame(game: WyrGameState | null | undefined): WyrGameState |
   const deck = normalizeWyrQuestionsList(game.questionDeck);
   return {
     ...game,
+    category: normalizeWyrCategoryId(game.category),
     timerEnabled: typeof game.timerEnabled === 'boolean' ? game.timerEnabled : undefined,
     votingDurationSec: clampInt(
       game.votingDurationSec,
@@ -1164,10 +1193,20 @@ function normalizeMafiaGame(
 }
 
 function normalizeMeenElaqrabQuestion(raw: MeenElaqrabQuestion): MeenElaqrabQuestion {
-  return {
-    ...raw,
+  const sanitized: MeenElaqrabQuestion = {
+    id: raw.id,
     categoryId: raw.categoryId ?? normalizeSharedConcreteCategoryId(raw.category),
+    category: raw.category,
+    prompt: raw.prompt,
+    unit: raw.unit ?? '',
   };
+  if (typeof raw.allowDecimal === 'boolean') {
+    sanitized.allowDecimal = raw.allowDecimal;
+  }
+  if (typeof raw.allowNegative === 'boolean') {
+    sanitized.allowNegative = raw.allowNegative;
+  }
+  return sanitized;
 }
 
 function normalizeMeenElaqrabGame(
@@ -1595,21 +1634,74 @@ function normalizeBuzzerAttemptsList(
   }));
 }
 
+function normalizeBuzzerQuestion(
+  raw: (Partial<BuzzerQuestion> & { question?: string }) | null | undefined,
+  includeMcqOptions: boolean,
+): BuzzerQuestion {
+  const fallback = BELL_PUBLIC_QUESTIONS[0];
+  if (!raw || typeof raw !== 'object') return fallback;
+
+  const type: BuzzerQuestionType =
+    raw.type === 'mcq' || raw.type === 'complete' || raw.type === 'direct'
+      ? raw.type
+      : Array.isArray(raw.options) && raw.options.length === 4
+        ? 'mcq'
+        : 'direct';
+
+  const prompt =
+    typeof raw.prompt === 'string' && raw.prompt.trim()
+      ? raw.prompt.trim()
+      : typeof raw.question === 'string' && raw.question.trim()
+        ? raw.question.trim()
+        : fallback.prompt;
+
+  const base: BuzzerQuestion = {
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : fallback.id,
+    categoryId: normalizeSharedConcreteCategoryId(raw.categoryId),
+    category:
+      typeof raw.category === 'string' && raw.category.trim()
+        ? raw.category.trim()
+        : fallback.category,
+    type,
+    prompt,
+  };
+
+  if (includeMcqOptions && type === 'mcq') {
+    const rawOpts = normalizeStringArray(raw.options as unknown);
+    if (rawOpts.length >= 4) {
+      base.options = [rawOpts[0], rawOpts[1], rawOpts[2], rawOpts[3]];
+    }
+  }
+
+  return base;
+}
+
 function normalizeBuzzerGame(
   game: BuzzerGameState | null | undefined,
 ): BuzzerGameState | null {
   if (!game) return null;
 
+  const phase: BuzzerGameState['phase'] =
+    game.phase === 'answering' ||
+    game.phase === 'round-results' ||
+    game.phase === 'final-results'
+      ? game.phase
+      : 'open-buzz';
+
   const rawDeck = Array.isArray(game.questionDeck)
     ? game.questionDeck
     : game.questionDeck && typeof game.questionDeck === 'object'
-      ? Object.entries(game.questionDeck as Record<string, TriviaQuestion>)
+      ? Object.entries(game.questionDeck as Record<string, BuzzerQuestion>)
           .sort(([a], [b]) => Number(a) - Number(b))
           .map(([, v]) => v)
       : [];
-  const questionDeck = rawDeck.filter(Boolean).map(normalizeTriviaQuestion);
-  const currentQuestion = normalizeTriviaQuestion(
+  const questionDeck = rawDeck
+    .filter(Boolean)
+    .map((item) => normalizeBuzzerQuestion(item, false));
+  const includeCurrentOptions = phase === 'answering' || phase === 'round-results';
+  const currentQuestion = normalizeBuzzerQuestion(
     game.currentQuestion ?? questionDeck[0],
+    includeCurrentOptions,
   );
   const attempts = normalizeBuzzerAttemptsList(game.attempts);
 
@@ -1625,9 +1717,21 @@ function normalizeBuzzerGame(
   );
   const roundNumber = typeof game.roundNumber === 'number' ? game.roundNumber : 1;
   const lockedCurrentRoundMode: 'choices' | 'typing' =
-    currentQuestion.roundMode ??
-    normalizedRoundModes[Math.max(0, roundNumber - 1)] ??
-    (game.currentRoundMode === 'typing' ? 'typing' : 'choices');
+    currentQuestion.type === 'mcq' ? 'choices' : 'typing';
+
+  const rawSummaryOptions = normalizeStringArray(game.roundSummary?.options as unknown);
+  const normalizedSummaryOptions: [string, string, string, string] | undefined =
+    rawSummaryOptions.length >= 4
+      ? [
+          rawSummaryOptions[0],
+          rawSummaryOptions[1],
+          rawSummaryOptions[2],
+          rawSummaryOptions[3],
+        ]
+      : undefined;
+  const normalizedAcceptedAnswers = normalizeStringArray(
+    game.roundSummary?.acceptedAnswers as unknown,
+  );
 
   return {
     ...game,
@@ -1650,12 +1754,7 @@ function normalizeBuzzerGame(
         : DEFAULT_BUZZER_SETTINGS.answerMode,
     roundModes: normalizedRoundModes,
     currentRoundMode: lockedCurrentRoundMode,
-    phase:
-      game.phase === 'answering' ||
-      game.phase === 'round-results' ||
-      game.phase === 'final-results'
-        ? game.phase
-        : 'open-buzz',
+    phase,
     questionDeck: questionDeck.length > 0 ? questionDeck : [currentQuestion],
     currentQuestion,
     activeBuzzerId: game.activeBuzzerId ?? null,
@@ -1674,6 +1773,10 @@ function normalizeBuzzerGame(
     roundSummary: game.roundSummary
       ? {
           ...game.roundSummary,
+          ...(normalizedSummaryOptions ? { options: normalizedSummaryOptions } : {}),
+          ...(normalizedAcceptedAnswers.length > 0
+            ? { acceptedAnswers: normalizedAcceptedAnswers }
+            : {}),
           attempts: normalizeBuzzerAttemptsList(game.roundSummary.attempts),
           pointsDelta: game.roundSummary.pointsDelta ?? {},
         }
@@ -1793,6 +1896,7 @@ function normalizeProverbsQuestion(
   q: Partial<ProverbsQuestion> | undefined,
 ): ProverbsQuestion {
   const fb = PROVERBS_BANK[0];
+  const roundMode = q?.roundMode === 'typing' ? 'typing' : 'choices';
   const rawOptions = Array.isArray(q?.options)
     ? q.options
     : q?.options && typeof q.options === 'object'
@@ -1800,37 +1904,27 @@ function normalizeProverbsQuestion(
           .sort(([a], [b]) => Number(a) - Number(b))
           .map(([, v]) => v)
       : [];
-  const options: [string, string, string, string] = [
-    rawOptions[0] ?? q?.missingPart ?? fb.missingPart,
-    rawOptions[1] ?? fb.distractors[0],
-    rawOptions[2] ?? fb.distractors[1],
-    rawOptions[3] ?? fb.distractors[2],
-  ];
-  const correctIndex =
-    typeof q?.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex <= 3
-      ? q.correctIndex
-      : 0;
+  const options: [string, string, string, string] =
+    roundMode === 'choices'
+      ? [
+          rawOptions[0] ?? '',
+          rawOptions[1] ?? '',
+          rawOptions[2] ?? '',
+          rawOptions[3] ?? '',
+        ]
+      : ['', '', '', ''];
+  const normalizedCategoryId = normalizeProverbsCategoryId(
+    q?.categoryId ?? q?.category ?? fb.categoryId,
+  );
 
   return {
     id: q?.id ?? fb.id,
     categoryId:
-      q?.categoryId === 'popular' ||
-      q?.categoryId === 'wisdom' ||
-      q?.categoryId === 'poetry' ||
-      q?.categoryId === 'funny-life'
-        ? q.categoryId
-        : fb.categoryId,
+      normalizedCategoryId === 'mixed' ? fb.categoryId : normalizedCategoryId,
     category: q?.category ?? fb.category,
     promptPart: q?.promptPart ?? fb.promptPart,
-    missingPart: q?.missingPart ?? fb.missingPart,
-    fullText: q?.fullText ?? fb.fullText,
-    acceptedAnswers: normalizeStringArray(q?.acceptedAnswers),
-    meaning: q?.meaning ?? fb.meaning,
-    difficulty:
-      q?.difficulty === 'easy' || q?.difficulty === 'hard' ? q.difficulty : 'medium',
-    roundMode: q?.roundMode === 'typing' ? 'typing' : 'choices',
+    roundMode,
     options,
-    correctIndex,
   };
 }
 
@@ -2653,6 +2747,9 @@ function normalizeRoom(data: RoomState): RoomState {
     meenSettings: {
       ...DEFAULT_MEEN_SETTINGS,
       ...(data.meenSettings ?? {}),
+      category: normalizeMeenCategoryId(
+        data.meenSettings?.category ?? DEFAULT_MEEN_SETTINGS.category,
+      ),
       autoAdvanceSec: normalizeAutoAdvanceSec(data.meenSettings?.autoAdvanceSec),
     },
     meenGame: normalizeMeenGame(data.meenGame),
@@ -2664,6 +2761,9 @@ function normalizeRoom(data: RoomState): RoomState {
     wyrSettings: {
       ...DEFAULT_WYR_SETTINGS,
       ...(data.wyrSettings ?? {}),
+      category: normalizeWyrCategoryId(
+        data.wyrSettings?.category ?? DEFAULT_WYR_SETTINGS.category,
+      ),
       totalRounds: clampInt(
         data.wyrSettings?.totalRounds,
         5,
@@ -2946,7 +3046,24 @@ function normalizeRoom(data: RoomState): RoomState {
     usedMeenElaqrabQuestionIds: normalizeStringArray(data.usedMeenElaqrabQuestionIds),
     usedWhoAmICharacterIds: normalizeStringArray(data.usedWhoAmICharacterIds),
     usedMazadPromptIds: normalizeStringArray(data.usedMazadPromptIds),
-    usedTriviaQuestionIds: normalizeStringArray(data.usedTriviaQuestionIds),
+    usedTriviaQuestionIds: (() => {
+      const merged = Array.from(
+        new Set([
+          ...normalizeStringArray(data.usedTriviaQuestionIds),
+          ...normalizeStringArray(data.usedQuestionIds),
+        ]),
+      );
+      if (data.code && merged.length > 0) {
+        writeLocalUsedTriviaIdsForRoom(data.code, merged);
+      }
+      return merged;
+    })(),
+    usedQuestionIds: Array.from(
+      new Set([
+        ...normalizeStringArray(data.usedQuestionIds),
+        ...normalizeStringArray(data.usedTriviaQuestionIds),
+      ]),
+    ),
     usedBuzzerQuestionIds: normalizeStringArray(data.usedBuzzerQuestionIds),
     usedFlagIds: normalizeStringArray(data.usedFlagIds),
     usedProverbIds: normalizeStringArray(data.usedProverbIds),
@@ -3258,11 +3375,27 @@ class FirebaseRoomService implements RoomService {
         usedWhoAmICharacterIds: [],
         usedMazadPromptIds: [],
         usedTriviaQuestionIds: [],
+        usedQuestionIds: [],
         usedBuzzerQuestionIds: [],
         usedFlagIds: [],
         usedProverbIds: [],
         usedRoyalRumblePromptIds: [],
-        usedQuizPrompts: {},
+        usedQuizPrompts: (() => {
+          clearLocalUsedTriviaForRoom(code);
+          clearLocalUsedBuzzerForRoom(code);
+          clearLocalUsedClosestForRoom(code);
+          clearLocalUsedProverbsForRoom(code);
+          clearLocalUsedMeenForRoom(code);
+          clearLocalUsedWyrForRoom(code);
+          const initial = { ...readLocalUsedQuizPrompts() };
+          delete initial.trivia;
+          delete initial.buzzer;
+          delete initial['meen-elaqrab'];
+          delete initial.proverbs;
+          delete initial['meen-feena'];
+          delete initial['would-you-rather'];
+          return initial;
+        })(),
       };
 
       await set(this.roomRef(code), stripUndefined(room));
@@ -4421,6 +4554,7 @@ class FirebaseRoomService implements RoomService {
         triviaSettings: triviaPatch.triviaSettings,
         triviaGame: triviaPatch.triviaGame,
         usedTriviaQuestionIds: triviaPatch.usedTriviaQuestionIds,
+        usedQuestionIds: triviaPatch.usedQuestionIds,
         usedQuizPrompts: triviaPatch.usedQuizPrompts,
         scores: triviaPatch.scores,
         updatedAt: Date.now(),
@@ -7003,6 +7137,7 @@ class FirebaseRoomService implements RoomService {
       triviaSettings: patch.triviaSettings,
       triviaGame: patch.triviaGame,
       usedTriviaQuestionIds: patch.usedTriviaQuestionIds,
+      usedQuestionIds: patch.usedQuestionIds,
       usedQuizPrompts: patch.usedQuizPrompts,
       scores: patch.scores,
       updatedAt: Date.now(),
@@ -7088,7 +7223,7 @@ class FirebaseRoomService implements RoomService {
       if (
         room.hostId !== hostId ||
         !game ||
-        (game.phase !== 'open-buzz' && game.phase !== 'round-results')
+        game.phase !== 'round-results'
       ) {
         return currentRaw;
       }
@@ -8147,11 +8282,27 @@ class LocalRoomService implements RoomService {
       usedWhoAmICharacterIds: [],
       usedMazadPromptIds: [],
       usedTriviaQuestionIds: [],
+      usedQuestionIds: [],
       usedBuzzerQuestionIds: [],
       usedFlagIds: [],
       usedProverbIds: [],
       usedRoyalRumblePromptIds: [],
-      usedQuizPrompts: {},
+      usedQuizPrompts: (() => {
+        clearLocalUsedTriviaForRoom(code);
+        clearLocalUsedBuzzerForRoom(code);
+        clearLocalUsedClosestForRoom(code);
+        clearLocalUsedProverbsForRoom(code);
+        clearLocalUsedMeenForRoom(code);
+        clearLocalUsedWyrForRoom(code);
+        const initial = { ...readLocalUsedQuizPrompts() };
+        delete initial.trivia;
+        delete initial.buzzer;
+        delete initial['meen-elaqrab'];
+        delete initial.proverbs;
+        delete initial['meen-feena'];
+        delete initial['would-you-rather'];
+        return initial;
+      })(),
     };
 
     rooms[code] = room;
@@ -9329,6 +9480,7 @@ class LocalRoomService implements RoomService {
         triviaSettings: triviaPatch.triviaSettings,
         triviaGame: triviaPatch.triviaGame,
         usedTriviaQuestionIds: triviaPatch.usedTriviaQuestionIds,
+        usedQuestionIds: triviaPatch.usedQuestionIds,
         usedQuizPrompts: triviaPatch.usedQuizPrompts,
         scores: triviaPatch.scores,
         updatedAt: Date.now(),
@@ -12317,6 +12469,7 @@ class LocalRoomService implements RoomService {
       triviaSettings: patch.triviaSettings,
       triviaGame: patch.triviaGame,
       usedTriviaQuestionIds: patch.usedTriviaQuestionIds,
+      usedQuestionIds: patch.usedQuestionIds,
       usedQuizPrompts: patch.usedQuizPrompts,
       scores: patch.scores,
       updatedAt: Date.now(),
@@ -12405,7 +12558,7 @@ class LocalRoomService implements RoomService {
     if (
       existing.hostId !== hostId ||
       !game ||
-      (game.phase !== 'open-buzz' && game.phase !== 'round-results')
+      game.phase !== 'round-results'
     ) {
       return;
     }

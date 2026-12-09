@@ -1,12 +1,22 @@
 import {
   DEFAULT_PROVERBS_SETTINGS,
+  getFullProverbText,
+  getProverbAnswerEntry,
   normalizeProverbsAnswerMode,
   normalizeProverbsCategoryId,
   pickProverbsQuestionDeck,
+  PROVERB_ENTRIES,
   PROVERBS_BANK,
 } from '../data/proverbsData';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { mergeUsedQuizPromptsMap } from './quizDedupe';
+import {
+  mergeQuizPromptHistory,
+  normalizeQuizPromptText,
+  readLocalUsedProverbsIdsForRoom,
+  readLocalUsedProverbsPromptsForRoom,
+  writeLocalUsedProverbsIdsForRoom,
+  writeLocalUsedProverbsPromptsForRoom,
+} from './quizDedupe';
 import type {
   BotDifficulty,
   Player,
@@ -31,7 +41,7 @@ const STOP_TOKENS = new Set(['في', 'من', 'على', 'الي', 'عن', 'و', '
 export function normalizeArabicProverbText(input: string): string {
   return (input || '')
     .trim()
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
@@ -100,10 +110,14 @@ export function isProverbsTextCorrect(
   const normInput = normalizeArabicProverbText(rawText);
   if (!normInput) return false;
 
+  const entry = getProverbAnswerEntry(question.id);
+  if (!entry) return false;
+
+  const fullText = getFullProverbText(entry);
   const candidates = expandProverbCandidates([
-    question.missingPart,
-    question.fullText,
-    ...(question.acceptedAnswers ?? []),
+    entry.completion,
+    fullText,
+    ...(entry.acceptedAnswers ?? []),
   ]);
 
   const inputTokens = normInput
@@ -111,7 +125,7 @@ export function isProverbsTextCorrect(
     .filter(Boolean)
     .map(stripAlToken);
 
-  const fullNorm = normalizeArabicProverbText(question.fullText);
+  const fullNorm = normalizeArabicProverbText(fullText);
 
   for (const cand of candidates) {
     const normCand = normalizeArabicProverbText(cand);
@@ -130,7 +144,11 @@ export function isProverbsTextCorrect(
     }
 
     // Whole-phrase Levenshtein tolerance for slightly misspelled multi-word answers
-    if (normCand !== fullNorm && candNoAl.length >= 6 && Math.abs(inputNoAl.length - candNoAl.length) <= 2) {
+    if (
+      normCand !== fullNorm &&
+      candNoAl.length >= 6 &&
+      Math.abs(inputNoAl.length - candNoAl.length) <= 2
+    ) {
       if (editDistance(inputNoAl, candNoAl) <= (candNoAl.length >= 10 ? 2 : 1)) {
         return true;
       }
@@ -146,7 +164,9 @@ export function isProverbsTextCorrect(
 
       if (candContentTokens.length >= 2) {
         const matchedCount = candContentTokens.filter((ct) =>
-          inputTokens.some((it) => it === ct || (ct.length >= 4 && editDistance(it, ct) <= 1)),
+          inputTokens.some(
+            (it) => it === ct || (ct.length >= 4 && editDistance(it, ct) <= 1),
+          ),
         ).length;
         if (matchedCount >= Math.ceil(candContentTokens.length * 0.7)) {
           return true;
@@ -156,6 +176,29 @@ export function isProverbsTextCorrect(
   }
 
   return false;
+}
+
+function findCorrectOptionIndex(question: ProverbsQuestion): number {
+  if (question.roundMode !== 'choices') return -1;
+  const entry = getProverbAnswerEntry(question.id);
+  if (!entry) return 0;
+
+  const acceptedNorms = new Set(
+    [entry.completion, ...(entry.acceptedAnswers ?? [])]
+      .map(normalizeArabicProverbText)
+      .filter(Boolean),
+  );
+  const completionNorm = normalizeArabicProverbText(entry.completion);
+
+  const exactIdx = question.options.findIndex(
+    (opt) => normalizeArabicProverbText(opt) === completionNorm,
+  );
+  if (exactIdx >= 0) return exactIdx;
+
+  const aliasIdx = question.options.findIndex((opt) =>
+    acceptedNorms.has(normalizeArabicProverbText(opt)),
+  );
+  return aliasIdx >= 0 ? aliasIdx : 0;
 }
 
 export function getActiveProverbsPlayerIds(players: Record<string, Player>): string[] {
@@ -226,16 +269,29 @@ export function createProverbsGamePatch(room: RoomState): {
     autoAdvanceSec,
   };
 
-  const priorPrompts = room.usedQuizPrompts?.proverbs ?? [];
+  const combinedUsedIds = Array.from(
+    new Set([
+      ...(room.usedProverbIds ?? []),
+      ...readLocalUsedProverbsIdsForRoom(room.code),
+    ]),
+  );
+  const priorPrompts = Array.from(
+    new Set([
+      ...(room.usedQuizPrompts?.proverbs ?? []),
+      ...readLocalUsedProverbsPromptsForRoom(room.code),
+    ]),
+  );
+
   const picked = pickProverbsQuestionDeck(
     category,
     totalRounds,
     answerMode,
-    room.usedProverbIds ?? [],
+    combinedUsedIds,
     priorPrompts,
   );
   const deck = picked.deck;
   const nextUsedIds = picked.nextUsedIds;
+  writeLocalUsedProverbsIdsForRoom(room.code, nextUsedIds);
 
   const fb = PROVERBS_BANK[0];
   const safeDeck: ProverbsQuestion[] =
@@ -247,16 +303,31 @@ export function createProverbsGamePatch(room: RoomState): {
             categoryId: fb.categoryId,
             category: fb.category,
             promptPart: fb.promptPart,
-            missingPart: fb.missingPart,
-            fullText: fb.fullText,
-            acceptedAnswers: fb.acceptedAnswers,
-            meaning: fb.meaning,
-            difficulty: fb.difficulty,
-            roundMode: 'choices',
-            options: [fb.missingPart, ...fb.distractors],
-            correctIndex: 0,
+            roundMode: 'typing',
+            options: ['', '', '', ''],
           },
         ];
+
+  const pruneSet = new Set(
+    (picked.recycledPrompts ?? []).map(normalizeQuizPromptText).filter(Boolean),
+  );
+  const retainedPriorPrompts = priorPrompts.filter(
+    (p) => !pruneSet.has(normalizeQuizPromptText(p)),
+  );
+  const nextPromptsList = mergeQuizPromptHistory(
+    retainedPriorPrompts,
+    safeDeck.flatMap((q) => {
+      const entry = getProverbAnswerEntry(q.id);
+      return entry ? [entry.start, getFullProverbText(entry)] : [q.promptPart];
+    }),
+    1500,
+  );
+  writeLocalUsedProverbsPromptsForRoom(room.code, nextPromptsList);
+
+  const usedQuizPrompts: Partial<Record<import('../types/game').GameId, string[]>> = {
+    ...(room.usedQuizPrompts ?? {}),
+    proverbs: nextPromptsList,
+  };
 
   const firstQuestion = safeDeck[0];
   const now = Date.now();
@@ -301,11 +372,7 @@ export function createProverbsGamePatch(room: RoomState): {
       startedAt: now,
     },
     usedProverbIds: nextUsedIds,
-    usedQuizPrompts: mergeUsedQuizPromptsMap(
-      room.usedQuizPrompts,
-      'proverbs',
-      safeDeck.map((p) => p.fullText || p.promptPart),
-    ),
+    usedQuizPrompts,
     scores,
   };
 }
@@ -321,6 +388,11 @@ export function resolveProverbsRound(
   const players = room.players ?? {};
   const activeIds = getActiveProverbsPlayerIds(players);
   const question = game.currentQuestion;
+  const entry = getProverbAnswerEntry(question.id);
+  const missingPart = entry?.completion ?? '';
+  const fullText = entry ? getFullProverbText(entry) : question.promptPart;
+  const correctIndex = findCorrectOptionIndex(question);
+
   const startedAt = game.questionStartedAt ?? game.startedAt;
   const durationMs = Math.max(1000, game.questionDurationSec * 1000);
 
@@ -348,10 +420,8 @@ export function resolveProverbsRound(
     const isCorrect =
       hasAnswered &&
       (question.roundMode === 'typing'
-        ? typeof answer?.isCorrect === 'boolean'
-          ? answer.isCorrect
-          : isProverbsTextCorrect(text ?? '', question)
-        : optionIndex === question.correctIndex);
+        ? isProverbsTextCorrect(text ?? '', question)
+        : optionIndex === correctIndex);
 
     const responseMs =
       hasAnswered && answer
@@ -421,10 +491,9 @@ export function resolveProverbsRound(
       roundSummary: {
         roundNumber: game.roundNumber,
         promptPart: question.promptPart,
-        missingPart: question.missingPart,
-        fullText: question.fullText,
-        meaning: question.meaning,
-        correctIndex: question.correctIndex,
+        missingPart,
+        fullText,
+        correctIndex,
         roundMode: question.roundMode,
         entries,
         fastestCorrectId,
@@ -459,7 +528,6 @@ export function applyProverbsAnswer(
     answerRecord = {
       optionIndex: null,
       text: cleanText,
-      isCorrect: isProverbsTextCorrect(cleanText, question),
       answeredAt: Date.now(),
     };
   } else {
@@ -469,7 +537,6 @@ export function applyProverbsAnswer(
     }
     answerRecord = {
       optionIndex: idx,
-      isCorrect: idx === question.correctIndex,
       answeredAt: Date.now(),
     };
   }
@@ -545,33 +612,25 @@ export function chooseProverbsBotAnswer(
   question: ProverbsQuestion,
   difficulty: BotDifficulty,
 ): { optionIndex?: number | null; text?: string } {
-  const baseAccuracy =
+  const accuracy =
     difficulty === 'hard' ? 0.88 : difficulty === 'medium' ? 0.67 : 0.4;
-  const diffMod =
-    question.difficulty === 'easy'
-      ? 0.06
-      : question.difficulty === 'hard'
-        ? -0.09
-        : 0;
-  const accuracy = Math.max(0.2, Math.min(0.95, baseAccuracy + diffMod));
   const willAnswerCorrectly = Math.random() < accuracy;
+  const entry = getProverbAnswerEntry(question.id);
 
   if (question.roundMode === 'typing') {
-    if (willAnswerCorrectly) {
-      return { text: question.missingPart };
+    if (willAnswerCorrectly && entry) {
+      return { text: entry.completion };
     }
-    const wrongOptions = question.options.filter(
-      (_, idx) => idx !== question.correctIndex,
-    );
-    const wrongText =
-      wrongOptions[Math.floor(Math.random() * wrongOptions.length)] ?? 'لا أدري';
-    return { text: wrongText };
+    const others = PROVERB_ENTRIES.filter((p) => p.id !== question.id);
+    const wrongEntry = others[Math.floor(Math.random() * others.length)];
+    return { text: wrongEntry?.completion ?? 'لا أدري' };
   }
 
+  const correctIndex = findCorrectOptionIndex(question);
   if (willAnswerCorrectly) {
-    return { optionIndex: question.correctIndex };
+    return { optionIndex: correctIndex };
   }
-  const wrongIndices = [0, 1, 2, 3].filter((idx) => idx !== question.correctIndex);
+  const wrongIndices = [0, 1, 2, 3].filter((idx) => idx !== correctIndex);
   return {
     optionIndex: wrongIndices[Math.floor(Math.random() * wrongIndices.length)] ?? 0,
   };
@@ -689,4 +748,3 @@ export function applyProverbsHostAdjustEntry(
     scores: nextRoomScores,
   };
 }
-

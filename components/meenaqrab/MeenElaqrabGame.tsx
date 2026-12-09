@@ -424,9 +424,9 @@ export function MeenElaqrabGame({
                   {game.roundSummary.unit}
                 </span>
               </div>
-              {game.currentQuestion.fact && (
+              {game.roundSummary.fact && (
                 <p className="text-sm text-slate-300 max-w-2xl mx-auto leading-relaxed">
-                  {game.currentQuestion.fact}
+                  {game.roundSummary.fact}
                 </p>
               )}
             </div>

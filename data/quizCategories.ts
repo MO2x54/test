@@ -69,6 +69,12 @@ const LEGACY_CATEGORY_MAP: Record<string, SharedQuizCategoryId> = {
   mixed: 'mixed',
   all: 'mixed',
   random: 'mixed',
+  'متنوع': 'mixed',
+  'عشوائي': 'mixed',
+  'الكل': 'mixed',
+  'كل الفئات': 'mixed',
+  'متنوع / عشوائي': 'mixed',
+  'متنوع/عشوائي': 'mixed',
   historical: 'history-science',
   celebrities: 'sports',
   fictional: 'games-characters',
@@ -79,11 +85,14 @@ const LEGACY_CATEGORY_MAP: Record<string, SharedQuizCategoryId> = {
 export function normalizeSharedQuizCategoryId(
   raw: string | null | undefined,
 ): SharedQuizCategoryId {
-  if (!raw) return 'mixed';
-  if (raw in CATEGORY_LABEL_MAP) {
-    return raw as SharedQuizCategoryId;
+  if (!raw || typeof raw !== 'string') return 'mixed';
+  const trimmed = raw.trim();
+  if (!trimmed) return 'mixed';
+  if (trimmed in CATEGORY_LABEL_MAP) {
+    return trimmed as SharedQuizCategoryId;
   }
-  return LEGACY_CATEGORY_MAP[raw] ?? 'mixed';
+  const lower = trimmed.toLowerCase();
+  return LEGACY_CATEGORY_MAP[trimmed] ?? LEGACY_CATEGORY_MAP[lower] ?? 'mixed';
 }
 
 export function normalizeSharedConcreteCategoryId(
@@ -177,7 +186,7 @@ export function pickCategorizedDeck<T extends CategorizedQuizItem>(params: {
 
   const nextUsedIds = Array.from(
     new Set([...baseUsed, ...chosen.map((c) => c.id)]),
-  ).slice(-450);
+  ).slice(-1500);
 
   return { deck: chosen, nextUsedIds };
 }

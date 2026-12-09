@@ -1,0 +1,7441 @@
+[
+  {
+    "id": "pr_0001",
+    "category": "عمل واجتهاد",
+    "start": "بقدر الكدّ تُكتسب...",
+    "completion": "المعالي",
+    "acceptedAnswers": [
+      "المعالي"
+    ]
+  },
+  {
+    "id": "pr_0002",
+    "category": "علاقات وصداقة",
+    "start": "عشرة العمر ما تهون إلا على...",
+    "completion": "قليل الأصل",
+    "acceptedAnswers": [
+      "قليل الأصل",
+      "قليل الاصل",
+      "الناكر"
+    ]
+  },
+  {
+    "id": "pr_0003",
+    "category": "حذر وتأنٍ",
+    "start": "أكل العنب حبة...",
+    "completion": "حبة",
+    "acceptedAnswers": [
+      "حبة",
+      "حبه"
+    ]
+  },
+  {
+    "id": "pr_0004",
+    "category": "حذر وتأنٍ",
+    "start": "ليس الشديد بالصرعة إنما الشديد الذي يملك نفسه عند...",
+    "completion": "الغضب",
+    "acceptedAnswers": [
+      "الغضب"
+    ]
+  },
+  {
+    "id": "pr_0005",
+    "category": "واقع وحياة",
+    "start": "اقلب القدرة على فمها تطلع البنت...",
+    "completion": "لأمها",
+    "acceptedAnswers": [
+      "لأمها",
+      "لامها"
+    ]
+  },
+  {
+    "id": "pr_0006",
+    "category": "واقع وحياة",
+    "start": "اللي ما يرضى بقليله يضيع...",
+    "completion": "كثيره",
+    "acceptedAnswers": [
+      "كثيره"
+    ]
+  },
+  {
+    "id": "pr_0007",
+    "category": "علاقات وصداقة",
+    "start": "الرفيق قبل...",
+    "completion": "الطريق",
+    "acceptedAnswers": [
+      "الطريق"
+    ]
+  },
+  {
+    "id": "pr_0008",
+    "category": "عمل واجتهاد",
+    "start": "قوة السلسلة تقاس بأضعف...",
+    "completion": "حلقاتها",
+    "acceptedAnswers": [
+      "حلقاتها",
+      "حلقة"
+    ]
+  },
+  {
+    "id": "pr_0009",
+    "category": "عمل واجتهاد",
+    "start": "اللي ياكل على ضرسه...",
+    "completion": "ينفع نفسه",
+    "acceptedAnswers": [
+      "ينفع نفسه"
+    ]
+  },
+  {
+    "id": "pr_0010",
+    "category": "علاقات وصداقة",
+    "start": "لا تقطع أخاك لثلاث إلا إذا جاء...",
+    "completion": "الفراق",
+    "acceptedAnswers": [
+      "الفراق",
+      "الغدر"
+    ]
+  },
+  {
+    "id": "pr_0011",
+    "category": "حكمة وتجربة",
+    "start": "تواضع ترفعك...",
+    "completion": "الناس",
+    "acceptedAnswers": [
+      "الناس",
+      "الأقدار",
+      "الدنيا"
+    ]
+  },
+  {
+    "id": "pr_0012",
+    "category": "حكمة وتجربة",
+    "start": "الحر تكفيه...",
+    "completion": "الإشارة",
+    "acceptedAnswers": [
+      "الإشارة",
+      "الاشارة",
+      "الاشاره"
+    ]
+  },
+  {
+    "id": "pr_0013",
+    "category": "حذر وتأنٍ",
+    "start": "في التأني السلامة وفي العجلة...",
+    "completion": "الندامة",
+    "acceptedAnswers": [
+      "الندامة",
+      "الندامه"
+    ]
+  },
+  {
+    "id": "pr_0014",
+    "category": "علاقات وصداقة",
+    "start": "لا تمدح أحداً قبل أن...",
+    "completion": "تجربه",
+    "acceptedAnswers": [
+      "تجربه",
+      "تعاشره"
+    ]
+  },
+  {
+    "id": "pr_0015",
+    "category": "عمل واجتهاد",
+    "start": "من زرع الطيب حصد...",
+    "completion": "الخير",
+    "acceptedAnswers": [
+      "الخير",
+      "الطيب"
+    ]
+  },
+  {
+    "id": "pr_0016",
+    "category": "حكمة وتجربة",
+    "start": "ما ندم من سكت لكن ندم من...",
+    "completion": "تكلم",
+    "acceptedAnswers": [
+      "تكلم",
+      "نطق"
+    ]
+  },
+  {
+    "id": "pr_0017",
+    "category": "علاقات وصداقة",
+    "start": "حفظ المودة خير من كثرة...",
+    "completion": "المعارف",
+    "acceptedAnswers": [
+      "المعارف",
+      "الأصدقاء"
+    ]
+  },
+  {
+    "id": "pr_0018",
+    "category": "حذر وتأنٍ",
+    "start": "من يزرع الشوك لا يجني...",
+    "completion": "عنباً",
+    "acceptedAnswers": [
+      "عنباً",
+      "عنبا",
+      "ورداً"
+    ]
+  },
+  {
+    "id": "pr_0019",
+    "category": "حكمة وتجربة",
+    "start": "قيمة كل امرئ ما...",
+    "completion": "يحسنه",
+    "acceptedAnswers": [
+      "يحسنه",
+      "يتقنه"
+    ]
+  },
+  {
+    "id": "pr_0020",
+    "category": "حكمة وتجربة",
+    "start": "الكتاب يُقرأ من...",
+    "completion": "عنوانه",
+    "acceptedAnswers": [
+      "عنوانه",
+      "العنوان"
+    ]
+  },
+  {
+    "id": "pr_0021",
+    "category": "حكمة وتجربة",
+    "start": "جبلت القلوب على حب من أحسن...",
+    "completion": "إليها",
+    "acceptedAnswers": [
+      "إليها",
+      "اليها"
+    ]
+  },
+  {
+    "id": "pr_0022",
+    "category": "عمل واجتهاد",
+    "start": "إن لم تستطع نفعاً فلا تكن...",
+    "completion": "عبئاً",
+    "acceptedAnswers": [
+      "عبئاً",
+      "عبئا",
+      "ضراً"
+    ]
+  },
+  {
+    "id": "pr_0023",
+    "category": "واقع وحياة",
+    "start": "لا في العير ولا في...",
+    "completion": "النفير",
+    "acceptedAnswers": [
+      "النفير"
+    ]
+  },
+  {
+    "id": "pr_0024",
+    "category": "حكمة وتجربة",
+    "start": "المعرفة كنز يتبع صاحبه...",
+    "completion": "أينما ذهب",
+    "acceptedAnswers": [
+      "أينما ذهب",
+      "اينما ذهب",
+      "في كل مكان"
+    ]
+  },
+  {
+    "id": "pr_0025",
+    "category": "حكمة وتجربة",
+    "start": "القناعة كنز لا...",
+    "completion": "يفنى",
+    "acceptedAnswers": [
+      "يفنى",
+      "يفني",
+      "ينفد"
+    ]
+  },
+  {
+    "id": "pr_0026",
+    "category": "واقع وحياة",
+    "start": "لا يضر السحاب نبح...",
+    "completion": "الكلاب",
+    "acceptedAnswers": [
+      "الكلاب"
+    ]
+  },
+  {
+    "id": "pr_0027",
+    "category": "عمل واجتهاد",
+    "start": "من يتهيب صعود الجبال يعش أبد الدهر بين...",
+    "completion": "الحفر",
+    "acceptedAnswers": [
+      "الحفر"
+    ]
+  },
+  {
+    "id": "pr_0028",
+    "category": "علاقات وصداقة",
+    "start": "الطيور على أشكالها...",
+    "completion": "تقع",
+    "acceptedAnswers": [
+      "تقع"
+    ]
+  },
+  {
+    "id": "pr_0029",
+    "category": "واقع وحياة",
+    "start": "النار ما تحرق إلا رجل...",
+    "completion": "واطيها",
+    "acceptedAnswers": [
+      "واطيها"
+    ]
+  },
+  {
+    "id": "pr_0030",
+    "category": "علاقات وصداقة",
+    "start": "الكلمة الطيبة...",
+    "completion": "صدقة",
+    "acceptedAnswers": [
+      "صدقة",
+      "صدقه"
+    ]
+  },
+  {
+    "id": "pr_0031",
+    "category": "حذر وتأنٍ",
+    "start": "اللي يدخل بين البصلة وقشرتها ما ينوبه إلا...",
+    "completion": "صنتها",
+    "acceptedAnswers": [
+      "صنتها",
+      "ريحتها",
+      "دموعها"
+    ]
+  },
+  {
+    "id": "pr_0032",
+    "category": "واقع وحياة",
+    "start": "عش رجباً ترَ...",
+    "completion": "عجباً",
+    "acceptedAnswers": [
+      "عجباً",
+      "عجبا"
+    ]
+  },
+  {
+    "id": "pr_0033",
+    "category": "علاقات وصداقة",
+    "start": "من شابه أباه فما...",
+    "completion": "ظلم",
+    "acceptedAnswers": [
+      "ظلم"
+    ]
+  },
+  {
+    "id": "pr_0034",
+    "category": "عمل واجتهاد",
+    "start": "الجواد الأصيل يظهر في آخر...",
+    "completion": "السباق",
+    "acceptedAnswers": [
+      "السباق",
+      "الشوط",
+      "المضمار"
+    ]
+  },
+  {
+    "id": "pr_0035",
+    "category": "حكمة وتجربة",
+    "start": "دوام الحال من...",
+    "completion": "المحال",
+    "acceptedAnswers": [
+      "المحال",
+      "محال"
+    ]
+  },
+  {
+    "id": "pr_0036",
+    "category": "عمل واجتهاد",
+    "start": "البركة في...",
+    "completion": "البكور",
+    "acceptedAnswers": [
+      "البكور",
+      "التبكير"
+    ]
+  },
+  {
+    "id": "pr_0037",
+    "category": "حذر وتأنٍ",
+    "start": "المياه الراكدة يخاف من...",
+    "completion": "عمقها",
+    "acceptedAnswers": [
+      "عمقها",
+      "غورها"
+    ]
+  },
+  {
+    "id": "pr_0038",
+    "category": "حكمة وتجربة",
+    "start": "إذا أردت أن تطاع فأمر بما...",
+    "completion": "يُستطاع",
+    "acceptedAnswers": [
+      "يُستطاع",
+      "يستطاع"
+    ]
+  },
+  {
+    "id": "pr_0039",
+    "category": "علاقات وصداقة",
+    "start": "أنت وما تملك لضيفك...",
+    "completion": "فداء",
+    "acceptedAnswers": [
+      "فداء",
+      "مسخر",
+      "تحت أمره"
+    ]
+  },
+  {
+    "id": "pr_0040",
+    "category": "عمل واجتهاد",
+    "start": "قليل دائم خير من كثير...",
+    "completion": "منقطع",
+    "acceptedAnswers": [
+      "منقطع",
+      "متقطع"
+    ]
+  },
+  {
+    "id": "pr_0041",
+    "category": "علاقات وصداقة",
+    "start": "الحب أعمى يعمي عن...",
+    "completion": "العيوب",
+    "acceptedAnswers": [
+      "العيوب"
+    ]
+  },
+  {
+    "id": "pr_0042",
+    "category": "واقع وحياة",
+    "start": "الجود من...",
+    "completion": "الموجود",
+    "acceptedAnswers": [
+      "الموجود"
+    ]
+  },
+  {
+    "id": "pr_0043",
+    "category": "حكمة وتجربة",
+    "start": "الحكمة ضالة...",
+    "completion": "المؤمن",
+    "acceptedAnswers": [
+      "المؤمن",
+      "الحكيم"
+    ]
+  },
+  {
+    "id": "pr_0044",
+    "category": "عمل واجتهاد",
+    "start": "التعليم في الصغر أساس النجاح في...",
+    "completion": "الكبر",
+    "acceptedAnswers": [
+      "الكبر"
+    ]
+  },
+  {
+    "id": "pr_0045",
+    "category": "علاقات وصداقة",
+    "start": "خير الناس أنفعهم...",
+    "completion": "للناس",
+    "acceptedAnswers": [
+      "للناس"
+    ]
+  },
+  {
+    "id": "pr_0046",
+    "category": "واقع وحياة",
+    "start": "من طول الغيبات جاب...",
+    "completion": "الغنايم",
+    "acceptedAnswers": [
+      "الغنايم",
+      "الغنائم"
+    ]
+  },
+  {
+    "id": "pr_0047",
+    "category": "حكمة وتجربة",
+    "start": "ربّ أخٍ لك لم تلده...",
+    "completion": "أمك",
+    "acceptedAnswers": [
+      "أمك",
+      "امك"
+    ]
+  },
+  {
+    "id": "pr_0048",
+    "category": "عمل واجتهاد",
+    "start": "من صبر على الحصرم أكل...",
+    "completion": "عنباً",
+    "acceptedAnswers": [
+      "عنباً",
+      "عنبا",
+      "عنب"
+    ]
+  },
+  {
+    "id": "pr_0049",
+    "category": "حكمة وتجربة",
+    "start": "رضا الناس غاية لا...",
+    "completion": "تُدرك",
+    "acceptedAnswers": [
+      "تُدرك",
+      "تدرك",
+      "تنال"
+    ]
+  },
+  {
+    "id": "pr_0050",
+    "category": "حذر وتأنٍ",
+    "start": "سلاح الضعيف...",
+    "completion": "الحذر",
+    "acceptedAnswers": [
+      "الحذر",
+      "الدعاء",
+      "الصبر"
+    ]
+  },
+  {
+    "id": "pr_0051",
+    "category": "حكمة وتجربة",
+    "start": "فاقد الشيء لا...",
+    "completion": "يعطيه",
+    "acceptedAnswers": [
+      "يعطيه",
+      "يمنحه"
+    ]
+  },
+  {
+    "id": "pr_0052",
+    "category": "واقع وحياة",
+    "start": "جبتك يا عبد المعين تعينني لقيتك يا عبد المعين...",
+    "completion": "تتعان",
+    "acceptedAnswers": [
+      "تتعان",
+      "تستعان"
+    ]
+  },
+  {
+    "id": "pr_0053",
+    "category": "علاقات وصداقة",
+    "start": "سرك أسيرك فإذا بحت به صرت...",
+    "completion": "أسيره",
+    "acceptedAnswers": [
+      "أسيره",
+      "اسيره"
+    ]
+  },
+  {
+    "id": "pr_0054",
+    "category": "واقع وحياة",
+    "start": "تيتي تيتي زي ما رحتي زي ما...",
+    "completion": "جيتي",
+    "acceptedAnswers": [
+      "جيتي",
+      "جيت"
+    ]
+  },
+  {
+    "id": "pr_0055",
+    "category": "واقع وحياة",
+    "start": "الغايب حجته...",
+    "completion": "معاه",
+    "acceptedAnswers": [
+      "معاه",
+      "معه"
+    ]
+  },
+  {
+    "id": "pr_0056",
+    "category": "حكمة وتجربة",
+    "start": "إن غداً لناظره...",
+    "completion": "قريب",
+    "acceptedAnswers": [
+      "قريب"
+    ]
+  },
+  {
+    "id": "pr_0057",
+    "category": "علاقات وصداقة",
+    "start": "تغدَّ عند خالك ونم عند...",
+    "completion": "عمك",
+    "acceptedAnswers": [
+      "عمك"
+    ]
+  },
+  {
+    "id": "pr_0058",
+    "category": "واقع وحياة",
+    "start": "اللي بيته مملوء قصب لا يرمي جاره...",
+    "completion": "بشعلة",
+    "acceptedAnswers": [
+      "بشعلة",
+      "بشعله",
+      "بنار"
+    ]
+  },
+  {
+    "id": "pr_0059",
+    "category": "حذر وتأنٍ",
+    "start": "ما كل مرة تسلم...",
+    "completion": "الجرة",
+    "acceptedAnswers": [
+      "الجرة",
+      "الجره"
+    ]
+  },
+  {
+    "id": "pr_0060",
+    "category": "حكمة وتجربة",
+    "start": "الوقت كالسيف إن لم تقطعه...",
+    "completion": "قطعك",
+    "acceptedAnswers": [
+      "قطعك"
+    ]
+  },
+  {
+    "id": "pr_0061",
+    "category": "عمل واجتهاد",
+    "start": "لكل مجتهد...",
+    "completion": "نصيب",
+    "acceptedAnswers": [
+      "نصيب"
+    ]
+  },
+  {
+    "id": "pr_0062",
+    "category": "حذر وتأنٍ",
+    "start": "إذا وقع الفأس في...",
+    "completion": "الرأس",
+    "acceptedAnswers": [
+      "الرأس",
+      "الراس"
+    ]
+  },
+  {
+    "id": "pr_0063",
+    "category": "حذر وتأنٍ",
+    "start": "إذا كان بيتك من زجاج فلا ترمِ الناس...",
+    "completion": "بالحجارة",
+    "acceptedAnswers": [
+      "بالحجارة",
+      "بالحجاره",
+      "بحجر"
+    ]
+  },
+  {
+    "id": "pr_0064",
+    "category": "عمل واجتهاد",
+    "start": "لا تؤجل عمل اليوم إلى...",
+    "completion": "الغد",
+    "acceptedAnswers": [
+      "الغد",
+      "غد",
+      "بكرة"
+    ]
+  },
+  {
+    "id": "pr_0065",
+    "category": "واقع وحياة",
+    "start": "الطمع قلّ ما...",
+    "completion": "جمع",
+    "acceptedAnswers": [
+      "جمع"
+    ]
+  },
+  {
+    "id": "pr_0066",
+    "category": "حذر وتأنٍ",
+    "start": "سبق السيف...",
+    "completion": "العذل",
+    "acceptedAnswers": [
+      "العذل"
+    ]
+  },
+  {
+    "id": "pr_0067",
+    "category": "واقع وحياة",
+    "start": "هم يبكي وهم...",
+    "completion": "يضحك",
+    "acceptedAnswers": [
+      "يضحك"
+    ]
+  },
+  {
+    "id": "pr_0068",
+    "category": "واقع وحياة",
+    "start": "الليل مهما طال لا بد من طلوع...",
+    "completion": "الفجر",
+    "acceptedAnswers": [
+      "الفجر",
+      "الصبح"
+    ]
+  },
+  {
+    "id": "pr_0069",
+    "category": "حذر وتأنٍ",
+    "start": "لا تغرك البدايات قبل تمام...",
+    "completion": "النهايات",
+    "acceptedAnswers": [
+      "النهايات",
+      "الأمور"
+    ]
+  },
+  {
+    "id": "pr_0070",
+    "category": "حكمة وتجربة",
+    "start": "من طلب العلا سهر...",
+    "completion": "الليالي",
+    "acceptedAnswers": [
+      "الليالي"
+    ]
+  },
+  {
+    "id": "pr_0071",
+    "category": "حذر وتأنٍ",
+    "start": "اتقِ شر من أحسنت...",
+    "completion": "إليه",
+    "acceptedAnswers": [
+      "إليه",
+      "اليه"
+    ]
+  },
+  {
+    "id": "pr_0072",
+    "category": "عمل واجتهاد",
+    "start": "اللي يبغى الدح ما يقول...",
+    "completion": "أح",
+    "acceptedAnswers": [
+      "أح",
+      "اح"
+    ]
+  },
+  {
+    "id": "pr_0073",
+    "category": "حذر وتأنٍ",
+    "start": "توقَّع الأسوأ واستعدّ...",
+    "completion": "للأفضل",
+    "acceptedAnswers": [
+      "للأفضل",
+      "للافضل",
+      "له"
+    ]
+  },
+  {
+    "id": "pr_0074",
+    "category": "عمل واجتهاد",
+    "start": "إذا هبت رياحك...",
+    "completion": "فاغتنمها",
+    "acceptedAnswers": [
+      "فاغتنمها",
+      "اغتنمها"
+    ]
+  },
+  {
+    "id": "pr_0075",
+    "category": "حذر وتأنٍ",
+    "start": "أبعد خطواتك عن مواطن...",
+    "completion": "الشبهات",
+    "acceptedAnswers": [
+      "الشبهات",
+      "التهم"
+    ]
+  },
+  {
+    "id": "pr_0076",
+    "category": "عمل واجتهاد",
+    "start": "الحركة فيها...",
+    "completion": "بركة",
+    "acceptedAnswers": [
+      "بركة",
+      "بركه"
+    ]
+  },
+  {
+    "id": "pr_0077",
+    "category": "واقع وحياة",
+    "start": "الرزق يحب...",
+    "completion": "الخفية",
+    "acceptedAnswers": [
+      "الخفية",
+      "الخفيه",
+      "السعي"
+    ]
+  },
+  {
+    "id": "pr_0078",
+    "category": "حذر وتأنٍ",
+    "start": "لا ترمِ حجراً في بئر شربت...",
+    "completion": "منه",
+    "acceptedAnswers": [
+      "منه"
+    ]
+  },
+  {
+    "id": "pr_0079",
+    "category": "حذر وتأنٍ",
+    "start": "من حفر حفرة لأخيه وقع...",
+    "completion": "فيها",
+    "acceptedAnswers": [
+      "فيها"
+    ]
+  },
+  {
+    "id": "pr_0080",
+    "category": "واقع وحياة",
+    "start": "كثير الحركة قليل...",
+    "completion": "البركة",
+    "acceptedAnswers": [
+      "البركة",
+      "البركه"
+    ]
+  },
+  {
+    "id": "pr_0081",
+    "category": "حذر وتأنٍ",
+    "start": "الزم الصمت تسلم من...",
+    "completion": "الندم",
+    "acceptedAnswers": [
+      "الندم",
+      "الزلل"
+    ]
+  },
+  {
+    "id": "pr_0082",
+    "category": "حكمة وتجربة",
+    "start": "ما خاب من...",
+    "completion": "استشار",
+    "acceptedAnswers": [
+      "استشار",
+      "شاور"
+    ]
+  },
+  {
+    "id": "pr_0083",
+    "category": "علاقات وصداقة",
+    "start": "الصاحب ساحب إما للخير وإما...",
+    "completion": "للشر",
+    "acceptedAnswers": [
+      "للشر"
+    ]
+  },
+  {
+    "id": "pr_0084",
+    "category": "حذر وتأنٍ",
+    "start": "اللي ما يشوف من الغربال يبقى...",
+    "completion": "أعمى",
+    "acceptedAnswers": [
+      "أعمى",
+      "اعمى"
+    ]
+  },
+  {
+    "id": "pr_0085",
+    "category": "حكمة وتجربة",
+    "start": "رحم الله امرأً عرف قدر...",
+    "completion": "نفسه",
+    "acceptedAnswers": [
+      "نفسه"
+    ]
+  },
+  {
+    "id": "pr_0086",
+    "category": "حكمة وتجربة",
+    "start": "أفضل الجود ما كان عن...",
+    "completion": "قلة",
+    "acceptedAnswers": [
+      "قلة",
+      "قله",
+      "حاجة"
+    ]
+  },
+  {
+    "id": "pr_0087",
+    "category": "علاقات وصداقة",
+    "start": "الوحدة خير من جليس...",
+    "completion": "السوء",
+    "acceptedAnswers": [
+      "السوء"
+    ]
+  },
+  {
+    "id": "pr_0088",
+    "category": "حكمة وتجربة",
+    "start": "قديماً قالوا من علمني حرفاً صرت له...",
+    "completion": "عبداً",
+    "acceptedAnswers": [
+      "عبداً",
+      "عبدا",
+      "عبد"
+    ]
+  },
+  {
+    "id": "pr_0089",
+    "category": "حذر وتأنٍ",
+    "start": "لا تبع جلد الدب قبل أن...",
+    "completion": "تصيده",
+    "acceptedAnswers": [
+      "تصيده",
+      "تصطاده"
+    ]
+  },
+  {
+    "id": "pr_0090",
+    "category": "عمل واجتهاد",
+    "start": "الصنعة في اليد أمان من...",
+    "completion": "الفقر",
+    "acceptedAnswers": [
+      "الفقر"
+    ]
+  },
+  {
+    "id": "pr_0091",
+    "category": "واقع وحياة",
+    "start": "يا غريب الدار عن...",
+    "completion": "وطنه",
+    "acceptedAnswers": [
+      "وطنه",
+      "أهله"
+    ]
+  },
+  {
+    "id": "pr_0092",
+    "category": "علاقات وصداقة",
+    "start": "بصلة المحب...",
+    "completion": "خروف",
+    "acceptedAnswers": [
+      "خروف"
+    ]
+  },
+  {
+    "id": "pr_0093",
+    "category": "واقع وحياة",
+    "start": "القرد في عين أمه...",
+    "completion": "غزال",
+    "acceptedAnswers": [
+      "غزال"
+    ]
+  },
+  {
+    "id": "pr_0094",
+    "category": "علاقات وصداقة",
+    "start": "يا بخت من زار...",
+    "completion": "وخفف",
+    "acceptedAnswers": [
+      "وخفف",
+      "خفف"
+    ]
+  },
+  {
+    "id": "pr_0095",
+    "category": "حكمة وتجربة",
+    "start": "ليس كل ما يلمع...",
+    "completion": "ذهباً",
+    "acceptedAnswers": [
+      "ذهباً",
+      "ذهبا",
+      "ذهب"
+    ]
+  },
+  {
+    "id": "pr_0096",
+    "category": "عمل واجتهاد",
+    "start": "اطلبوا العلم من المهد إلى...",
+    "completion": "اللحد",
+    "acceptedAnswers": [
+      "اللحد"
+    ]
+  },
+  {
+    "id": "pr_0097",
+    "category": "علاقات وصداقة",
+    "start": "من لانت كلمته وجبت...",
+    "completion": "محبته",
+    "acceptedAnswers": [
+      "محبته",
+      "مودته"
+    ]
+  },
+  {
+    "id": "pr_0098",
+    "category": "علاقات وصداقة",
+    "start": "البعيد عن العين بعيد عن...",
+    "completion": "القلب",
+    "acceptedAnswers": [
+      "القلب"
+    ]
+  },
+  {
+    "id": "pr_0099",
+    "category": "علاقات وصداقة",
+    "start": "عدو عاقل خير من صديق...",
+    "completion": "جاهل",
+    "acceptedAnswers": [
+      "جاهل"
+    ]
+  },
+  {
+    "id": "pr_0100",
+    "category": "حذر وتأنٍ",
+    "start": "احذر عدوك مرة واحذر صديقك...",
+    "completion": "ألف مرة",
+    "acceptedAnswers": [
+      "ألف مرة",
+      "الف مره",
+      "ألفاً"
+    ]
+  },
+  {
+    "id": "pr_0101",
+    "category": "واقع وحياة",
+    "start": "جاك يا مهنا ما...",
+    "completion": "تمنى",
+    "acceptedAnswers": [
+      "تمنى",
+      "تتمنى"
+    ]
+  },
+  {
+    "id": "pr_0102",
+    "category": "حذر وتأنٍ",
+    "start": "احفظ قرشك الأبيض ليومك...",
+    "completion": "الأسود",
+    "acceptedAnswers": [
+      "الأسود",
+      "الاسود"
+    ]
+  },
+  {
+    "id": "pr_0103",
+    "category": "عمل واجتهاد",
+    "start": "العبرة بالإنجاز لا بكثرة...",
+    "completion": "الوعود",
+    "acceptedAnswers": [
+      "الوعود",
+      "الكلام"
+    ]
+  },
+  {
+    "id": "pr_0104",
+    "category": "واقع وحياة",
+    "start": "اللي على راسه بطحة يحسس...",
+    "completion": "عليها",
+    "acceptedAnswers": [
+      "عليها"
+    ]
+  },
+  {
+    "id": "pr_0105",
+    "category": "حكمة وتجربة",
+    "start": "الجواب ما ترى لا ما...",
+    "completion": "تسمع",
+    "acceptedAnswers": [
+      "تسمع"
+    ]
+  },
+  {
+    "id": "pr_0106",
+    "category": "حكمة وتجربة",
+    "start": "من شبّ على شيء شاب...",
+    "completion": "عليه",
+    "acceptedAnswers": [
+      "عليه"
+    ]
+  },
+  {
+    "id": "pr_0107",
+    "category": "علاقات وصداقة",
+    "start": "قل لي من تصاحب أقل لك...",
+    "completion": "من أنت",
+    "acceptedAnswers": [
+      "من أنت",
+      "من انت"
+    ]
+  },
+  {
+    "id": "pr_0108",
+    "category": "حذر وتأنٍ",
+    "start": "رب كلمة قالت لصاحبها...",
+    "completion": "دعني",
+    "acceptedAnswers": [
+      "دعني",
+      "اتركني"
+    ]
+  },
+  {
+    "id": "pr_0109",
+    "category": "علاقات وصداقة",
+    "start": "اللي يحبك ينصحك في...",
+    "completion": "السر",
+    "acceptedAnswers": [
+      "السر",
+      "الخفاء"
+    ]
+  },
+  {
+    "id": "pr_0110",
+    "category": "حذر وتأنٍ",
+    "start": "أول الحزم...",
+    "completion": "المشورة",
+    "acceptedAnswers": [
+      "المشورة",
+      "المشوره",
+      "التروي"
+    ]
+  },
+  {
+    "id": "pr_0111",
+    "category": "علاقات وصداقة",
+    "start": "دارِ جارك ولو...",
+    "completion": "جار",
+    "acceptedAnswers": [
+      "جار"
+    ]
+  },
+  {
+    "id": "pr_0112",
+    "category": "حكمة وتجربة",
+    "start": "العقل السليم في...",
+    "completion": "الجسم السليم",
+    "acceptedAnswers": [
+      "الجسم السليم",
+      "جسم سليم"
+    ]
+  },
+  {
+    "id": "pr_0113",
+    "category": "حكمة وتجربة",
+    "start": "كل شيء إذا كثر رخص إلا...",
+    "completion": "الأدب",
+    "acceptedAnswers": [
+      "الأدب",
+      "الادب",
+      "العلم"
+    ]
+  },
+  {
+    "id": "pr_0114",
+    "category": "حكمة وتجربة",
+    "start": "لا يلدغ المؤمن من جحر واحد...",
+    "completion": "مرتين",
+    "acceptedAnswers": [
+      "مرتين",
+      "مرتان"
+    ]
+  },
+  {
+    "id": "pr_0115",
+    "category": "حذر وتأنٍ",
+    "start": "تأنَّ ولا تعجل بلومك...",
+    "completion": "صاحباً",
+    "acceptedAnswers": [
+      "صاحباً",
+      "صاحبا",
+      "صاحب"
+    ]
+  },
+  {
+    "id": "pr_0116",
+    "category": "عمل واجتهاد",
+    "start": "إن الله يحب إذا عمل أحدكم عملاً أن...",
+    "completion": "يتقنه",
+    "acceptedAnswers": [
+      "يتقنه"
+    ]
+  },
+  {
+    "id": "pr_0117",
+    "category": "علاقات وصداقة",
+    "start": "ألف صديق قليل وعدو واحد...",
+    "completion": "كثير",
+    "acceptedAnswers": [
+      "كثير"
+    ]
+  },
+  {
+    "id": "pr_0118",
+    "category": "علاقات وصداقة",
+    "start": "جنت على نفسها...",
+    "completion": "براقش",
+    "acceptedAnswers": [
+      "براقش"
+    ]
+  },
+  {
+    "id": "pr_0119",
+    "category": "علاقات وصداقة",
+    "start": "المعدن الأصيل يظهر وقت...",
+    "completion": "الشدائد",
+    "acceptedAnswers": [
+      "الشدائد",
+      "الشدايد",
+      "الأزمات"
+    ]
+  },
+  {
+    "id": "pr_0120",
+    "category": "عمل واجتهاد",
+    "start": "ثمرة النجاح تأتي من الصبر...",
+    "completion": "والإصرار",
+    "acceptedAnswers": [
+      "والإصرار",
+      "والاصرار",
+      "والعمل"
+    ]
+  },
+  {
+    "id": "pr_0121",
+    "category": "حكمة وتجربة",
+    "start": "السيف أصدق أنباءً من...",
+    "completion": "الكتب",
+    "acceptedAnswers": [
+      "الكتب"
+    ]
+  },
+  {
+    "id": "pr_0122",
+    "category": "واقع وحياة",
+    "start": "تأتي الرياح بما لا تشتهي...",
+    "completion": "السفن",
+    "acceptedAnswers": [
+      "السفن"
+    ]
+  },
+  {
+    "id": "pr_0123",
+    "category": "عمل واجتهاد",
+    "start": "تعاونوا على البر...",
+    "completion": "والتقوى",
+    "acceptedAnswers": [
+      "والتقوى",
+      "التقوى"
+    ]
+  },
+  {
+    "id": "pr_0124",
+    "category": "حكمة وتجربة",
+    "start": "من كثر كلامه كثر...",
+    "completion": "خطؤه",
+    "acceptedAnswers": [
+      "خطؤه",
+      "خطأه",
+      "زلاته",
+      "لغطه"
+    ]
+  },
+  {
+    "id": "pr_0125",
+    "category": "عمل واجتهاد",
+    "start": "اسعَ يا عبدي وأنا أسعى...",
+    "completion": "معاك",
+    "acceptedAnswers": [
+      "معاك",
+      "معك"
+    ]
+  },
+  {
+    "id": "pr_0126",
+    "category": "عمل واجتهاد",
+    "start": "شاور لبيباً ولا تعصِ...",
+    "completion": "حكيماً",
+    "acceptedAnswers": [
+      "حكيماً",
+      "حكيما",
+      "نصوحاً"
+    ]
+  },
+  {
+    "id": "pr_0127",
+    "category": "حذر وتأنٍ",
+    "start": "اتقِ شر الحليم إذا...",
+    "completion": "غضب",
+    "acceptedAnswers": [
+      "غضب"
+    ]
+  },
+  {
+    "id": "pr_0128",
+    "category": "عمل واجتهاد",
+    "start": "لا تترك عملك حتى لو كثر...",
+    "completion": "الضجيج",
+    "acceptedAnswers": [
+      "الضجيج",
+      "العتاب"
+    ]
+  },
+  {
+    "id": "pr_0129",
+    "category": "علاقات وصداقة",
+    "start": "أنا وأخوي على ابن عمي وأنا وابن عمي على...",
+    "completion": "الغريب",
+    "acceptedAnswers": [
+      "الغريب"
+    ]
+  },
+  {
+    "id": "pr_0130",
+    "category": "واقع وحياة",
+    "start": "يا مستعجل وقف تاخذ...",
+    "completion": "حقك",
+    "acceptedAnswers": [
+      "حقك",
+      "نصيبك"
+    ]
+  },
+  {
+    "id": "pr_0131",
+    "category": "حذر وتأنٍ",
+    "start": "اللي يتلسع من الشوربة ينفخ في...",
+    "completion": "الزبادي",
+    "acceptedAnswers": [
+      "الزبادي",
+      "اللبن"
+    ]
+  },
+  {
+    "id": "pr_0132",
+    "category": "حكمة وتجربة",
+    "start": "أول الغيث...",
+    "completion": "قطرة",
+    "acceptedAnswers": [
+      "قطرة",
+      "قطره"
+    ]
+  },
+  {
+    "id": "pr_0133",
+    "category": "علاقات وصداقة",
+    "start": "جحش ما يضيع في...",
+    "completion": "جماعة",
+    "acceptedAnswers": [
+      "جماعة",
+      "جماعه",
+      "أهله"
+    ]
+  },
+  {
+    "id": "pr_0134",
+    "category": "حذر وتأنٍ",
+    "start": "قبل أن تشتري الدار فتش عن...",
+    "completion": "الجيران",
+    "acceptedAnswers": [
+      "الجيران",
+      "الجار"
+    ]
+  },
+  {
+    "id": "pr_0135",
+    "category": "واقع وحياة",
+    "start": "العين ما تعلى على...",
+    "completion": "الحاجب",
+    "acceptedAnswers": [
+      "الحاجب"
+    ]
+  },
+  {
+    "id": "pr_0136",
+    "category": "حكمة وتجربة",
+    "start": "المرء بأصغريه قلبه...",
+    "completion": "ولسانه",
+    "acceptedAnswers": [
+      "ولسانه",
+      "لسانه"
+    ]
+  },
+  {
+    "id": "pr_0137",
+    "category": "عمل واجتهاد",
+    "start": "أطول رحلة تبدأ...",
+    "completion": "بخطوة",
+    "acceptedAnswers": [
+      "بخطوة",
+      "بخطوه",
+      "بخطوة واحدة"
+    ]
+  },
+  {
+    "id": "pr_0138",
+    "category": "واقع وحياة",
+    "start": "كلب ينبح ما...",
+    "completion": "يعض",
+    "acceptedAnswers": [
+      "يعض"
+    ]
+  },
+  {
+    "id": "pr_0139",
+    "category": "عمل واجتهاد",
+    "start": "العمل عبادة...",
+    "completion": "وشرف",
+    "acceptedAnswers": [
+      "وشرف",
+      "ورفعة"
+    ]
+  },
+  {
+    "id": "pr_0140",
+    "category": "عمل واجتهاد",
+    "start": "يد واحدة لا...",
+    "completion": "تصفق",
+    "acceptedAnswers": [
+      "تصفق"
+    ]
+  },
+  {
+    "id": "pr_0141",
+    "category": "حذر وتأنٍ",
+    "start": "الندم على الصمت أهون من الندم على...",
+    "completion": "الكلام",
+    "acceptedAnswers": [
+      "الكلام"
+    ]
+  },
+  {
+    "id": "pr_0142",
+    "category": "عمل واجتهاد",
+    "start": "اعمل لدنياك كأنك تعيش...",
+    "completion": "أبداً",
+    "acceptedAnswers": [
+      "أبداً",
+      "أبدا",
+      "للأبد"
+    ]
+  },
+  {
+    "id": "pr_0143",
+    "category": "حذر وتأنٍ",
+    "start": "على قد لحافك مدّ...",
+    "completion": "رجليك",
+    "acceptedAnswers": [
+      "رجليك",
+      "رجلك"
+    ]
+  },
+  {
+    "id": "pr_0144",
+    "category": "واقع وحياة",
+    "start": "الحاجة أم...",
+    "completion": "الاختراع",
+    "acceptedAnswers": [
+      "الاختراع"
+    ]
+  },
+  {
+    "id": "pr_0145",
+    "category": "حذر وتأنٍ",
+    "start": "خذ الحذر من كل ضاحك...",
+    "completion": "يخفي نابه",
+    "acceptedAnswers": [
+      "يخفي نابه",
+      "منافق"
+    ]
+  },
+  {
+    "id": "pr_0146",
+    "category": "علاقات وصداقة",
+    "start": "الجار قبل...",
+    "completion": "الدار",
+    "acceptedAnswers": [
+      "الدار",
+      "البيت"
+    ]
+  },
+  {
+    "id": "pr_0147",
+    "category": "عمل واجتهاد",
+    "start": "اللي ما يشد حيله وقت الزرع يندم وقت...",
+    "completion": "الحصاد",
+    "acceptedAnswers": [
+      "الحصاد"
+    ]
+  },
+  {
+    "id": "pr_0148",
+    "category": "واقع وحياة",
+    "start": "كلام الليل يمحوه...",
+    "completion": "النهار",
+    "acceptedAnswers": [
+      "النهار",
+      "الصبح"
+    ]
+  },
+  {
+    "id": "pr_0149",
+    "category": "حذر وتأنٍ",
+    "start": "امشِ عدل يحتار عدوك...",
+    "completion": "فيك",
+    "acceptedAnswers": [
+      "فيك"
+    ]
+  },
+  {
+    "id": "pr_0150",
+    "category": "حذر وتأنٍ",
+    "start": "كلمة طائشة قد تهدم جسر...",
+    "completion": "المودة",
+    "acceptedAnswers": [
+      "المودة",
+      "الثقة"
+    ]
+  },
+  {
+    "id": "pr_0151",
+    "category": "علاقات وصداقة",
+    "start": "لقمة هنية تكفي...",
+    "completion": "مية",
+    "acceptedAnswers": [
+      "مية",
+      "ميه",
+      "مائة"
+    ]
+  },
+  {
+    "id": "pr_0152",
+    "category": "حكمة وتجربة",
+    "start": "الشيب وقار والجهل...",
+    "completion": "عار",
+    "acceptedAnswers": [
+      "عار"
+    ]
+  },
+  {
+    "id": "pr_0153",
+    "category": "علاقات وصداقة",
+    "start": "العين بصيرة واليد...",
+    "completion": "قصيرة",
+    "acceptedAnswers": [
+      "قصيرة",
+      "قصيره"
+    ]
+  },
+  {
+    "id": "pr_0154",
+    "category": "واقع وحياة",
+    "start": "اللي فات...",
+    "completion": "مات",
+    "acceptedAnswers": [
+      "مات"
+    ]
+  },
+  {
+    "id": "pr_0155",
+    "category": "حذر وتأنٍ",
+    "start": "اللي يستعجل قبل أوانه يعاقب...",
+    "completion": "بحرمانه",
+    "acceptedAnswers": [
+      "بحرمانه"
+    ]
+  },
+  {
+    "id": "pr_0156",
+    "category": "واقع وحياة",
+    "start": "أول ما شطح...",
+    "completion": "نطح",
+    "acceptedAnswers": [
+      "نطح"
+    ]
+  },
+  {
+    "id": "pr_0157",
+    "category": "واقع وحياة",
+    "start": "المظاهر كثيراً ما تكون...",
+    "completion": "خداعة",
+    "acceptedAnswers": [
+      "خداعة",
+      "خداعه"
+    ]
+  },
+  {
+    "id": "pr_0158",
+    "category": "علاقات وصداقة",
+    "start": "العتاب على قد...",
+    "completion": "المحبة",
+    "acceptedAnswers": [
+      "المحبة",
+      "المحبه",
+      "الغلا"
+    ]
+  },
+  {
+    "id": "pr_0159",
+    "category": "عمل واجتهاد",
+    "start": "الأماني بضاعة...",
+    "completion": "الكسالى",
+    "acceptedAnswers": [
+      "الكسالى",
+      "النوكى",
+      "العاجزين"
+    ]
+  },
+  {
+    "id": "pr_0160",
+    "category": "حذر وتأنٍ",
+    "start": "لا تفتح باباً يعجزك...",
+    "completion": "سده",
+    "acceptedAnswers": [
+      "سده",
+      "إغلاقه"
+    ]
+  },
+  {
+    "id": "pr_0161",
+    "category": "واقع وحياة",
+    "start": "اللي في القدر يطلعه...",
+    "completion": "الملاس",
+    "acceptedAnswers": [
+      "الملاس",
+      "المغرفة",
+      "المغرفه"
+    ]
+  },
+  {
+    "id": "pr_0162",
+    "category": "واقع وحياة",
+    "start": "إذا زاد الشيء عن حده انقلب...",
+    "completion": "ضده",
+    "acceptedAnswers": [
+      "ضده",
+      "إلى ضده",
+      "الي ضده"
+    ]
+  },
+  {
+    "id": "pr_0163",
+    "category": "علاقات وصداقة",
+    "start": "القلوب عند...",
+    "completion": "بعضها",
+    "acceptedAnswers": [
+      "بعضها"
+    ]
+  },
+  {
+    "id": "pr_0164",
+    "category": "حذر وتأنٍ",
+    "start": "اسأل مجرب ولا تسأل...",
+    "completion": "طبيب",
+    "acceptedAnswers": [
+      "طبيب"
+    ]
+  },
+  {
+    "id": "pr_0165",
+    "category": "حكمة وتجربة",
+    "start": "السعيد من اتعظ...",
+    "completion": "بغيره",
+    "acceptedAnswers": [
+      "بغيره"
+    ]
+  },
+  {
+    "id": "pr_0166",
+    "category": "واقع وحياة",
+    "start": "إن كبر ابنك...",
+    "completion": "خاويه",
+    "acceptedAnswers": [
+      "خاويه",
+      "خاوه"
+    ]
+  },
+  {
+    "id": "pr_0167",
+    "category": "واقع وحياة",
+    "start": "الدنيا دوارة تدور ثم تعود...",
+    "completion": "لصاحبها",
+    "acceptedAnswers": [
+      "لصاحبها",
+      "اليك"
+    ]
+  },
+  {
+    "id": "pr_0168",
+    "category": "حكمة وتجربة",
+    "start": "أشد الفقر عدم...",
+    "completion": "العقل",
+    "acceptedAnswers": [
+      "العقل"
+    ]
+  },
+  {
+    "id": "pr_0169",
+    "category": "واقع وحياة",
+    "start": "ما يحس بالجمرة إلا اللي...",
+    "completion": "وطاها",
+    "acceptedAnswers": [
+      "وطاها",
+      "يلمسها"
+    ]
+  },
+  {
+    "id": "pr_0170",
+    "category": "حذر وتأنٍ",
+    "start": "إذا أردت السلامة فاحفظ...",
+    "completion": "لسانك",
+    "acceptedAnswers": [
+      "لسانك",
+      "سرك"
+    ]
+  },
+  {
+    "id": "pr_0171",
+    "category": "علاقات وصداقة",
+    "start": "إذا المرء لا يرعاك إلا تكلفاً فدعه ولا تكثر عليه...",
+    "completion": "التأسفا",
+    "acceptedAnswers": [
+      "التأسفا",
+      "التاسفا",
+      "الندم"
+    ]
+  },
+  {
+    "id": "pr_0172",
+    "category": "حكمة وتجربة",
+    "start": "العبرة بالخواتيم لا...",
+    "completion": "بالبدايات",
+    "acceptedAnswers": [
+      "بالبدايات",
+      "بالبداية"
+    ]
+  },
+  {
+    "id": "pr_0173",
+    "category": "علاقات وصداقة",
+    "start": "ما يجمع الله بين اثنين إلا على...",
+    "completion": "خير",
+    "acceptedAnswers": [
+      "خير",
+      "توافق",
+      "وفاق"
+    ]
+  },
+  {
+    "id": "pr_0174",
+    "category": "علاقات وصداقة",
+    "start": "المرء على دين...",
+    "completion": "خليله",
+    "acceptedAnswers": [
+      "خليله",
+      "صديقه"
+    ]
+  },
+  {
+    "id": "pr_0175",
+    "category": "عمل واجتهاد",
+    "start": "أعقلها...",
+    "completion": "وتوكل",
+    "acceptedAnswers": [
+      "وتوكل",
+      "توكل"
+    ]
+  },
+  {
+    "id": "pr_0176",
+    "category": "علاقات وصداقة",
+    "start": "زر غباً تزدد...",
+    "completion": "حباً",
+    "acceptedAnswers": [
+      "حباً",
+      "حبا",
+      "حب"
+    ]
+  },
+  {
+    "id": "pr_0177",
+    "category": "واقع وحياة",
+    "start": "كل تأخيرة...",
+    "completion": "وفيها خيرة",
+    "acceptedAnswers": [
+      "وفيها خيرة",
+      "فيها خيرة",
+      "وفيها خيره"
+    ]
+  },
+  {
+    "id": "pr_0178",
+    "category": "عمل واجتهاد",
+    "start": "تعلّم كل يوم ولو كلمة...",
+    "completion": "واحدة",
+    "acceptedAnswers": [
+      "واحدة",
+      "واحده",
+      "جديدة"
+    ]
+  },
+  {
+    "id": "pr_0179",
+    "category": "حكمة وتجربة",
+    "start": "خير الكلام ما قلّ...",
+    "completion": "ودلّ",
+    "acceptedAnswers": [
+      "ودلّ",
+      "ودل",
+      "دل"
+    ]
+  },
+  {
+    "id": "pr_0180",
+    "category": "حذر وتأنٍ",
+    "start": "احفظ لسانك أيها الإنسان لا...",
+    "completion": "يلدغنك",
+    "acceptedAnswers": [
+      "يلدغنك",
+      "يؤذيك"
+    ]
+  },
+  {
+    "id": "pr_0181",
+    "category": "حكمة وتجربة",
+    "start": "رب ضارة...",
+    "completion": "نافعة",
+    "acceptedAnswers": [
+      "نافعة",
+      "نافعه"
+    ]
+  },
+  {
+    "id": "pr_0182",
+    "category": "عمل واجتهاد",
+    "start": "اللي يتعب في شبابه يرتاح في...",
+    "completion": "كبره",
+    "acceptedAnswers": [
+      "كبره",
+      "شيخوخته",
+      "مشيب"
+    ]
+  },
+  {
+    "id": "pr_0183",
+    "category": "حذر وتأنٍ",
+    "start": "لا تحط راسك بين الروس...",
+    "completion": "وتقول يا قطاع الروس",
+    "acceptedAnswers": [
+      "وتقول يا قطاع الروس",
+      "وتصيح يا قطاع الروس"
+    ]
+  },
+  {
+    "id": "pr_0184",
+    "category": "واقع وحياة",
+    "start": "المكتوب باين من...",
+    "completion": "عنوانه",
+    "acceptedAnswers": [
+      "عنوانه"
+    ]
+  },
+  {
+    "id": "pr_0185",
+    "category": "واقع وحياة",
+    "start": "قالوا للحرامي احلف قال جاني...",
+    "completion": "الفرج",
+    "acceptedAnswers": [
+      "الفرج"
+    ]
+  },
+  {
+    "id": "pr_0186",
+    "category": "عمل واجتهاد",
+    "start": "الأيادي المتعاونة تخفف أثقل...",
+    "completion": "الأحمال",
+    "acceptedAnswers": [
+      "الأحمال",
+      "الاحمال",
+      "الحمل"
+    ]
+  },
+  {
+    "id": "pr_0187",
+    "category": "عمل واجتهاد",
+    "start": "النجاح يبدأ بحلم وينمو...",
+    "completion": "بالعمل",
+    "acceptedAnswers": [
+      "بالعمل",
+      "بالجد",
+      "بالمثابرة"
+    ]
+  },
+  {
+    "id": "pr_0188",
+    "category": "حذر وتأنٍ",
+    "start": "من لم يدارِ أمره ضاع...",
+    "completion": "عمره",
+    "acceptedAnswers": [
+      "عمره",
+      "حقه"
+    ]
+  },
+  {
+    "id": "pr_0189",
+    "category": "حكمة وتجربة",
+    "start": "رأس الحكمة مخافة...",
+    "completion": "الله",
+    "acceptedAnswers": [
+      "الله"
+    ]
+  },
+  {
+    "id": "pr_0190",
+    "category": "عمل واجتهاد",
+    "start": "من جدّ وجد ومن زرع...",
+    "completion": "حصد",
+    "acceptedAnswers": [
+      "حصد"
+    ]
+  },
+  {
+    "id": "pr_0191",
+    "category": "حكمة وتجربة",
+    "start": "الأقربون أولى...",
+    "completion": "بالمعروف",
+    "acceptedAnswers": [
+      "بالمعروف",
+      "من الغريب"
+    ]
+  },
+  {
+    "id": "pr_0192",
+    "category": "واقع وحياة",
+    "start": "تمخض الجبل فولد...",
+    "completion": "فأراً",
+    "acceptedAnswers": [
+      "فأراً",
+      "فأرا",
+      "فارا",
+      "فار"
+    ]
+  },
+  {
+    "id": "pr_0193",
+    "category": "عمل واجتهاد",
+    "start": "من أراد العسل صبر على لدغ...",
+    "completion": "النحل",
+    "acceptedAnswers": [
+      "النحل"
+    ]
+  },
+  {
+    "id": "pr_0194",
+    "category": "علاقات وصداقة",
+    "start": "صاحب الحاجة...",
+    "completion": "أرعن",
+    "acceptedAnswers": [
+      "أرعن",
+      "ارعن"
+    ]
+  },
+  {
+    "id": "pr_0195",
+    "category": "واقع وحياة",
+    "start": "اللي ما يعرف الصقر...",
+    "completion": "يشويه",
+    "acceptedAnswers": [
+      "يشويه"
+    ]
+  },
+  {
+    "id": "pr_0196",
+    "category": "واقع وحياة",
+    "start": "اللي ما يطول العنب حامضاً عنه...",
+    "completion": "يقول",
+    "acceptedAnswers": [
+      "يقول"
+    ]
+  },
+  {
+    "id": "pr_0197",
+    "category": "عمل واجتهاد",
+    "start": "على قدر أهل العزم تأتي...",
+    "completion": "العزائم",
+    "acceptedAnswers": [
+      "العزائم",
+      "العزايم"
+    ]
+  },
+  {
+    "id": "pr_0198",
+    "category": "عمل واجتهاد",
+    "start": "النظام نصف...",
+    "completion": "العمل",
+    "acceptedAnswers": [
+      "العمل",
+      "النجاح",
+      "الحياة"
+    ]
+  },
+  {
+    "id": "pr_0199",
+    "category": "حكمة وتجربة",
+    "start": "أغنى الغنى...",
+    "completion": "العقل",
+    "acceptedAnswers": [
+      "العقل",
+      "القناعة",
+      "القناعه"
+    ]
+  },
+  {
+    "id": "pr_0200",
+    "category": "عمل واجتهاد",
+    "start": "ما حك جلدك مثل...",
+    "completion": "ظفرك",
+    "acceptedAnswers": [
+      "ظفرك",
+      "ظافرك"
+    ]
+  },
+  {
+    "id": "pr_0201",
+    "category": "علاقات وصداقة",
+    "start": "أعز مكان في الدنا سرج سابح وخير جليس في الأنام...",
+    "completion": "كتاب",
+    "acceptedAnswers": [
+      "كتاب"
+    ]
+  },
+  {
+    "id": "pr_0202",
+    "category": "علاقات وصداقة",
+    "start": "اللي يبيعك بالفول بيعه...",
+    "completion": "بقشره",
+    "acceptedAnswers": [
+      "بقشره",
+      "بقشوره"
+    ]
+  },
+  {
+    "id": "pr_0203",
+    "category": "واقع وحياة",
+    "start": "دخول الحمام مش زي...",
+    "completion": "خروجه",
+    "acceptedAnswers": [
+      "خروجه"
+    ]
+  },
+  {
+    "id": "pr_0204",
+    "category": "عمل واجتهاد",
+    "start": "النجاح سلم لا تستطيع تسلقه ويداك في...",
+    "completion": "جيبك",
+    "acceptedAnswers": [
+      "جيبك",
+      "جيوبك"
+    ]
+  },
+  {
+    "id": "pr_0205",
+    "category": "حكمة وتجربة",
+    "start": "البلاء موكل...",
+    "completion": "بالمنطق",
+    "acceptedAnswers": [
+      "بالمنطق",
+      "بالكلام"
+    ]
+  },
+  {
+    "id": "pr_0206",
+    "category": "حذر وتأنٍ",
+    "start": "الوقاية خير من...",
+    "completion": "العلاج",
+    "acceptedAnswers": [
+      "العلاج",
+      "الدواء"
+    ]
+  },
+  {
+    "id": "pr_0207",
+    "category": "حكمة وتجربة",
+    "start": "ما كل ما يتمنى المرء...",
+    "completion": "يدركه",
+    "acceptedAnswers": [
+      "يدركه",
+      "يناله",
+      "يحصل عليه"
+    ]
+  },
+  {
+    "id": "pr_0208",
+    "category": "علاقات وصداقة",
+    "start": "الصديق وقت...",
+    "completion": "الضيق",
+    "acceptedAnswers": [
+      "الضيق",
+      "الشدة"
+    ]
+  },
+  {
+    "id": "pr_0209",
+    "category": "عمل واجتهاد",
+    "start": "الإنسان بالتفكير والرب...",
+    "completion": "بالتدبير",
+    "acceptedAnswers": [
+      "بالتدبير",
+      "التدبير"
+    ]
+  },
+  {
+    "id": "pr_0210",
+    "category": "واقع وحياة",
+    "start": "حبل الكذب...",
+    "completion": "قصير",
+    "acceptedAnswers": [
+      "قصير"
+    ]
+  },
+  {
+    "id": "pr_0211",
+    "category": "حذر وتأنٍ",
+    "start": "الباب اللي يجيك منه الريح سده...",
+    "completion": "واستريح",
+    "acceptedAnswers": [
+      "واستريح",
+      "واسترح"
+    ]
+  },
+  {
+    "id": "pr_0212",
+    "category": "علاقات وصداقة",
+    "start": "من أمنك فلا...",
+    "completion": "تخنه",
+    "acceptedAnswers": [
+      "تخنه"
+    ]
+  },
+  {
+    "id": "pr_0213",
+    "category": "واقع وحياة",
+    "start": "شباط ما عليه...",
+    "completion": "رباط",
+    "acceptedAnswers": [
+      "رباط"
+    ]
+  },
+  {
+    "id": "pr_0214",
+    "category": "حكمة وتجربة",
+    "start": "مصائب قوم عند قوم...",
+    "completion": "فوائد",
+    "acceptedAnswers": [
+      "فوائد",
+      "فوايد"
+    ]
+  },
+  {
+    "id": "pr_0215",
+    "category": "علاقات وصداقة",
+    "start": "اكرم ضيفك ولو بحبة...",
+    "completion": "تمر",
+    "acceptedAnswers": [
+      "تمر",
+      "تمرة"
+    ]
+  },
+  {
+    "id": "pr_0216",
+    "category": "حذر وتأنٍ",
+    "start": "البعد عن الفتن...",
+    "completion": "غنيمة",
+    "acceptedAnswers": [
+      "غنيمة",
+      "غنيمه",
+      "نجاة"
+    ]
+  },
+  {
+    "id": "pr_0217",
+    "category": "واقع وحياة",
+    "start": "الدنيا يوم لك ويوم...",
+    "completion": "عليك",
+    "acceptedAnswers": [
+      "عليك"
+    ]
+  },
+  {
+    "id": "pr_0218",
+    "category": "حكمة وتجربة",
+    "start": "كل إناء بما فيه...",
+    "completion": "ينضح",
+    "acceptedAnswers": [
+      "ينضح"
+    ]
+  },
+  {
+    "id": "pr_0219",
+    "category": "عمل واجتهاد",
+    "start": "الكسل مفتاح...",
+    "completion": "الفقر",
+    "acceptedAnswers": [
+      "الفقر",
+      "الفشل"
+    ]
+  },
+  {
+    "id": "pr_0220",
+    "category": "علاقات وصداقة",
+    "start": "الصلح خير...",
+    "completion": "الأحكام",
+    "acceptedAnswers": [
+      "الأحكام",
+      "الاحكام",
+      "والخير أبقى"
+    ]
+  },
+  {
+    "id": "pr_0221",
+    "category": "حكمة وتجربة",
+    "start": "الاعتراف بالحق...",
+    "completion": "فضيلة",
+    "acceptedAnswers": [
+      "فضيلة",
+      "فضيله"
+    ]
+  },
+  {
+    "id": "pr_0222",
+    "category": "علاقات وصداقة",
+    "start": "من عاشر قوماً أربعين يوماً صار...",
+    "completion": "منهم",
+    "acceptedAnswers": [
+      "منهم"
+    ]
+  },
+  {
+    "id": "pr_0223",
+    "category": "واقع وحياة",
+    "start": "إن فاتك الميري تمرغ في...",
+    "completion": "ترابه",
+    "acceptedAnswers": [
+      "ترابه"
+    ]
+  },
+  {
+    "id": "pr_0224",
+    "category": "حذر وتأنٍ",
+    "start": "إن غاب القط العب يا...",
+    "completion": "فار",
+    "acceptedAnswers": [
+      "فار",
+      "فأر"
+    ]
+  },
+  {
+    "id": "pr_0225",
+    "category": "علاقات وصداقة",
+    "start": "الضيف في بيت الكريم...",
+    "completion": "أمير",
+    "acceptedAnswers": [
+      "أمير",
+      "امير"
+    ]
+  },
+  {
+    "id": "pr_0226",
+    "category": "حكمة وتجربة",
+    "start": "نصف العلم قول لا...",
+    "completion": "أدري",
+    "acceptedAnswers": [
+      "أدري",
+      "ادري",
+      "أعلم"
+    ]
+  },
+  {
+    "id": "pr_0227",
+    "category": "علاقات وصداقة",
+    "start": "التماس العذر للرفيق من شيم...",
+    "completion": "الكرام",
+    "acceptedAnswers": [
+      "الكرام",
+      "النبلاء"
+    ]
+  },
+  {
+    "id": "pr_0228",
+    "category": "حذر وتأنٍ",
+    "start": "فكر قبل أن...",
+    "completion": "تتكلم",
+    "acceptedAnswers": [
+      "تتكلم",
+      "تخطو",
+      "تندم"
+    ]
+  },
+  {
+    "id": "pr_0229",
+    "category": "عمل واجتهاد",
+    "start": "إذا لم تكن لك خطة فأنت جزء من خطة...",
+    "completion": "غيرك",
+    "acceptedAnswers": [
+      "غيرك",
+      "الآخرين"
+    ]
+  },
+  {
+    "id": "pr_0230",
+    "category": "حذر وتأنٍ",
+    "start": "اللي ما يحسب حساب العواقب يقع في...",
+    "completion": "المصائب",
+    "acceptedAnswers": [
+      "المصائب",
+      "المصايب",
+      "المهالك"
+    ]
+  },
+  {
+    "id": "pr_0231",
+    "category": "عمل واجتهاد",
+    "start": "أدّ الأمانة إلى من...",
+    "completion": "ائتمنك",
+    "acceptedAnswers": [
+      "ائتمنك",
+      "اتمنك"
+    ]
+  },
+  {
+    "id": "pr_0232",
+    "category": "حذر وتأنٍ",
+    "start": "قِس العمق بيدك قبل أن تضع...",
+    "completion": "رجلك",
+    "acceptedAnswers": [
+      "رجلك",
+      "قدمك"
+    ]
+  },
+  {
+    "id": "pr_0233",
+    "category": "علاقات وصداقة",
+    "start": "اللي ما له كبير...",
+    "completion": "يشتري له كبير",
+    "acceptedAnswers": [
+      "يشتري له كبير",
+      "يدور له كبير"
+    ]
+  },
+  {
+    "id": "pr_0234",
+    "category": "حذر وتأنٍ",
+    "start": "ابعد عن الشر وغنّي...",
+    "completion": "له",
+    "acceptedAnswers": [
+      "له",
+      "لو"
+    ]
+  },
+  {
+    "id": "pr_0235",
+    "category": "واقع وحياة",
+    "start": "أهل مكة أدرى...",
+    "completion": "بشعابها",
+    "acceptedAnswers": [
+      "بشعابها"
+    ]
+  },
+  {
+    "id": "pr_0236",
+    "category": "حكمة وتجربة",
+    "start": "الصبر مفتاح...",
+    "completion": "الفرج",
+    "acceptedAnswers": [
+      "الفرج",
+      "فرج",
+      "النجاح"
+    ]
+  },
+  {
+    "id": "pr_0237",
+    "category": "حكمة وتجربة",
+    "start": "إنما الأمم الأخلاق ما...",
+    "completion": "بقيت",
+    "acceptedAnswers": [
+      "بقيت"
+    ]
+  },
+  {
+    "id": "pr_0238",
+    "category": "واقع وحياة",
+    "start": "ضربني وبكى وسبقني...",
+    "completion": "واشتكى",
+    "acceptedAnswers": [
+      "واشتكى",
+      "واشتكي"
+    ]
+  },
+  {
+    "id": "pr_0239",
+    "category": "حكمة وتجربة",
+    "start": "العلم في الصغر كالنقش على...",
+    "completion": "الحجر",
+    "acceptedAnswers": [
+      "الحجر",
+      "حجر",
+      "الصخر"
+    ]
+  },
+  {
+    "id": "pr_0240",
+    "category": "حكمة وتجربة",
+    "start": "إذا كان الكلام من فضة فالسكوت من...",
+    "completion": "ذهب",
+    "acceptedAnswers": [
+      "ذهب"
+    ]
+  },
+  {
+    "id": "pr_0241",
+    "category": "علاقات وصداقة",
+    "start": "الهدية على قدر...",
+    "completion": "مهديها",
+    "acceptedAnswers": [
+      "مهديها"
+    ]
+  },
+  {
+    "id": "pr_0242",
+    "category": "عمل واجتهاد",
+    "start": "الفرصة لا تطرق الباب...",
+    "completion": "مرتين",
+    "acceptedAnswers": [
+      "مرتين",
+      "مرتان"
+    ]
+  },
+  {
+    "id": "pr_0243",
+    "category": "واقع وحياة",
+    "start": "إذا حضر الماء بطل...",
+    "completion": "التيمم",
+    "acceptedAnswers": [
+      "التيمم"
+    ]
+  },
+  {
+    "id": "pr_0244",
+    "category": "عمل واجتهاد",
+    "start": "في الاتحاد...",
+    "completion": "قوة",
+    "acceptedAnswers": [
+      "قوة",
+      "قوه"
+    ]
+  },
+  {
+    "id": "pr_0245",
+    "category": "حذر وتأنٍ",
+    "start": "عصفور في اليد خير من عشرة على...",
+    "completion": "الشجرة",
+    "acceptedAnswers": [
+      "الشجرة",
+      "الشجره"
+    ]
+  },
+  {
+    "id": "pr_0246",
+    "category": "عمل واجتهاد",
+    "start": "من سار على الدرب...",
+    "completion": "وصل",
+    "acceptedAnswers": [
+      "وصل"
+    ]
+  },
+  {
+    "id": "pr_0247",
+    "category": "علاقات وصداقة",
+    "start": "تبسمك في وجه أخيك...",
+    "completion": "صدقة",
+    "acceptedAnswers": [
+      "صدقة",
+      "صدقه"
+    ]
+  },
+  {
+    "id": "pr_0248",
+    "category": "عمل واجتهاد",
+    "start": "قطرة فوق قطرة تصنع...",
+    "completion": "نهراً",
+    "acceptedAnswers": [
+      "نهراً",
+      "نهرا",
+      "نهر",
+      "بحراً"
+    ]
+  },
+  {
+    "id": "pr_0249",
+    "category": "واقع وحياة",
+    "start": "الشمس ما تتغطى...",
+    "completion": "بغربال",
+    "acceptedAnswers": [
+      "بغربال",
+      "بالغربال"
+    ]
+  },
+  {
+    "id": "pr_0250",
+    "category": "حذر وتأنٍ",
+    "start": "السيل لا يأتيك إلا من تحت...",
+    "completion": "التبن",
+    "acceptedAnswers": [
+      "التبن"
+    ]
+  },
+  {
+    "id": "pr_0251",
+    "category": "عمل واجتهاد",
+    "start": "الالتزام بالوعد عنوان...",
+    "completion": "الاحتراف",
+    "acceptedAnswers": [
+      "الاحتراف",
+      "الثقة"
+    ]
+  },
+  {
+    "id": "pr_0252",
+    "category": "واقع وحياة",
+    "start": "إذا طاح الجمل كثرت...",
+    "completion": "سكاكينه",
+    "acceptedAnswers": [
+      "سكاكينه"
+    ]
+  },
+  {
+    "id": "pr_0253",
+    "category": "عمل واجتهاد",
+    "start": "الصبر والعمل توأمان يفتحان أبواب...",
+    "completion": "المستحيل",
+    "acceptedAnswers": [
+      "المستحيل"
+    ]
+  },
+  {
+    "id": "pr_0254",
+    "category": "حكمة وتجربة",
+    "start": "الشجاعة صبر...",
+    "completion": "ساعة",
+    "acceptedAnswers": [
+      "ساعة",
+      "ساعه"
+    ]
+  },
+  {
+    "id": "pr_0255",
+    "category": "حكمة وتجربة",
+    "start": "رب همة أحيت...",
+    "completion": "أمة",
+    "acceptedAnswers": [
+      "أمة",
+      "امة"
+    ]
+  },
+  {
+    "id": "pr_0256",
+    "category": "علاقات وصداقة",
+    "start": "الوفاء عملة نادرة لا يملكها إلا...",
+    "completion": "الأوفياء",
+    "acceptedAnswers": [
+      "الأوفياء",
+      "الاوفياء",
+      "الكرام"
+    ]
+  },
+  {
+    "id": "pr_0257",
+    "category": "حذر وتأنٍ",
+    "start": "لا تساير من يزين لك...",
+    "completion": "الباطل",
+    "acceptedAnswers": [
+      "الباطل",
+      "الخطأ"
+    ]
+  },
+  {
+    "id": "pr_0258",
+    "category": "عمل واجتهاد",
+    "start": "إن أردت القمة فاصبر على مشقة...",
+    "completion": "الصعود",
+    "acceptedAnswers": [
+      "الصعود",
+      "الطريق"
+    ]
+  },
+  {
+    "id": "pr_0259",
+    "category": "حذر وتأنٍ",
+    "start": "العجول يُخطئ وإن أصاب والرزين يُحمد وإن...",
+    "completion": "أبطأ",
+    "acceptedAnswers": [
+      "أبطأ",
+      "ابطا"
+    ]
+  },
+  {
+    "id": "pr_0260",
+    "category": "حذر وتأنٍ",
+    "start": "تذكر دائماً أن الوعود الكبيرة قد تخفي نيات...",
+    "completion": "صغيرة",
+    "acceptedAnswers": [
+      "صغيرة",
+      "صغيره"
+    ]
+  },
+  {
+    "id": "pr_0261",
+    "category": "حكمة وتجربة",
+    "start": "الدهر يومان ذا أمن وذا خطر والعيش عيشان ذا صفو وذا...",
+    "completion": "كدر",
+    "acceptedAnswers": [
+      "كدر"
+    ]
+  },
+  {
+    "id": "pr_0262",
+    "category": "علاقات وصداقة",
+    "start": "الصداقة شجرة جذورها...",
+    "completion": "الصدق",
+    "acceptedAnswers": [
+      "الصدق",
+      "الوفاء"
+    ]
+  },
+  {
+    "id": "pr_0263",
+    "category": "عمل واجتهاد",
+    "start": "لا تحتقر عملاً شريفاً ولو كان...",
+    "completion": "بسيطاً",
+    "acceptedAnswers": [
+      "بسيطاً",
+      "بسيطا",
+      "بسيط"
+    ]
+  },
+  {
+    "id": "pr_0264",
+    "category": "واقع وحياة",
+    "start": "أسمع جعجعة ولا أرى...",
+    "completion": "طحناً",
+    "acceptedAnswers": [
+      "طحناً",
+      "طحنا",
+      "طحيناً"
+    ]
+  },
+  {
+    "id": "pr_0265",
+    "category": "حكمة وتجربة",
+    "start": "نعيب زماننا والعيب فينا وما لزماننا عيب...",
+    "completion": "سوانا",
+    "acceptedAnswers": [
+      "سوانا"
+    ]
+  },
+  {
+    "id": "pr_0266",
+    "category": "علاقات وصداقة",
+    "start": "المشاعر الصادقة تظهر في المواقف لا في...",
+    "completion": "الأقوال",
+    "acceptedAnswers": [
+      "الأقوال",
+      "الاقوال",
+      "الكلمات"
+    ]
+  },
+  {
+    "id": "pr_0267",
+    "category": "واقع وحياة",
+    "start": "الباب المفتوح يغري...",
+    "completion": "الداخل",
+    "acceptedAnswers": [
+      "الداخل",
+      "الفضول"
+    ]
+  },
+  {
+    "id": "pr_0268",
+    "category": "واقع وحياة",
+    "start": "بلغ السيل...",
+    "completion": "الزبى",
+    "acceptedAnswers": [
+      "الزبى"
+    ]
+  },
+  {
+    "id": "pr_0269",
+    "category": "علاقات وصداقة",
+    "start": "الغريب من ليس له...",
+    "completion": "حبيب",
+    "acceptedAnswers": [
+      "حبيب",
+      "صديق",
+      "أنيس"
+    ]
+  },
+  {
+    "id": "pr_0270",
+    "category": "علاقات وصداقة",
+    "start": "المعروف قرض يُرد ولو بعد...",
+    "completion": "حين",
+    "acceptedAnswers": [
+      "حين",
+      "زمن"
+    ]
+  },
+  {
+    "id": "pr_0271",
+    "category": "حذر وتأنٍ",
+    "start": "احفظ عهدك ولا توقع على ورقة لم...",
+    "completion": "تقرأها",
+    "acceptedAnswers": [
+      "تقرأها",
+      "تقراها"
+    ]
+  },
+  {
+    "id": "pr_0272",
+    "category": "عمل واجتهاد",
+    "start": "اللي ما يتقن صنعته تفضحه...",
+    "completion": "السوق",
+    "acceptedAnswers": [
+      "السوق"
+    ]
+  },
+  {
+    "id": "pr_0273",
+    "category": "عمل واجتهاد",
+    "start": "التسويف لص يسرق...",
+    "completion": "الأعمار",
+    "acceptedAnswers": [
+      "الأعمار",
+      "الاعمار",
+      "الوقت"
+    ]
+  },
+  {
+    "id": "pr_0274",
+    "category": "عمل واجتهاد",
+    "start": "ما كل ساعٍ بالغٌ إلا إذا صاحبه...",
+    "completion": "الصبر",
+    "acceptedAnswers": [
+      "الصبر",
+      "التوفيق"
+    ]
+  },
+  {
+    "id": "pr_0275",
+    "category": "عمل واجتهاد",
+    "start": "ازرع جميلاً ولو في غير موضعه فلن يضيع جميل أينما...",
+    "completion": "زُرعا",
+    "acceptedAnswers": [
+      "زُرعا",
+      "زرعا",
+      "زرع"
+    ]
+  },
+  {
+    "id": "pr_0276",
+    "category": "حكمة وتجربة",
+    "start": "لكل مقام...",
+    "completion": "مقال",
+    "acceptedAnswers": [
+      "مقال"
+    ]
+  },
+  {
+    "id": "pr_0277",
+    "category": "عمل واجتهاد",
+    "start": "ما نيل المطالب بالتمني ولكن تؤخذ الدنيا...",
+    "completion": "غلابا",
+    "acceptedAnswers": [
+      "غلابا",
+      "بالعمل"
+    ]
+  },
+  {
+    "id": "pr_0278",
+    "category": "واقع وحياة",
+    "start": "كالمستجير من الرمضاء...",
+    "completion": "بالنار",
+    "acceptedAnswers": [
+      "بالنار"
+    ]
+  },
+  {
+    "id": "pr_0279",
+    "category": "حكمة وتجربة",
+    "start": "الحق أبلج والباطل...",
+    "completion": "لجلج",
+    "acceptedAnswers": [
+      "لجلج"
+    ]
+  },
+  {
+    "id": "pr_0280",
+    "category": "علاقات وصداقة",
+    "start": "قلوب الكرام واسعة لا تضيق بأعذار...",
+    "completion": "الأصدقاء",
+    "acceptedAnswers": [
+      "الأصدقاء",
+      "الاصدقاء"
+    ]
+  },
+  {
+    "id": "pr_0281",
+    "category": "علاقات وصداقة",
+    "start": "العفو عند المقدرة من شيم...",
+    "completion": "العظماء",
+    "acceptedAnswers": [
+      "العظماء",
+      "الكرام"
+    ]
+  },
+  {
+    "id": "pr_0282",
+    "category": "حذر وتأنٍ",
+    "start": "الذئب لا يغير طبعه وإن لبس ثوب...",
+    "completion": "الحمل",
+    "acceptedAnswers": [
+      "الحمل",
+      "الشاة"
+    ]
+  },
+  {
+    "id": "pr_0283",
+    "category": "حكمة وتجربة",
+    "start": "الجهل موت الأحياء والعلم حياة...",
+    "completion": "الأرواح",
+    "acceptedAnswers": [
+      "الأرواح",
+      "القلوب",
+      "العقول"
+    ]
+  },
+  {
+    "id": "pr_0284",
+    "category": "حكمة وتجربة",
+    "start": "وعين الرضا عن كل عيب كليلة ولكن عين السخط تبدي...",
+    "completion": "المساويا",
+    "acceptedAnswers": [
+      "المساويا",
+      "المساوئ",
+      "المساوي"
+    ]
+  },
+  {
+    "id": "pr_0285",
+    "category": "واقع وحياة",
+    "start": "اللي يبغى السح ما يقول...",
+    "completion": "برد",
+    "acceptedAnswers": [
+      "برد"
+    ]
+  },
+  {
+    "id": "pr_0286",
+    "category": "واقع وحياة",
+    "start": "القافلة تسير والكلاب...",
+    "completion": "تنبح",
+    "acceptedAnswers": [
+      "تنبح"
+    ]
+  },
+  {
+    "id": "pr_0287",
+    "category": "حذر وتأنٍ",
+    "start": "لا تدخل في رهان لا تضمن...",
+    "completion": "عواقبه",
+    "acceptedAnswers": [
+      "عواقبه",
+      "نتائجه"
+    ]
+  },
+  {
+    "id": "pr_0288",
+    "category": "علاقات وصداقة",
+    "start": "الصاحب الوفي هو الذي يغفر عثرتك ولا يستغل...",
+    "completion": "ضعفك",
+    "acceptedAnswers": [
+      "ضعفك",
+      "زلتك"
+    ]
+  },
+  {
+    "id": "pr_0289",
+    "category": "واقع وحياة",
+    "start": "ليس كل يوم عيد وليس كل يوم...",
+    "completion": "أحد",
+    "acceptedAnswers": [
+      "أحد",
+      "احد"
+    ]
+  },
+  {
+    "id": "pr_0290",
+    "category": "علاقات وصداقة",
+    "start": "الألفة نعمة لا يشعر بقيمتها إلا من ذاق طعم...",
+    "completion": "الوحدة",
+    "acceptedAnswers": [
+      "الوحدة",
+      "الوحده"
+    ]
+  },
+  {
+    "id": "pr_0291",
+    "category": "حكمة وتجربة",
+    "start": "من أصلح سريرته أصلح الله...",
+    "completion": "علانيته",
+    "acceptedAnswers": [
+      "علانيته"
+    ]
+  },
+  {
+    "id": "pr_0292",
+    "category": "عمل واجتهاد",
+    "start": "التخصص في صنعة واحدة يغنيك عن تشتيت...",
+    "completion": "الجهد",
+    "acceptedAnswers": [
+      "الجهد",
+      "الفكر"
+    ]
+  },
+  {
+    "id": "pr_0293",
+    "category": "واقع وحياة",
+    "start": "وافق شن...",
+    "completion": "طبقة",
+    "acceptedAnswers": [
+      "طبقة",
+      "طبقه"
+    ]
+  },
+  {
+    "id": "pr_0294",
+    "category": "حكمة وتجربة",
+    "start": "لا يصنع السيف القاطع إلا...",
+    "completion": "النار",
+    "acceptedAnswers": [
+      "النار"
+    ]
+  },
+  {
+    "id": "pr_0295",
+    "category": "علاقات وصداقة",
+    "start": "من شاركك همك خفف عنك نصف...",
+    "completion": "ثقله",
+    "acceptedAnswers": [
+      "ثقله",
+      "حمله"
+    ]
+  },
+  {
+    "id": "pr_0296",
+    "category": "عمل واجتهاد",
+    "start": "العجز مفتاح الخسارة والعزم مفتاح...",
+    "completion": "الظفر",
+    "acceptedAnswers": [
+      "الظفر",
+      "الفوز"
+    ]
+  },
+  {
+    "id": "pr_0297",
+    "category": "حذر وتأنٍ",
+    "start": "لا تمنح مفاتيح بيتك لمن لا يحفظ...",
+    "completion": "الأمانة",
+    "acceptedAnswers": [
+      "الأمانة",
+      "الامانة"
+    ]
+  },
+  {
+    "id": "pr_0298",
+    "category": "حذر وتأنٍ",
+    "start": "المقارنة الدائمة بالآخرين تسرق منك طعم...",
+    "completion": "الرضا",
+    "acceptedAnswers": [
+      "الرضا",
+      "السعادة"
+    ]
+  },
+  {
+    "id": "pr_0299",
+    "category": "علاقات وصداقة",
+    "start": "لا تجعل الغضب يطفئ نور...",
+    "completion": "الأخوة",
+    "acceptedAnswers": [
+      "الأخوة",
+      "الاخوة",
+      "الصداقة"
+    ]
+  },
+  {
+    "id": "pr_0300",
+    "category": "عمل واجتهاد",
+    "start": "الحصاد الوفير ثمرة البذر...",
+    "completion": "السليم",
+    "acceptedAnswers": [
+      "السليم",
+      "الجيد"
+    ]
+  },
+  {
+    "id": "pr_0301",
+    "category": "علاقات وصداقة",
+    "start": "صلة الرحم تزيد في الرزق وتبارك في...",
+    "completion": "الأثر",
+    "acceptedAnswers": [
+      "الأثر",
+      "الاثر",
+      "العمر"
+    ]
+  },
+  {
+    "id": "pr_0302",
+    "category": "حذر وتأنٍ",
+    "start": "البحر الهادئ قد يخبئ تحته...",
+    "completion": "التيارات",
+    "acceptedAnswers": [
+      "التيارات",
+      "الأخطار"
+    ]
+  },
+  {
+    "id": "pr_0303",
+    "category": "حكمة وتجربة",
+    "start": "عش ما بدا لك سالماً في ظل شاهقة...",
+    "completion": "القصور",
+    "acceptedAnswers": [
+      "القصور"
+    ]
+  },
+  {
+    "id": "pr_0304",
+    "category": "علاقات وصداقة",
+    "start": "من لم يشكر القليل لم يشكر...",
+    "completion": "الكثير",
+    "acceptedAnswers": [
+      "الكثير"
+    ]
+  },
+  {
+    "id": "pr_0305",
+    "category": "حكمة وتجربة",
+    "start": "ذو العقل يشقى في النعيم بعقله وأخو الجهالة في الشقاوة...",
+    "completion": "ينعم",
+    "acceptedAnswers": [
+      "ينعم"
+    ]
+  },
+  {
+    "id": "pr_0306",
+    "category": "حكمة وتجربة",
+    "start": "آفة الرأي...",
+    "completion": "الهوى",
+    "acceptedAnswers": [
+      "الهوى"
+    ]
+  },
+  {
+    "id": "pr_0307",
+    "category": "واقع وحياة",
+    "start": "أول الدلع غالي وآخره...",
+    "completion": "متعب",
+    "acceptedAnswers": [
+      "متعب"
+    ]
+  },
+  {
+    "id": "pr_0308",
+    "category": "علاقات وصداقة",
+    "start": "خير الإخوان من دلك على...",
+    "completion": "الخير",
+    "acceptedAnswers": [
+      "الخير"
+    ]
+  },
+  {
+    "id": "pr_0309",
+    "category": "حذر وتأنٍ",
+    "start": "لا تصدق كل ما تسمع ولا تقل كل ما...",
+    "completion": "تعلم",
+    "acceptedAnswers": [
+      "تعلم",
+      "تعرف"
+    ]
+  },
+  {
+    "id": "pr_0310",
+    "category": "عمل واجتهاد",
+    "start": "من لم يتعلم في الصغر لم يتقدم في...",
+    "completion": "الكبر",
+    "acceptedAnswers": [
+      "الكبر"
+    ]
+  },
+  {
+    "id": "pr_0311",
+    "category": "عمل واجتهاد",
+    "start": "المثابرة تهزم...",
+    "completion": "الموهبة",
+    "acceptedAnswers": [
+      "الموهبة",
+      "الموهبه",
+      "الصعاب"
+    ]
+  },
+  {
+    "id": "pr_0312",
+    "category": "حكمة وتجربة",
+    "start": "لسانك لا تذكر به عورة امرئ فكلك عورات وللناس...",
+    "completion": "ألسن",
+    "acceptedAnswers": [
+      "ألسن",
+      "السن"
+    ]
+  },
+  {
+    "id": "pr_0313",
+    "category": "حكمة وتجربة",
+    "start": "لا دار للمرء بعد الموت يسكنها إلا التي كان قبل الموت...",
+    "completion": "بانيها",
+    "acceptedAnswers": [
+      "بانيها"
+    ]
+  },
+  {
+    "id": "pr_0314",
+    "category": "عمل واجتهاد",
+    "start": "اللي يحفر الصخر بالإرادة يشق لنفسه...",
+    "completion": "طريقاً",
+    "acceptedAnswers": [
+      "طريقاً",
+      "طريقا",
+      "طريق"
+    ]
+  },
+  {
+    "id": "pr_0315",
+    "category": "علاقات وصداقة",
+    "start": "عتاب الأحبة يجدد...",
+    "completion": "المودة",
+    "acceptedAnswers": [
+      "المودة",
+      "المحبة"
+    ]
+  },
+  {
+    "id": "pr_0316",
+    "category": "علاقات وصداقة",
+    "start": "البخل يقطع الود والكرم يجمع...",
+    "completion": "الشمل",
+    "acceptedAnswers": [
+      "الشمل",
+      "القلوب"
+    ]
+  },
+  {
+    "id": "pr_0317",
+    "category": "واقع وحياة",
+    "start": "اللي يبكي على اللبن المسكوب يضيع باقي...",
+    "completion": "وقته",
+    "acceptedAnswers": [
+      "وقته",
+      "يومه"
+    ]
+  },
+  {
+    "id": "pr_0318",
+    "category": "علاقات وصداقة",
+    "start": "بيوت القلوب تُبنى بالكلمة...",
+    "completion": "الطيبة",
+    "acceptedAnswers": [
+      "الطيبة",
+      "الطيبه",
+      "الصادقة"
+    ]
+  },
+  {
+    "id": "pr_0319",
+    "category": "علاقات وصداقة",
+    "start": "البيت اللي يجمع الأهل على المحبة يغنيه الله عن...",
+    "completion": "القصور",
+    "acceptedAnswers": [
+      "القصور"
+    ]
+  },
+  {
+    "id": "pr_0320",
+    "category": "واقع وحياة",
+    "start": "قصة طويلة مختصرها أن الدنيا ما تدوم...",
+    "completion": "لأحد",
+    "acceptedAnswers": [
+      "لأحد",
+      "لاحد"
+    ]
+  },
+  {
+    "id": "pr_0321",
+    "category": "واقع وحياة",
+    "start": "لا تسخر من عيب في غيرك فقد يبتليك...",
+    "completion": "الزمان",
+    "acceptedAnswers": [
+      "الزمان",
+      "الدهر"
+    ]
+  },
+  {
+    "id": "pr_0322",
+    "category": "حكمة وتجربة",
+    "start": "تُعرف المعادن عند...",
+    "completion": "الامتحان",
+    "acceptedAnswers": [
+      "الامتحان",
+      "الاختبار"
+    ]
+  },
+  {
+    "id": "pr_0323",
+    "category": "عمل واجتهاد",
+    "start": "الإصرار مفتاح يفتح الأقفال...",
+    "completion": "المستعصية",
+    "acceptedAnswers": [
+      "المستعصية",
+      "الصعبة"
+    ]
+  },
+  {
+    "id": "pr_0324",
+    "category": "واقع وحياة",
+    "start": "من كثر لغطه قلّ...",
+    "completion": "صوابه",
+    "acceptedAnswers": [
+      "صوابه",
+      "وقاره"
+    ]
+  },
+  {
+    "id": "pr_0325",
+    "category": "عمل واجتهاد",
+    "start": "قليل من التخطيط يوفر كثيراً من...",
+    "completion": "العناء",
+    "acceptedAnswers": [
+      "العناء",
+      "التعب"
+    ]
+  },
+  {
+    "id": "pr_0326",
+    "category": "واقع وحياة",
+    "start": "الطبع يغلب...",
+    "completion": "التطبع",
+    "acceptedAnswers": [
+      "التطبع"
+    ]
+  },
+  {
+    "id": "pr_0327",
+    "category": "حكمة وتجربة",
+    "start": "من تواضع لله...",
+    "completion": "رفعه",
+    "acceptedAnswers": [
+      "رفعه",
+      "أعلى شأنه"
+    ]
+  },
+  {
+    "id": "pr_0328",
+    "category": "عمل واجتهاد",
+    "start": "عرق العامل أطهر من كلام...",
+    "completion": "المتفاخر",
+    "acceptedAnswers": [
+      "المتفاخر",
+      "الكسول"
+    ]
+  },
+  {
+    "id": "pr_0329",
+    "category": "عمل واجتهاد",
+    "start": "الشجرة المثمرة تثمر متى سُقيت...",
+    "completion": "بالاهتمام",
+    "acceptedAnswers": [
+      "بالاهتمام",
+      "بالعناية"
+    ]
+  },
+  {
+    "id": "pr_0330",
+    "category": "حذر وتأنٍ",
+    "start": "الطريق المجهول يحتاج دليلاً...",
+    "completion": "أميناً",
+    "acceptedAnswers": [
+      "أميناً",
+      "أمينا",
+      "خبيراً"
+    ]
+  },
+  {
+    "id": "pr_0331",
+    "category": "واقع وحياة",
+    "start": "كل ديك على مزبلته...",
+    "completion": "صياح",
+    "acceptedAnswers": [
+      "صياح"
+    ]
+  },
+  {
+    "id": "pr_0332",
+    "category": "علاقات وصداقة",
+    "start": "الصدق أقصر طريق إلى...",
+    "completion": "القلوب",
+    "acceptedAnswers": [
+      "القلوب"
+    ]
+  },
+  {
+    "id": "pr_0333",
+    "category": "واقع وحياة",
+    "start": "كل شي في وقته...",
+    "completion": "حلو",
+    "acceptedAnswers": [
+      "حلو"
+    ]
+  },
+  {
+    "id": "pr_0334",
+    "category": "حذر وتأنٍ",
+    "start": "اللي ما يسمع نصيحة الكبار يذوق مرارة...",
+    "completion": "التجربة",
+    "acceptedAnswers": [
+      "التجربة",
+      "التجربه"
+    ]
+  },
+  {
+    "id": "pr_0335",
+    "category": "حذر وتأنٍ",
+    "start": "انظر إلى الطريق قبل أن تسرع في...",
+    "completion": "المشي",
+    "acceptedAnswers": [
+      "المشي",
+      "السير"
+    ]
+  },
+  {
+    "id": "pr_0336",
+    "category": "عمل واجتهاد",
+    "start": "الرجل العصامي يصنع مجده...",
+    "completion": "بيده",
+    "acceptedAnswers": [
+      "بيده",
+      "بنفسه"
+    ]
+  },
+  {
+    "id": "pr_0337",
+    "category": "حكمة وتجربة",
+    "start": "العز في نواصي...",
+    "completion": "الخيل",
+    "acceptedAnswers": [
+      "الخيل"
+    ]
+  },
+  {
+    "id": "pr_0338",
+    "category": "علاقات وصداقة",
+    "start": "الكريم إذا وعد...",
+    "completion": "وفى",
+    "acceptedAnswers": [
+      "وفى",
+      "وفي"
+    ]
+  },
+  {
+    "id": "pr_0339",
+    "category": "علاقات وصداقة",
+    "start": "العلاقة بلا ثقة كالسفينة بلا...",
+    "completion": "دفة",
+    "acceptedAnswers": [
+      "دفة",
+      "دفه",
+      "شراع"
+    ]
+  },
+  {
+    "id": "pr_0340",
+    "category": "عمل واجتهاد",
+    "start": "الأعمال بالخواتيم لا...",
+    "completion": "بالأماني",
+    "acceptedAnswers": [
+      "بالأماني",
+      "بالاماني"
+    ]
+  },
+  {
+    "id": "pr_0341",
+    "category": "واقع وحياة",
+    "start": "الجمل لو شاف سنامه ما ضحك على...",
+    "completion": "غيره",
+    "acceptedAnswers": [
+      "غيره"
+    ]
+  },
+  {
+    "id": "pr_0342",
+    "category": "حذر وتأنٍ",
+    "start": "لا تكشف أوراقك كلها في بداية...",
+    "completion": "اللعبة",
+    "acceptedAnswers": [
+      "اللعبة",
+      "اللعبه",
+      "المجلس"
+    ]
+  },
+  {
+    "id": "pr_0343",
+    "category": "عمل واجتهاد",
+    "start": "اللي يبني بيته بعرقه يسكنه...",
+    "completion": "بعزة",
+    "acceptedAnswers": [
+      "بعزة",
+      "بعزه",
+      "بكرامة"
+    ]
+  },
+  {
+    "id": "pr_0344",
+    "category": "عمل واجتهاد",
+    "start": "الجد في الطلب مفتاح كل...",
+    "completion": "باب",
+    "acceptedAnswers": [
+      "باب",
+      "نجاح"
+    ]
+  },
+  {
+    "id": "pr_0345",
+    "category": "عمل واجتهاد",
+    "start": "الشغف يشعل البداية والانضباط يضمن...",
+    "completion": "النهاية",
+    "acceptedAnswers": [
+      "النهاية",
+      "الاستمرار"
+    ]
+  },
+  {
+    "id": "pr_0346",
+    "category": "حذر وتأنٍ",
+    "start": "الحفاظ على القمة أصعب من...",
+    "completion": "الوصول إليها",
+    "acceptedAnswers": [
+      "الوصول إليها",
+      "الوصول اليها",
+      "صعودها"
+    ]
+  },
+  {
+    "id": "pr_0347",
+    "category": "حذر وتأنٍ",
+    "start": "لا تستهن بالشرارة الصغيرة فقد تشعل...",
+    "completion": "غابة",
+    "acceptedAnswers": [
+      "غابة",
+      "غابه",
+      "حريقاً"
+    ]
+  },
+  {
+    "id": "pr_0348",
+    "category": "واقع وحياة",
+    "start": "الشبعان ما يدري عن حال...",
+    "completion": "الجوعان",
+    "acceptedAnswers": [
+      "الجوعان",
+      "الجائع"
+    ]
+  },
+  {
+    "id": "pr_0349",
+    "category": "حذر وتأنٍ",
+    "start": "العاقل يزن كلامه بميزان...",
+    "completion": "العقل",
+    "acceptedAnswers": [
+      "العقل",
+      "الحكمة"
+    ]
+  },
+  {
+    "id": "pr_0350",
+    "category": "واقع وحياة",
+    "start": "المفلس في القافلة...",
+    "completion": "أمير",
+    "acceptedAnswers": [
+      "أمير",
+      "امير"
+    ]
+  },
+  {
+    "id": "pr_0351",
+    "category": "حكمة وتجربة",
+    "start": "ترجو النجاة ولم تسلك مسالكها إن السفينة لا تجري على...",
+    "completion": "اليبس",
+    "acceptedAnswers": [
+      "اليبس",
+      "اليابسة"
+    ]
+  },
+  {
+    "id": "pr_0352",
+    "category": "عمل واجتهاد",
+    "start": "من أحسن إدارة وقته بارك الله في...",
+    "completion": "يومِه",
+    "acceptedAnswers": [
+      "يومِه",
+      "يومه",
+      "عمره"
+    ]
+  },
+  {
+    "id": "pr_0353",
+    "category": "حكمة وتجربة",
+    "start": "أول الشجرة...",
+    "completion": "بذرة",
+    "acceptedAnswers": [
+      "بذرة",
+      "بذره"
+    ]
+  },
+  {
+    "id": "pr_0354",
+    "category": "حذر وتأنٍ",
+    "start": "من تعجّل الشيء قبل نضجه فاته...",
+    "completion": "طعمه",
+    "acceptedAnswers": [
+      "طعمه",
+      "خيره"
+    ]
+  },
+  {
+    "id": "pr_0355",
+    "category": "حذر وتأنٍ",
+    "start": "من كثر مزاحه قلت...",
+    "completion": "هيبته",
+    "acceptedAnswers": [
+      "هيبته"
+    ]
+  },
+  {
+    "id": "pr_0356",
+    "category": "واقع وحياة",
+    "start": "الماء يكذب...",
+    "completion": "الغطاس",
+    "acceptedAnswers": [
+      "الغطاس"
+    ]
+  },
+  {
+    "id": "pr_0357",
+    "category": "عمل واجتهاد",
+    "start": "كثرة الدق تفك...",
+    "completion": "اللحام",
+    "acceptedAnswers": [
+      "اللحام"
+    ]
+  },
+  {
+    "id": "pr_0358",
+    "category": "حكمة وتجربة",
+    "start": "لكل داء...",
+    "completion": "دواء",
+    "acceptedAnswers": [
+      "دواء",
+      "علاج"
+    ]
+  },
+  {
+    "id": "pr_0359",
+    "category": "حذر وتأنٍ",
+    "start": "الجسر المتهالك لا يحتمل مرور...",
+    "completion": "القافلة",
+    "acceptedAnswers": [
+      "القافلة",
+      "القافله",
+      "الثقيل"
+    ]
+  },
+  {
+    "id": "pr_0360",
+    "category": "واقع وحياة",
+    "start": "السمك الكبير يأكل...",
+    "completion": "الصغير",
+    "acceptedAnswers": [
+      "الصغير",
+      "السمك الصغير"
+    ]
+  },
+  {
+    "id": "pr_0361",
+    "category": "علاقات وصداقة",
+    "start": "لا يصفو الود إلا مع حسن...",
+    "completion": "الظن",
+    "acceptedAnswers": [
+      "الظن"
+    ]
+  },
+  {
+    "id": "pr_0362",
+    "category": "حذر وتأنٍ",
+    "start": "اللي يدفع ماله دون حساب ينتهي به المطاف إلى...",
+    "completion": "الديون",
+    "acceptedAnswers": [
+      "الديون",
+      "الإفلاس"
+    ]
+  },
+  {
+    "id": "pr_0363",
+    "category": "علاقات وصداقة",
+    "start": "من أحسن إلى الناس استعبد...",
+    "completion": "قلوبهم",
+    "acceptedAnswers": [
+      "قلوبهم"
+    ]
+  },
+  {
+    "id": "pr_0364",
+    "category": "حكمة وتجربة",
+    "start": "حسن الخلق يذيب الخطايا كما تذيب الشمس...",
+    "completion": "الجليد",
+    "acceptedAnswers": [
+      "الجليد",
+      "الثلج"
+    ]
+  },
+  {
+    "id": "pr_0365",
+    "category": "واقع وحياة",
+    "start": "اللي ما عنده شغل يدور على...",
+    "completion": "المشاكل",
+    "acceptedAnswers": [
+      "المشاكل",
+      "المتاعب"
+    ]
+  },
+  {
+    "id": "pr_0366",
+    "category": "حذر وتأنٍ",
+    "start": "لا تثق بابتسامة تخفي في طياتها...",
+    "completion": "الحسد",
+    "acceptedAnswers": [
+      "الحسد",
+      "المكر"
+    ]
+  },
+  {
+    "id": "pr_0367",
+    "category": "واقع وحياة",
+    "start": "أمران لا يجتمعان الكبر...",
+    "completion": "والوقار",
+    "acceptedAnswers": [
+      "والوقار",
+      "والمحبة"
+    ]
+  },
+  {
+    "id": "pr_0368",
+    "category": "حذر وتأنٍ",
+    "start": "البئر العميقة يمتلئ دلوها بالصبر لا...",
+    "completion": "بالعجلة",
+    "acceptedAnswers": [
+      "بالعجلة",
+      "بالعجله"
+    ]
+  },
+  {
+    "id": "pr_0369",
+    "category": "عمل واجتهاد",
+    "start": "العمل الجماعي يختصر المسافات...",
+    "completion": "الطويلة",
+    "acceptedAnswers": [
+      "الطويلة",
+      "الطويله"
+    ]
+  },
+  {
+    "id": "pr_0370",
+    "category": "علاقات وصداقة",
+    "start": "الخل الوفي كنز لا يقدر...",
+    "completion": "بثمن",
+    "acceptedAnswers": [
+      "بثمن",
+      "بمال"
+    ]
+  },
+  {
+    "id": "pr_0371",
+    "category": "واقع وحياة",
+    "start": "كثرة الطباخين تحرق...",
+    "completion": "الطبخة",
+    "acceptedAnswers": [
+      "الطبخة",
+      "الطبخه",
+      "الأكل"
+    ]
+  },
+  {
+    "id": "pr_0372",
+    "category": "واقع وحياة",
+    "start": "تجمعوا على مائدة واحدة واختلفوا عند...",
+    "completion": "الحساب",
+    "acceptedAnswers": [
+      "الحساب"
+    ]
+  },
+  {
+    "id": "pr_0373",
+    "category": "واقع وحياة",
+    "start": "العين لا تشبع من نظر والأذن لا تشبع من...",
+    "completion": "خبر",
+    "acceptedAnswers": [
+      "خبر",
+      "الخبر"
+    ]
+  },
+  {
+    "id": "pr_0374",
+    "category": "حذر وتأنٍ",
+    "start": "حفظ النعم بالشكر وحفظ الأسرار...",
+    "completion": "بالكتمان",
+    "acceptedAnswers": [
+      "بالكتمان"
+    ]
+  },
+  {
+    "id": "pr_0375",
+    "category": "واقع وحياة",
+    "start": "رمية من غير...",
+    "completion": "رامي",
+    "acceptedAnswers": [
+      "رامي"
+    ]
+  },
+  {
+    "id": "pr_0376",
+    "category": "حذر وتأنٍ",
+    "start": "من فتح باب النميمة في بيته دخلته...",
+    "completion": "الشحناء",
+    "acceptedAnswers": [
+      "الشحناء",
+      "المشاكل"
+    ]
+  },
+  {
+    "id": "pr_0377",
+    "category": "عمل واجتهاد",
+    "start": "من خاف الغرق لم يعبر...",
+    "completion": "البحر",
+    "acceptedAnswers": [
+      "البحر",
+      "النهر"
+    ]
+  },
+  {
+    "id": "pr_0378",
+    "category": "حذر وتأنٍ",
+    "start": "لا تصاحب الأحمق فإنه يريد نفعك...",
+    "completion": "فيضرك",
+    "acceptedAnswers": [
+      "فيضرك"
+    ]
+  },
+  {
+    "id": "pr_0379",
+    "category": "عمل واجتهاد",
+    "start": "التعلم المستمر يحفظ عقلك من...",
+    "completion": "الصدأ",
+    "acceptedAnswers": [
+      "الصدأ",
+      "الصدا"
+    ]
+  },
+  {
+    "id": "pr_0380",
+    "category": "حذر وتأنٍ",
+    "start": "احذر المجاملة الزائدة فإنها تخفي وراءها...",
+    "completion": "مصلحة",
+    "acceptedAnswers": [
+      "مصلحة",
+      "طمعاً"
+    ]
+  },
+  {
+    "id": "pr_0381",
+    "category": "عمل واجتهاد",
+    "start": "السائر بلا هدف يتعب قبل أن يصل إلى...",
+    "completion": "المنتصف",
+    "acceptedAnswers": [
+      "المنتصف",
+      "النهاية"
+    ]
+  },
+  {
+    "id": "pr_0382",
+    "category": "عمل واجتهاد",
+    "start": "من رافق المجتهدين تعلم منهم طعم...",
+    "completion": "الإنجاز",
+    "acceptedAnswers": [
+      "الإنجاز",
+      "الانجاز",
+      "النجاح"
+    ]
+  },
+  {
+    "id": "pr_0383",
+    "category": "حذر وتأنٍ",
+    "start": "اللي ما يحصّن ماله يطمع فيه...",
+    "completion": "اللصوص",
+    "acceptedAnswers": [
+      "اللصوص"
+    ]
+  },
+  {
+    "id": "pr_0384",
+    "category": "عمل واجتهاد",
+    "start": "من أراد الثمر صعد إلى أعلى...",
+    "completion": "الشجر",
+    "acceptedAnswers": [
+      "الشجر",
+      "الأغصان"
+    ]
+  },
+  {
+    "id": "pr_0385",
+    "category": "حذر وتأنٍ",
+    "start": "من ركب البحر بدون بوصلة ضلّ...",
+    "completion": "طريقه",
+    "acceptedAnswers": [
+      "طريقه",
+      "الطريق"
+    ]
+  },
+  {
+    "id": "pr_0386",
+    "category": "عمل واجتهاد",
+    "start": "لا تضع كل البيض في سلة...",
+    "completion": "واحدة",
+    "acceptedAnswers": [
+      "واحدة",
+      "واحده"
+    ]
+  },
+  {
+    "id": "pr_0387",
+    "category": "حذر وتأنٍ",
+    "start": "التسرع في الحكم ظلم قبل سماع...",
+    "completion": "الطرفين",
+    "acceptedAnswers": [
+      "الطرفين",
+      "الحقيقة"
+    ]
+  },
+  {
+    "id": "pr_0388",
+    "category": "حكمة وتجربة",
+    "start": "الصدق منجاة والكذب...",
+    "completion": "مهواة",
+    "acceptedAnswers": [
+      "مهواة",
+      "مهواه",
+      "هلاك"
+    ]
+  },
+  {
+    "id": "pr_0389",
+    "category": "عمل واجتهاد",
+    "start": "لا يرفع البناء إلا تضافر...",
+    "completion": "اللبنات",
+    "acceptedAnswers": [
+      "اللبنات",
+      "السواعد"
+    ]
+  },
+  {
+    "id": "pr_0390",
+    "category": "عمل واجتهاد",
+    "start": "إتقان القليل خير من تضييع...",
+    "completion": "الكثير",
+    "acceptedAnswers": [
+      "الكثير"
+    ]
+  },
+  {
+    "id": "pr_0391",
+    "category": "علاقات وصداقة",
+    "start": "الصديق الصدوق مرآة...",
+    "completion": "أخيه",
+    "acceptedAnswers": [
+      "أخيه",
+      "اخيه"
+    ]
+  },
+  {
+    "id": "pr_0392",
+    "category": "واقع وحياة",
+    "start": "اللي ما يعجبه العجب ولا الصيام في...",
+    "completion": "رجب",
+    "acceptedAnswers": [
+      "رجب"
+    ]
+  },
+  {
+    "id": "pr_0393",
+    "category": "علاقات وصداقة",
+    "start": "اللي يغرس الود يحصد...",
+    "completion": "الوفاء",
+    "acceptedAnswers": [
+      "الوفاء",
+      "الثناء"
+    ]
+  },
+  {
+    "id": "pr_0394",
+    "category": "علاقات وصداقة",
+    "start": "اللي يفتح باب بيته للضيوف تفتح له أبواب...",
+    "completion": "الرزق",
+    "acceptedAnswers": [
+      "الرزق",
+      "الخير"
+    ]
+  },
+  {
+    "id": "pr_0395",
+    "category": "عمل واجتهاد",
+    "start": "كل نجاح عظيم كان في بدايته خطوة...",
+    "completion": "متواضعة",
+    "acceptedAnswers": [
+      "متواضعة",
+      "متواضعه",
+      "صغيرة"
+    ]
+  },
+  {
+    "id": "pr_0396",
+    "category": "حذر وتأنٍ",
+    "start": "اترك مكاناً للشك فيما لم يثبت...",
+    "completion": "يقينه",
+    "acceptedAnswers": [
+      "يقينه"
+    ]
+  },
+  {
+    "id": "pr_0397",
+    "category": "واقع وحياة",
+    "start": "الوقت يداوي كل...",
+    "completion": "جرح",
+    "acceptedAnswers": [
+      "جرح"
+    ]
+  },
+  {
+    "id": "pr_0398",
+    "category": "حكمة وتجربة",
+    "start": "لا يكفي أن تكون في النور بل أن تنير لمن...",
+    "completion": "حولك",
+    "acceptedAnswers": [
+      "حولك"
+    ]
+  },
+  {
+    "id": "pr_0399",
+    "category": "واقع وحياة",
+    "start": "رجع بخفي...",
+    "completion": "حنين",
+    "acceptedAnswers": [
+      "حنين"
+    ]
+  },
+  {
+    "id": "pr_0400",
+    "category": "حكمة وتجربة",
+    "start": "وإذا أتتك مذمتي من ناقص فهي الشهادة لي بأني...",
+    "completion": "كامل",
+    "acceptedAnswers": [
+      "كامل"
+    ]
+  },
+  {
+    "id": "pr_0401",
+    "category": "حكمة وتجربة",
+    "start": "البساطة تاج...",
+    "completion": "الوقار",
+    "acceptedAnswers": [
+      "الوقار",
+      "الجمال"
+    ]
+  },
+  {
+    "id": "pr_0402",
+    "category": "حكمة وتجربة",
+    "start": "لا تحسبن المجد تمراً أنت آكله لن تبلغ المجد حتى تلعق...",
+    "completion": "الصبر",
+    "acceptedAnswers": [
+      "الصبر",
+      "الصبرا"
+    ]
+  },
+  {
+    "id": "pr_0403",
+    "category": "علاقات وصداقة",
+    "start": "أعظم هدية تقدمها لأخيك هي...",
+    "completion": "الدعاء",
+    "acceptedAnswers": [
+      "الدعاء",
+      "الوقت"
+    ]
+  },
+  {
+    "id": "pr_0404",
+    "category": "عمل واجتهاد",
+    "start": "أول النجاح فكرة واضحة وآخره تنفيذ...",
+    "completion": "دقيق",
+    "acceptedAnswers": [
+      "دقيق",
+      "متقن"
+    ]
+  },
+  {
+    "id": "pr_0405",
+    "category": "عمل واجتهاد",
+    "start": "بقدر ما تعطي عملك يعطيك...",
+    "completion": "ثمرته",
+    "acceptedAnswers": [
+      "ثمرته",
+      "نتائجه"
+    ]
+  },
+  {
+    "id": "pr_0406",
+    "category": "حكمة وتجربة",
+    "start": "إذا عظم المطلوب قلّ...",
+    "completion": "المساعد",
+    "acceptedAnswers": [
+      "المساعد",
+      "المعين"
+    ]
+  },
+  {
+    "id": "pr_0407",
+    "category": "علاقات وصداقة",
+    "start": "المجلس الطيب يغسل هموم...",
+    "completion": "الصدور",
+    "acceptedAnswers": [
+      "الصدور",
+      "القلوب"
+    ]
+  },
+  {
+    "id": "pr_0408",
+    "category": "حكمة وتجربة",
+    "start": "سافر تجد عوضاً عمن تفارقه وانصب فإن لذيذ العيش في...",
+    "completion": "النصب",
+    "acceptedAnswers": [
+      "النصب",
+      "التعب"
+    ]
+  },
+  {
+    "id": "pr_0409",
+    "category": "واقع وحياة",
+    "start": "مواعيد...",
+    "completion": "عرقوب",
+    "acceptedAnswers": [
+      "عرقوب"
+    ]
+  },
+  {
+    "id": "pr_0410",
+    "category": "حكمة وتجربة",
+    "start": "الظلم ظلمات يوم...",
+    "completion": "القيامة",
+    "acceptedAnswers": [
+      "القيامة",
+      "القيامه"
+    ]
+  },
+  {
+    "id": "pr_0411",
+    "category": "علاقات وصداقة",
+    "start": "رب كلمة جبرت خاطراً مكسوراً وأعادت إليه...",
+    "completion": "الحياة",
+    "acceptedAnswers": [
+      "الحياة",
+      "البسمة"
+    ]
+  },
+  {
+    "id": "pr_0412",
+    "category": "عمل واجتهاد",
+    "start": "إن السماء لا تمطر ذهباً ولا...",
+    "completion": "فضة",
+    "acceptedAnswers": [
+      "فضة",
+      "فضه"
+    ]
+  },
+  {
+    "id": "pr_0413",
+    "category": "حذر وتأنٍ",
+    "start": "لا تقف عند حافة البئر وأنت...",
+    "completion": "مغمض",
+    "acceptedAnswers": [
+      "مغمض",
+      "غافل"
+    ]
+  },
+  {
+    "id": "pr_0414",
+    "category": "حذر وتأنٍ",
+    "start": "تثبت من الخبر قبل أن...",
+    "completion": "تنقله",
+    "acceptedAnswers": [
+      "تنقله",
+      "تصدقه"
+    ]
+  },
+  {
+    "id": "pr_0415",
+    "category": "واقع وحياة",
+    "start": "آخر الدواء...",
+    "completion": "الكي",
+    "acceptedAnswers": [
+      "الكي"
+    ]
+  },
+  {
+    "id": "pr_0416",
+    "category": "واقع وحياة",
+    "start": "أوسعتهم شتماً وأودوا...",
+    "completion": "بالإبل",
+    "acceptedAnswers": [
+      "بالإبل",
+      "بالابل"
+    ]
+  },
+  {
+    "id": "pr_0417",
+    "category": "حذر وتأنٍ",
+    "start": "ساعة غفلة قد تهدم سنين من...",
+    "completion": "الحذر",
+    "acceptedAnswers": [
+      "الحذر",
+      "التعب",
+      "البناء"
+    ]
+  },
+  {
+    "id": "pr_0418",
+    "category": "واقع وحياة",
+    "start": "البساط أحمدي والبيت...",
+    "completion": "بيتك",
+    "acceptedAnswers": [
+      "بيتك"
+    ]
+  },
+  {
+    "id": "pr_0419",
+    "category": "علاقات وصداقة",
+    "start": "احترام الكبير واجب والرفق بالصغير...",
+    "completion": "رحمة",
+    "acceptedAnswers": [
+      "رحمة",
+      "رحمه"
+    ]
+  },
+  {
+    "id": "pr_0420",
+    "category": "عمل واجتهاد",
+    "start": "تعب اليوم راحة...",
+    "completion": "الغد",
+    "acceptedAnswers": [
+      "الغد",
+      "غد"
+    ]
+  },
+  {
+    "id": "pr_0421",
+    "category": "حكمة وتجربة",
+    "start": "إذا الشعب يوماً أراد الحياة فلا بد أن يستجيب...",
+    "completion": "القدر",
+    "acceptedAnswers": [
+      "القدر"
+    ]
+  },
+  {
+    "id": "pr_0422",
+    "category": "حكمة وتجربة",
+    "start": "الناس نيام فإذا ماتوا...",
+    "completion": "انتبهوا",
+    "acceptedAnswers": [
+      "انتبهوا",
+      "استيقظوا"
+    ]
+  },
+  {
+    "id": "pr_0423",
+    "category": "علاقات وصداقة",
+    "start": "من نصحك سراً فقد زانك ومن نصحك علانية فقد...",
+    "completion": "شانك",
+    "acceptedAnswers": [
+      "شانك",
+      "فضحك"
+    ]
+  },
+  {
+    "id": "pr_0424",
+    "category": "حذر وتأنٍ",
+    "start": "تريّث في الرد عندما يكون الصمت أبلغ من...",
+    "completion": "الكلام",
+    "acceptedAnswers": [
+      "الكلام",
+      "الجدال"
+    ]
+  },
+  {
+    "id": "pr_0425",
+    "category": "عمل واجتهاد",
+    "start": "الفشل خطوة مؤقتة لمن يرفض...",
+    "completion": "الاستسلام",
+    "acceptedAnswers": [
+      "الاستسلام",
+      "اليأس"
+    ]
+  },
+  {
+    "id": "pr_0426",
+    "category": "حكمة وتجربة",
+    "start": "قم للمعلم وفّه التبجيلا كاد المعلم أن يكون...",
+    "completion": "رسولا",
+    "acceptedAnswers": [
+      "رسولا",
+      "رسول"
+    ]
+  },
+  {
+    "id": "pr_0427",
+    "category": "حكمة وتجربة",
+    "start": "ما كل ما فوق البسيطة كافياً فإذا قنعت فكل شيء...",
+    "completion": "كاف",
+    "acceptedAnswers": [
+      "كاف",
+      "كافي"
+    ]
+  },
+  {
+    "id": "pr_0428",
+    "category": "حكمة وتجربة",
+    "start": "زينة المرء...",
+    "completion": "أدبه",
+    "acceptedAnswers": [
+      "أدبه",
+      "ادبه",
+      "عقله"
+    ]
+  },
+  {
+    "id": "pr_0429",
+    "category": "حذر وتأنٍ",
+    "start": "سوء التدبير يهلك المال...",
+    "completion": "الكثير",
+    "acceptedAnswers": [
+      "الكثير",
+      "الوفير"
+    ]
+  },
+  {
+    "id": "pr_0430",
+    "category": "واقع وحياة",
+    "start": "رضينا بالهم والهم ما رضي...",
+    "completion": "فينا",
+    "acceptedAnswers": [
+      "فينا",
+      "بنا"
+    ]
+  },
+  {
+    "id": "pr_0431",
+    "category": "واقع وحياة",
+    "start": "الخير يخص والشر...",
+    "completion": "يعم",
+    "acceptedAnswers": [
+      "يعم"
+    ]
+  },
+  {
+    "id": "pr_0432",
+    "category": "حكمة وتجربة",
+    "start": "الأم مدرسة إذا أعددتها أعددت شعباً طيب...",
+    "completion": "الأعراق",
+    "acceptedAnswers": [
+      "الأعراق",
+      "الاعراق"
+    ]
+  },
+  {
+    "id": "pr_0433",
+    "category": "علاقات وصداقة",
+    "start": "تواضع الكبار يزيدهم في العيون...",
+    "completion": "مهابة",
+    "acceptedAnswers": [
+      "مهابة",
+      "قدراً",
+      "احتراماً"
+    ]
+  },
+  {
+    "id": "pr_0434",
+    "category": "حكمة وتجربة",
+    "start": "الخيل والليل والبيداء تعرفني والسيف والرمح والقرطاس...",
+    "completion": "والقلم",
+    "acceptedAnswers": [
+      "والقلم",
+      "القلم"
+    ]
+  },
+  {
+    "id": "pr_0435",
+    "category": "علاقات وصداقة",
+    "start": "ما خسر من كسب قلوب...",
+    "completion": "الناس",
+    "acceptedAnswers": [
+      "الناس",
+      "الأحبة"
+    ]
+  },
+  {
+    "id": "pr_0436",
+    "category": "علاقات وصداقة",
+    "start": "تُقاس قيمة المرء بمقدار ما يحفظه من...",
+    "completion": "عهود",
+    "acceptedAnswers": [
+      "عهود",
+      "عهد"
+    ]
+  },
+  {
+    "id": "pr_0437",
+    "category": "واقع وحياة",
+    "start": "عذر أقبح من...",
+    "completion": "ذنب",
+    "acceptedAnswers": [
+      "ذنب"
+    ]
+  },
+  {
+    "id": "pr_0438",
+    "category": "علاقات وصداقة",
+    "start": "إفشاء السلام يزرع...",
+    "completion": "المحبة",
+    "acceptedAnswers": [
+      "المحبة",
+      "الود"
+    ]
+  },
+  {
+    "id": "pr_0439",
+    "category": "واقع وحياة",
+    "start": "المال السائب يعلم...",
+    "completion": "السرقة",
+    "acceptedAnswers": [
+      "السرقة",
+      "السرقه"
+    ]
+  },
+  {
+    "id": "pr_0440",
+    "category": "عمل واجتهاد",
+    "start": "ما ضاع حق وراءه...",
+    "completion": "مطالب",
+    "acceptedAnswers": [
+      "مطالب"
+    ]
+  },
+  {
+    "id": "pr_0441",
+    "category": "حذر وتأنٍ",
+    "start": "العاقبة دائماً لمن اتقى...",
+    "completion": "الزلل",
+    "acceptedAnswers": [
+      "الزلل",
+      "الفتن"
+    ]
+  },
+  {
+    "id": "pr_0442",
+    "category": "حذر وتأنٍ",
+    "start": "من نام عن حقه استيقظ على...",
+    "completion": "ضياعه",
+    "acceptedAnswers": [
+      "ضياعه"
+    ]
+  },
+  {
+    "id": "pr_0443",
+    "category": "حذر وتأنٍ",
+    "start": "احسب نفقتك قبل أن تبدأ في...",
+    "completion": "البناء",
+    "acceptedAnswers": [
+      "البناء",
+      "الشراء"
+    ]
+  },
+  {
+    "id": "pr_0444",
+    "category": "عمل واجتهاد",
+    "start": "من توكل على الله كفاه ومن عمل بجد...",
+    "completion": "أغناه",
+    "acceptedAnswers": [
+      "أغناه",
+      "اغناه"
+    ]
+  },
+  {
+    "id": "pr_0445",
+    "category": "علاقات وصداقة",
+    "start": "أحبب حبيبك هوناً ما عسى أن يكون بغيضك يوماً...",
+    "completion": "ما",
+    "acceptedAnswers": [
+      "ما"
+    ]
+  },
+  {
+    "id": "pr_0446",
+    "category": "حذر وتأنٍ",
+    "start": "من يأمن العقرب تلدغه في أول...",
+    "completion": "فرصة",
+    "acceptedAnswers": [
+      "فرصة",
+      "فرصه"
+    ]
+  },
+  {
+    "id": "pr_0447",
+    "category": "حذر وتأنٍ",
+    "start": "البيوت أسرار فلا تخرج سرك إلى...",
+    "completion": "الشوارع",
+    "acceptedAnswers": [
+      "الشوارع",
+      "الناس"
+    ]
+  },
+  {
+    "id": "pr_0448",
+    "category": "علاقات وصداقة",
+    "start": "من حفظ ودك في الشدة فلا تنساه في...",
+    "completion": "الرخاء",
+    "acceptedAnswers": [
+      "الرخاء",
+      "الراحة"
+    ]
+  },
+  {
+    "id": "pr_0449",
+    "category": "علاقات وصداقة",
+    "start": "حلاوة اللقاء تُنسي مرارة...",
+    "completion": "الفراق",
+    "acceptedAnswers": [
+      "الفراق",
+      "الغياب"
+    ]
+  },
+  {
+    "id": "pr_0450",
+    "category": "حذر وتأنٍ",
+    "start": "اللي يبني بيته على الرمل تهدمه أول...",
+    "completion": "موجة",
+    "acceptedAnswers": [
+      "موجة",
+      "موجه",
+      "ريح"
+    ]
+  },
+  {
+    "id": "pr_0451",
+    "category": "حذر وتأنٍ",
+    "start": "الحذر نصف...",
+    "completion": "الشجاعة",
+    "acceptedAnswers": [
+      "الشجاعة",
+      "الشجاعه",
+      "النجاة"
+    ]
+  },
+  {
+    "id": "pr_0452",
+    "category": "واقع وحياة",
+    "start": "الصوت العالي ما يثبت...",
+    "completion": "الحق",
+    "acceptedAnswers": [
+      "الحق",
+      "الحجة"
+    ]
+  },
+  {
+    "id": "pr_0453",
+    "category": "واقع وحياة",
+    "start": "يداك أوكتا وفوك...",
+    "completion": "نفخ",
+    "acceptedAnswers": [
+      "نفخ"
+    ]
+  },
+  {
+    "id": "pr_0454",
+    "category": "حكمة وتجربة",
+    "start": "ألا ليت الشباب يعود يوماً فأخبره بما فعل...",
+    "completion": "المشيب",
+    "acceptedAnswers": [
+      "المشيب"
+    ]
+  },
+  {
+    "id": "pr_0455",
+    "category": "عمل واجتهاد",
+    "start": "من سعى في حاجة الناس سعى الله في...",
+    "completion": "حاجته",
+    "acceptedAnswers": [
+      "حاجته"
+    ]
+  },
+  {
+    "id": "pr_0456",
+    "category": "حكمة وتجربة",
+    "start": "ما طار طير وارتفع إلا كما طار...",
+    "completion": "وقع",
+    "acceptedAnswers": [
+      "وقع"
+    ]
+  },
+  {
+    "id": "pr_0457",
+    "category": "حذر وتأنٍ",
+    "start": "راقب خطواتك فالصخور الصغيرة تعرقل...",
+    "completion": "السائر",
+    "acceptedAnswers": [
+      "السائر",
+      "المسرع"
+    ]
+  },
+  {
+    "id": "pr_0458",
+    "category": "واقع وحياة",
+    "start": "الشجرة اللي ما تظلل على أهلها يستحسن...",
+    "completion": "قطعها",
+    "acceptedAnswers": [
+      "قطعها"
+    ]
+  },
+  {
+    "id": "pr_0459",
+    "category": "عمل واجتهاد",
+    "start": "الوقت أنفس ما عنيت بحفظه وأراه أسهل ما عليك...",
+    "completion": "يضيع",
+    "acceptedAnswers": [
+      "يضيع"
+    ]
+  },
+  {
+    "id": "pr_0460",
+    "category": "عمل واجتهاد",
+    "start": "الحازم من بدأ بالعمل قبل فوات...",
+    "completion": "الأوان",
+    "acceptedAnswers": [
+      "الأوان",
+      "الاوان"
+    ]
+  },
+  {
+    "id": "pr_0461",
+    "category": "علاقات وصداقة",
+    "start": "الرحمة بين الناس تزرع...",
+    "completion": "الألفة",
+    "acceptedAnswers": [
+      "الألفة",
+      "الالفة",
+      "المحبة"
+    ]
+  },
+  {
+    "id": "pr_0462",
+    "category": "حذر وتأنٍ",
+    "start": "لا تنخدع ببريق الكلمات وتنسى حقيقة...",
+    "completion": "الأفعال",
+    "acceptedAnswers": [
+      "الأفعال",
+      "الافعال"
+    ]
+  },
+  {
+    "id": "pr_0463",
+    "category": "حكمة وتجربة",
+    "start": "قد تنكر العين ضوء الشمس من رمد وينكر الفم طعم الماء من...",
+    "completion": "سقم",
+    "acceptedAnswers": [
+      "سقم",
+      "مرض"
+    ]
+  },
+  {
+    "id": "pr_0464",
+    "category": "علاقات وصداقة",
+    "start": "حسن الجوار يزيد العمر ويعمر...",
+    "completion": "الديار",
+    "acceptedAnswers": [
+      "الديار",
+      "البيوت"
+    ]
+  },
+  {
+    "id": "pr_0465",
+    "category": "عمل واجتهاد",
+    "start": "من جهز أدواته أتمّ مهمته في نصف...",
+    "completion": "الوقت",
+    "acceptedAnswers": [
+      "الوقت"
+    ]
+  },
+  {
+    "id": "pr_0466",
+    "category": "حكمة وتجربة",
+    "start": "عصفور كفيل خير من جمل في...",
+    "completion": "الخيال",
+    "acceptedAnswers": [
+      "الخيال",
+      "السراب"
+    ]
+  },
+  {
+    "id": "pr_0467",
+    "category": "واقع وحياة",
+    "start": "اللي يدور على العيب يلقاه ولو في...",
+    "completion": "الذهب",
+    "acceptedAnswers": [
+      "الذهب",
+      "الملاك"
+    ]
+  },
+  {
+    "id": "pr_0468",
+    "category": "واقع وحياة",
+    "start": "اللي ياكل الحلو يتحمل مر...",
+    "completion": "الأسنان",
+    "acceptedAnswers": [
+      "الأسنان",
+      "النتائج"
+    ]
+  },
+  {
+    "id": "pr_0469",
+    "category": "حكمة وتجربة",
+    "start": "خير الموعظة ما أيقظ...",
+    "completion": "القلوب",
+    "acceptedAnswers": [
+      "القلوب",
+      "النفوس"
+    ]
+  },
+  {
+    "id": "pr_0470",
+    "category": "حكمة وتجربة",
+    "start": "الأخلاق نبات تسقى بماء...",
+    "completion": "التربية",
+    "acceptedAnswers": [
+      "التربية",
+      "التربيه"
+    ]
+  },
+  {
+    "id": "pr_0471",
+    "category": "علاقات وصداقة",
+    "start": "من سأل عنك في غيابك يستحق مكانة في...",
+    "completion": "قلبك",
+    "acceptedAnswers": [
+      "قلبك"
+    ]
+  },
+  {
+    "id": "pr_0472",
+    "category": "حكمة وتجربة",
+    "start": "أخي لن تنال العلم إلا بستة سأنبيك عن تفصيلها...",
+    "completion": "ببيان",
+    "acceptedAnswers": [
+      "ببيان"
+    ]
+  },
+  {
+    "id": "pr_0473",
+    "category": "علاقات وصداقة",
+    "start": "الإيثار أعلى درجات...",
+    "completion": "المحبة",
+    "acceptedAnswers": [
+      "المحبة",
+      "الكرم"
+    ]
+  },
+  {
+    "id": "pr_0474",
+    "category": "واقع وحياة",
+    "start": "النار تخلف...",
+    "completion": "رماداً",
+    "acceptedAnswers": [
+      "رماداً",
+      "رمادا",
+      "رماد"
+    ]
+  },
+  {
+    "id": "pr_0475",
+    "category": "واقع وحياة",
+    "start": "رب رمية أصابت قبل أن...",
+    "completion": "تُخطئ",
+    "acceptedAnswers": [
+      "تُخطئ",
+      "تخطئ"
+    ]
+  },
+  {
+    "id": "pr_0476",
+    "category": "حذر وتأنٍ",
+    "start": "الغضب يبدأ بالجنون وينتهي...",
+    "completion": "بالندم",
+    "acceptedAnswers": [
+      "بالندم"
+    ]
+  },
+  {
+    "id": "pr_0477",
+    "category": "حذر وتأنٍ",
+    "start": "من تسرع في الجواب أخطأ...",
+    "completion": "الصواب",
+    "acceptedAnswers": [
+      "الصواب"
+    ]
+  },
+  {
+    "id": "pr_0478",
+    "category": "حكمة وتجربة",
+    "start": "على المرء أن يسعى إلى الخير جهده وليس عليه أن تتم...",
+    "completion": "المقاصد",
+    "acceptedAnswers": [
+      "المقاصد",
+      "المطالب"
+    ]
+  },
+  {
+    "id": "pr_0479",
+    "category": "علاقات وصداقة",
+    "start": "إذا أحببت أخاك فأخبره أنك...",
+    "completion": "تحبه",
+    "acceptedAnswers": [
+      "تحبه"
+    ]
+  },
+  {
+    "id": "pr_0480",
+    "category": "حذر وتأنٍ",
+    "start": "الغلطة في الحساب تكلف الكثير من...",
+    "completion": "الندم",
+    "acceptedAnswers": [
+      "الندم",
+      "الخسارة"
+    ]
+  },
+  {
+    "id": "pr_0481",
+    "category": "علاقات وصداقة",
+    "start": "لا تبع صديقاً قديماً لأجل...",
+    "completion": "مصلحة",
+    "acceptedAnswers": [
+      "مصلحة",
+      "مصلحه",
+      "عابر"
+    ]
+  },
+  {
+    "id": "pr_0482",
+    "category": "واقع وحياة",
+    "start": "دق الحديد وهو...",
+    "completion": "حامي",
+    "acceptedAnswers": [
+      "حامي",
+      "ساخن"
+    ]
+  },
+  {
+    "id": "pr_0483",
+    "category": "حكمة وتجربة",
+    "start": "الكرم غطاء كل...",
+    "completion": "عيب",
+    "acceptedAnswers": [
+      "عيب"
+    ]
+  },
+  {
+    "id": "pr_0484",
+    "category": "واقع وحياة",
+    "start": "كل إنسان يرى الناس بعين...",
+    "completion": "طبعه",
+    "acceptedAnswers": [
+      "طبعه"
+    ]
+  },
+  {
+    "id": "pr_0485",
+    "category": "عمل واجتهاد",
+    "start": "المهارة تُكتسب بالتدريب لا بمجرد...",
+    "completion": "القراءة",
+    "acceptedAnswers": [
+      "القراءة",
+      "النظر"
+    ]
+  },
+  {
+    "id": "pr_0486",
+    "category": "حذر وتأنٍ",
+    "start": "اللي يطارد أرنبين في وقت واحد يخرج خالي...",
+    "completion": "اليدين",
+    "acceptedAnswers": [
+      "اليدين",
+      "الوفاض"
+    ]
+  },
+  {
+    "id": "pr_0487",
+    "category": "حكمة وتجربة",
+    "start": "آفة العلم...",
+    "completion": "النسيان",
+    "acceptedAnswers": [
+      "النسيان"
+    ]
+  },
+  {
+    "id": "pr_0488",
+    "category": "علاقات وصداقة",
+    "start": "التغافل عن الزلات يُديم...",
+    "completion": "العشرة",
+    "acceptedAnswers": [
+      "العشرة",
+      "الصحبة"
+    ]
+  },
+  {
+    "id": "pr_0489",
+    "category": "عمل واجتهاد",
+    "start": "لا يغني حذر عن قدر ولا يغني تمنٍّ عن...",
+    "completion": "عمل",
+    "acceptedAnswers": [
+      "عمل",
+      "سعي"
+    ]
+  },
+  {
+    "id": "pr_0490",
+    "category": "حكمة وتجربة",
+    "start": "العقل زينة...",
+    "completion": "الإنسان",
+    "acceptedAnswers": [
+      "الإنسان",
+      "الانسان",
+      "المرء"
+    ]
+  },
+  {
+    "id": "pr_0491",
+    "category": "حكمة وتجربة",
+    "start": "من كتم سره بلغ...",
+    "completion": "مراده",
+    "acceptedAnswers": [
+      "مراده",
+      "مقصده"
+    ]
+  },
+  {
+    "id": "pr_0492",
+    "category": "علاقات وصداقة",
+    "start": "جالس أهل الصدق يسرِ إليك...",
+    "completion": "صدقهم",
+    "acceptedAnswers": [
+      "صدقهم"
+    ]
+  },
+  {
+    "id": "pr_0493",
+    "category": "عمل واجتهاد",
+    "start": "القوة في الهمة لا في ضخامة...",
+    "completion": "الجسم",
+    "acceptedAnswers": [
+      "الجسم",
+      "الجسد"
+    ]
+  },
+  {
+    "id": "pr_0494",
+    "category": "واقع وحياة",
+    "start": "في الصيف ضيعت...",
+    "completion": "اللبن",
+    "acceptedAnswers": [
+      "اللبن"
+    ]
+  },
+  {
+    "id": "pr_0495",
+    "category": "علاقات وصداقة",
+    "start": "الصحبة الصالحة قارب نجاة في بحر...",
+    "completion": "الدنيا",
+    "acceptedAnswers": [
+      "الدنيا",
+      "الفتن"
+    ]
+  },
+  {
+    "id": "pr_0496",
+    "category": "علاقات وصداقة",
+    "start": "اللي يودك يبغى لك الخير مثل...",
+    "completion": "نفسه",
+    "acceptedAnswers": [
+      "نفسه"
+    ]
+  },
+  {
+    "id": "pr_0497",
+    "category": "حكمة وتجربة",
+    "start": "خير الأمور...",
+    "completion": "أوسطها",
+    "acceptedAnswers": [
+      "أوسطها",
+      "اوسطها",
+      "الوسط"
+    ]
+  },
+  {
+    "id": "pr_0498",
+    "category": "حذر وتأنٍ",
+    "start": "القرار وقت الانفعال غالباً ما يجرّ...",
+    "completion": "الخسارة",
+    "acceptedAnswers": [
+      "الخسارة",
+      "الندم"
+    ]
+  },
+  {
+    "id": "pr_0499",
+    "category": "واقع وحياة",
+    "start": "اللي يغيب عن الميدان يُنسى...",
+    "completion": "اسمه",
+    "acceptedAnswers": [
+      "اسمه",
+      "دوره"
+    ]
+  },
+  {
+    "id": "pr_0500",
+    "category": "علاقات وصداقة",
+    "start": "الأخ السند ظهر لا...",
+    "completion": "ينحني",
+    "acceptedAnswers": [
+      "ينحني",
+      "ينكسر"
+    ]
+  },
+  {
+    "id": "pr_0501",
+    "category": "حكمة وتجربة",
+    "start": "من خشي الله خافه كل...",
+    "completion": "شيء",
+    "acceptedAnswers": [
+      "شيء"
+    ]
+  },
+  {
+    "id": "pr_0502",
+    "category": "واقع وحياة",
+    "start": "كل ديرة ولها...",
+    "completion": "عوايدها",
+    "acceptedAnswers": [
+      "عوايدها",
+      "عاداتها"
+    ]
+  },
+  {
+    "id": "pr_0503",
+    "category": "حكمة وتجربة",
+    "start": "إن من البيان...",
+    "completion": "لسحراً",
+    "acceptedAnswers": [
+      "لسحراً",
+      "لسحرا",
+      "سحراً"
+    ]
+  },
+  {
+    "id": "pr_0504",
+    "category": "حكمة وتجربة",
+    "start": "النية الطيبة تقود صاحبها إلى...",
+    "completion": "التوفيق",
+    "acceptedAnswers": [
+      "التوفيق",
+      "الخير"
+    ]
+  },
+  {
+    "id": "pr_0505",
+    "category": "عمل واجتهاد",
+    "start": "الإخلاص في العمل سر...",
+    "completion": "البركة",
+    "acceptedAnswers": [
+      "البركة",
+      "البركه",
+      "القبول"
+    ]
+  },
+  {
+    "id": "pr_0506",
+    "category": "علاقات وصداقة",
+    "start": "من لم ينفع أهله في حياتهم لم ينفعوه بعد...",
+    "completion": "رحيلهم",
+    "acceptedAnswers": [
+      "رحيلهم",
+      "موتهم"
+    ]
+  },
+  {
+    "id": "pr_0507",
+    "category": "حكمة وتجربة",
+    "start": "رأس العقل بعد الإيمان التودد إلى...",
+    "completion": "الناس",
+    "acceptedAnswers": [
+      "الناس"
+    ]
+  },
+  {
+    "id": "pr_0508",
+    "category": "عمل واجتهاد",
+    "start": "اجعل شغفك وقوداً لرحلة...",
+    "completion": "النجاح",
+    "acceptedAnswers": [
+      "النجاح",
+      "التعلم"
+    ]
+  },
+  {
+    "id": "pr_0509",
+    "category": "علاقات وصداقة",
+    "start": "تهادوا...",
+    "completion": "تحابوا",
+    "acceptedAnswers": [
+      "تحابوا"
+    ]
+  },
+  {
+    "id": "pr_0510",
+    "category": "واقع وحياة",
+    "start": "ما قيمة الثوب الجميل إذا كان القلب...",
+    "completion": "خاوياً",
+    "acceptedAnswers": [
+      "خاوياً",
+      "خاويا",
+      "مريضاً"
+    ]
+  },
+  {
+    "id": "pr_0511",
+    "category": "علاقات وصداقة",
+    "start": "من حفظ غيبة أخيه حفظ الله...",
+    "completion": "عرضه",
+    "acceptedAnswers": [
+      "عرضه"
+    ]
+  },
+  {
+    "id": "pr_0512",
+    "category": "عمل واجتهاد",
+    "start": "خير المال ما أُخذ من حلال وأُنفق في...",
+    "completion": "وجهه",
+    "acceptedAnswers": [
+      "وجهه",
+      "الخير"
+    ]
+  },
+  {
+    "id": "pr_0513",
+    "category": "حذر وتأنٍ",
+    "start": "انظر لمن يمدحك في وجهك كيف يتحدث عنك في...",
+    "completion": "غيابك",
+    "acceptedAnswers": [
+      "غيابك"
+    ]
+  },
+  {
+    "id": "pr_0514",
+    "category": "حذر وتأنٍ",
+    "start": "التأمل قبل القرار يحفظك من...",
+    "completion": "الندامة",
+    "acceptedAnswers": [
+      "الندامة",
+      "التسرع"
+    ]
+  },
+  {
+    "id": "pr_0515",
+    "category": "حكمة وتجربة",
+    "start": "القلب السليم يرى النور وسط...",
+    "completion": "الظلام",
+    "acceptedAnswers": [
+      "الظلام",
+      "العتمة"
+    ]
+  },
+  {
+    "id": "pr_0516",
+    "category": "واقع وحياة",
+    "start": "أهل الخير كالماء أينما حلوا...",
+    "completion": "نفعوا",
+    "acceptedAnswers": [
+      "نفعوا"
+    ]
+  },
+  {
+    "id": "pr_0517",
+    "category": "عمل واجتهاد",
+    "start": "اللي يتعلم من أخطائه يسبق أقرانه...",
+    "completion": "بخطوات",
+    "acceptedAnswers": [
+      "بخطوات",
+      "بمراحل"
+    ]
+  },
+  {
+    "id": "pr_0518",
+    "category": "واقع وحياة",
+    "start": "الدار دار أبونا والغرب...",
+    "completion": "يطحنونا",
+    "acceptedAnswers": [
+      "يطحنونا",
+      "يطردونا"
+    ]
+  },
+  {
+    "id": "pr_0519",
+    "category": "حذر وتأنٍ",
+    "start": "لا تساوم على كرامتك مهما اشتدت...",
+    "completion": "الظروف",
+    "acceptedAnswers": [
+      "الظروف",
+      "الحاجة"
+    ]
+  },
+  {
+    "id": "pr_0520",
+    "category": "حذر وتأنٍ",
+    "start": "النار الصغيرة إن لم تطفئها التهمت...",
+    "completion": "البيت",
+    "acceptedAnswers": [
+      "البيت",
+      "الدار"
+    ]
+  },
+  {
+    "id": "pr_0521",
+    "category": "عمل واجتهاد",
+    "start": "الهمة العالية تذلل أصعب...",
+    "completion": "العقبات",
+    "acceptedAnswers": [
+      "العقبات",
+      "الصعاب"
+    ]
+  },
+  {
+    "id": "pr_0522",
+    "category": "حكمة وتجربة",
+    "start": "السخاء ما جاء عفواً من غير...",
+    "completion": "سؤال",
+    "acceptedAnswers": [
+      "سؤال",
+      "طلب"
+    ]
+  },
+  {
+    "id": "pr_0523",
+    "category": "واقع وحياة",
+    "start": "اللي يكبر لقمته يغص...",
+    "completion": "بها",
+    "acceptedAnswers": [
+      "بها",
+      "فيها"
+    ]
+  },
+  {
+    "id": "pr_0524",
+    "category": "واقع وحياة",
+    "start": "الحنين إلى الأوطان فطرة في كل...",
+    "completion": "إنسان",
+    "acceptedAnswers": [
+      "إنسان",
+      "انسان",
+      "كائن"
+    ]
+  },
+  {
+    "id": "pr_0525",
+    "category": "واقع وحياة",
+    "start": "طعام واحد ما يشبع...",
+    "completion": "اثنين",
+    "acceptedAnswers": [
+      "اثنين",
+      "جماعة"
+    ]
+  },
+  {
+    "id": "pr_0526",
+    "category": "واقع وحياة",
+    "start": "كل أذن لها...",
+    "completion": "خبر",
+    "acceptedAnswers": [
+      "خبر"
+    ]
+  },
+  {
+    "id": "pr_0527",
+    "category": "عمل واجتهاد",
+    "start": "لا تؤخر خطوة اليوم بحجة انتظار...",
+    "completion": "الكمال",
+    "acceptedAnswers": [
+      "الكمال",
+      "الغد"
+    ]
+  },
+  {
+    "id": "pr_0528",
+    "category": "واقع وحياة",
+    "start": "العمر لحظات تمر فلا تملأها...",
+    "completion": "بالحسرة",
+    "acceptedAnswers": [
+      "بالحسرة",
+      "بالهم"
+    ]
+  },
+  {
+    "id": "pr_0529",
+    "category": "عمل واجتهاد",
+    "start": "البناء الراسخ يحتاج أساساً...",
+    "completion": "متيناً",
+    "acceptedAnswers": [
+      "متيناً",
+      "متينا",
+      "قوياً"
+    ]
+  },
+  {
+    "id": "pr_0530",
+    "category": "حذر وتأنٍ",
+    "start": "اللي يمشي في الظلام بدون مصباح يقع في...",
+    "completion": "الحفر",
+    "acceptedAnswers": [
+      "الحفر",
+      "الحفرة"
+    ]
+  },
+  {
+    "id": "pr_0531",
+    "category": "علاقات وصداقة",
+    "start": "في كل مجلس يحفظ الكريم مكان...",
+    "completion": "ضيفه",
+    "acceptedAnswers": [
+      "ضيفه",
+      "جارِه"
+    ]
+  },
+  {
+    "id": "pr_0532",
+    "category": "عمل واجتهاد",
+    "start": "اللي يشتغل بيده يشبع ويبني...",
+    "completion": "بيته",
+    "acceptedAnswers": [
+      "بيته"
+    ]
+  },
+  {
+    "id": "pr_0533",
+    "category": "واقع وحياة",
+    "start": "من طول باله نال...",
+    "completion": "أمله",
+    "acceptedAnswers": [
+      "أمله",
+      "امله",
+      "مراده"
+    ]
+  },
+  {
+    "id": "pr_0534",
+    "category": "حذر وتأنٍ",
+    "start": "لا تراهن بمالك كله في صفقة...",
+    "completion": "واحدة",
+    "acceptedAnswers": [
+      "واحدة",
+      "واحده"
+    ]
+  },
+  {
+    "id": "pr_0535",
+    "category": "حذر وتأنٍ",
+    "start": "لا تعتمد على ذاكرتك وحدها ودوّن...",
+    "completion": "حقوقك",
+    "acceptedAnswers": [
+      "حقوقك",
+      "شروطك"
+    ]
+  },
+  {
+    "id": "pr_0536",
+    "category": "واقع وحياة",
+    "start": "الحجر في مكانه...",
+    "completion": "قنطار",
+    "acceptedAnswers": [
+      "قنطار"
+    ]
+  },
+  {
+    "id": "pr_0537",
+    "category": "واقع وحياة",
+    "start": "الشردة نص...",
+    "completion": "المرجلة",
+    "acceptedAnswers": [
+      "المرجلة",
+      "المرجله"
+    ]
+  },
+  {
+    "id": "pr_0538",
+    "category": "علاقات وصداقة",
+    "start": "من مدّ يد العون في الضيق كسب قلباً إلى...",
+    "completion": "الأبد",
+    "acceptedAnswers": [
+      "الأبد",
+      "الابد"
+    ]
+  },
+  {
+    "id": "pr_0539",
+    "category": "واقع وحياة",
+    "start": "الدنيا لا تصفو لأحد على...",
+    "completion": "حال",
+    "acceptedAnswers": [
+      "حال",
+      "دوام"
+    ]
+  },
+  {
+    "id": "pr_0540",
+    "category": "عمل واجتهاد",
+    "start": "كل صعب يهون أمام صدق...",
+    "completion": "العزيمة",
+    "acceptedAnswers": [
+      "العزيمة",
+      "العزيمه",
+      "الإرادة"
+    ]
+  },
+  {
+    "id": "pr_0541",
+    "category": "عمل واجتهاد",
+    "start": "الكسلان يشتكي قلة الحظ والمجتهد يصنع...",
+    "completion": "فرصته",
+    "acceptedAnswers": [
+      "فرصته",
+      "حظه"
+    ]
+  },
+  {
+    "id": "pr_0542",
+    "category": "عمل واجتهاد",
+    "start": "النظام في العمل يضاعف...",
+    "completion": "الإنتاج",
+    "acceptedAnswers": [
+      "الإنتاج",
+      "الانتاج",
+      "النتائج"
+    ]
+  },
+  {
+    "id": "pr_0543",
+    "category": "عمل واجتهاد",
+    "start": "التحدي الحقيقي أن تنافس...",
+    "completion": "نفسك",
+    "acceptedAnswers": [
+      "نفسك",
+      "ذاتك"
+    ]
+  },
+  {
+    "id": "pr_0544",
+    "category": "علاقات وصداقة",
+    "start": "ابتسامة صادقة تفتح مغاليق...",
+    "completion": "القلوب",
+    "acceptedAnswers": [
+      "القلوب"
+    ]
+  },
+  {
+    "id": "pr_0545",
+    "category": "عمل واجتهاد",
+    "start": "الحرفة أمان من ذل...",
+    "completion": "السؤال",
+    "acceptedAnswers": [
+      "السؤال",
+      "الحاجة"
+    ]
+  },
+  {
+    "id": "pr_0546",
+    "category": "حذر وتأنٍ",
+    "start": "تأكد من متانة الحبل قبل أن تنزل إلى...",
+    "completion": "البئر",
+    "acceptedAnswers": [
+      "البئر"
+    ]
+  },
+  {
+    "id": "pr_0547",
+    "category": "واقع وحياة",
+    "start": "المكتوب ما منه...",
+    "completion": "مهروب",
+    "acceptedAnswers": [
+      "مهروب",
+      "مفر"
+    ]
+  },
+  {
+    "id": "pr_0548",
+    "category": "حكمة وتجربة",
+    "start": "الأدب يغني عن...",
+    "completion": "النسب",
+    "acceptedAnswers": [
+      "النسب",
+      "الحسب"
+    ]
+  },
+  {
+    "id": "pr_0549",
+    "category": "علاقات وصداقة",
+    "start": "الضيف يأتي برزقه ويرحل بذنوب...",
+    "completion": "أهل البيت",
+    "acceptedAnswers": [
+      "أهل البيت",
+      "المضيف"
+    ]
+  },
+  {
+    "id": "pr_0550",
+    "category": "حكمة وتجربة",
+    "start": "الحسد يأكل الحسنات كما تأكل النار...",
+    "completion": "الحطب",
+    "acceptedAnswers": [
+      "الحطب"
+    ]
+  },
+  {
+    "id": "pr_0551",
+    "category": "علاقات وصداقة",
+    "start": "المؤمن يألف...",
+    "completion": "ويُؤلف",
+    "acceptedAnswers": [
+      "ويُؤلف",
+      "ويؤلف"
+    ]
+  },
+  {
+    "id": "pr_0552",
+    "category": "علاقات وصداقة",
+    "start": "الصديق المخلص يذكّرك بالله ويدلك على...",
+    "completion": "الصواب",
+    "acceptedAnswers": [
+      "الصواب",
+      "الخير"
+    ]
+  },
+  {
+    "id": "pr_0553",
+    "category": "علاقات وصداقة",
+    "start": "تواضع لأخيك يرفعك الله في...",
+    "completion": "عينه",
+    "acceptedAnswers": [
+      "عينه",
+      "قلبه"
+    ]
+  },
+  {
+    "id": "pr_0554",
+    "category": "واقع وحياة",
+    "start": "الفرس من...",
+    "completion": "فارسها",
+    "acceptedAnswers": [
+      "فارسها",
+      "خيالها"
+    ]
+  },
+  {
+    "id": "pr_0555",
+    "category": "حذر وتأنٍ",
+    "start": "لا ترفع سقف التوقعات كي لا تصدمك...",
+    "completion": "الحقائق",
+    "acceptedAnswers": [
+      "الحقائق",
+      "النتائج"
+    ]
+  },
+  {
+    "id": "pr_0556",
+    "category": "عمل واجتهاد",
+    "start": "العمل الدؤوب يصنع من الحلم...",
+    "completion": "حقيقة",
+    "acceptedAnswers": [
+      "حقيقة",
+      "حقيقه",
+      "واقعاً"
+    ]
+  },
+  {
+    "id": "pr_0557",
+    "category": "علاقات وصداقة",
+    "start": "أقرب الناس منك من يشعر بحزنك دون أن...",
+    "completion": "تتكلم",
+    "acceptedAnswers": [
+      "تتكلم",
+      "تشكي"
+    ]
+  },
+  {
+    "id": "pr_0558",
+    "category": "حذر وتأنٍ",
+    "start": "السهم إذا انطلق لا يعود إلى...",
+    "completion": "القوس",
+    "acceptedAnswers": [
+      "القوس"
+    ]
+  },
+  {
+    "id": "pr_0559",
+    "category": "واقع وحياة",
+    "start": "الصيت ولا...",
+    "completion": "الغنى",
+    "acceptedAnswers": [
+      "الغنى"
+    ]
+  },
+  {
+    "id": "pr_0560",
+    "category": "حكمة وتجربة",
+    "start": "ثلاثة لا يعرفون إلا عند الغضب الحليم والشجاع...",
+    "completion": "والأخ",
+    "acceptedAnswers": [
+      "والأخ",
+      "والاخ",
+      "والصديق"
+    ]
+  },
+  {
+    "id": "pr_0561",
+    "category": "واقع وحياة",
+    "start": "المعرفة في السفر تساوي ألف...",
+    "completion": "كتاب",
+    "acceptedAnswers": [
+      "كتاب"
+    ]
+  },
+  {
+    "id": "pr_0562",
+    "category": "علاقات وصداقة",
+    "start": "أحب الناس إلى الله أنفعهم...",
+    "completion": "لعباده",
+    "acceptedAnswers": [
+      "لعباده",
+      "للناس"
+    ]
+  },
+  {
+    "id": "pr_0563",
+    "category": "واقع وحياة",
+    "start": "الحزن يذوب بمرور...",
+    "completion": "الأيام",
+    "acceptedAnswers": [
+      "الأيام",
+      "الايام",
+      "الزمن"
+    ]
+  },
+  {
+    "id": "pr_0564",
+    "category": "حذر وتأنٍ",
+    "start": "من استرخص المشورة أغلى ثمن...",
+    "completion": "الخطأ",
+    "acceptedAnswers": [
+      "الخطأ",
+      "الخسارة"
+    ]
+  },
+  {
+    "id": "pr_0565",
+    "category": "واقع وحياة",
+    "start": "اللي يبني مجده على أنقاض غيره يسقط...",
+    "completion": "سريعاً",
+    "acceptedAnswers": [
+      "سريعاً",
+      "سريعا",
+      "قريباً"
+    ]
+  },
+  {
+    "id": "pr_0566",
+    "category": "عمل واجتهاد",
+    "start": "من تعوّد الكسل استثقل أيسر...",
+    "completion": "المهام",
+    "acceptedAnswers": [
+      "المهام",
+      "الأعمال"
+    ]
+  },
+  {
+    "id": "pr_0567",
+    "category": "حذر وتأنٍ",
+    "start": "احذر مدح من لا تعرفه فقد يريد...",
+    "completion": "أخذ مالك",
+    "acceptedAnswers": [
+      "أخذ مالك",
+      "مصلحة"
+    ]
+  },
+  {
+    "id": "pr_0568",
+    "category": "حكمة وتجربة",
+    "start": "إن الله يمهل ولا...",
+    "completion": "يهمل",
+    "acceptedAnswers": [
+      "يهمل"
+    ]
+  },
+  {
+    "id": "pr_0569",
+    "category": "واقع وحياة",
+    "start": "النحلة ما تحط إلا على...",
+    "completion": "الورد",
+    "acceptedAnswers": [
+      "الورد",
+      "الزهر"
+    ]
+  },
+  {
+    "id": "pr_0570",
+    "category": "علاقات وصداقة",
+    "start": "النصيحة الصادقة هدية لا يقدرها إلا...",
+    "completion": "العاقل",
+    "acceptedAnswers": [
+      "العاقل",
+      "الحكيم"
+    ]
+  },
+  {
+    "id": "pr_0571",
+    "category": "حكمة وتجربة",
+    "start": "الرجوع إلى الحق خير من التمادي في...",
+    "completion": "الباطل",
+    "acceptedAnswers": [
+      "الباطل",
+      "الخطأ"
+    ]
+  },
+  {
+    "id": "pr_0572",
+    "category": "علاقات وصداقة",
+    "start": "ما طابت المجالس إلا بأهل...",
+    "completion": "الفضل",
+    "acceptedAnswers": [
+      "الفضل",
+      "الأدب",
+      "الذكر"
+    ]
+  },
+  {
+    "id": "pr_0573",
+    "category": "واقع وحياة",
+    "start": "الضرس الموجوع ما يرتاح إلا...",
+    "completion": "بخلعه",
+    "acceptedAnswers": [
+      "بخلعه",
+      "بقلعه"
+    ]
+  },
+  {
+    "id": "pr_0574",
+    "category": "واقع وحياة",
+    "start": "صغير القوم قد يسودهم...",
+    "completion": "بعلمه",
+    "acceptedAnswers": [
+      "بعلمه",
+      "بأخلاقه"
+    ]
+  },
+  {
+    "id": "pr_0575",
+    "category": "حكمة وتجربة",
+    "start": "تُقاس عظمة العقول بما تشغله من...",
+    "completion": "أفكار",
+    "acceptedAnswers": [
+      "أفكار",
+      "افكار",
+      "قضايا"
+    ]
+  },
+  {
+    "id": "pr_0576",
+    "category": "علاقات وصداقة",
+    "start": "جمال الوجه يزول وجمال الأخلاق...",
+    "completion": "يدوم",
+    "acceptedAnswers": [
+      "يدوم",
+      "يبقى"
+    ]
+  },
+  {
+    "id": "pr_0577",
+    "category": "حكمة وتجربة",
+    "start": "لا يُصلح الناس فوضى لا سراة...",
+    "completion": "لهم",
+    "acceptedAnswers": [
+      "لهم"
+    ]
+  },
+  {
+    "id": "pr_0578",
+    "category": "علاقات وصداقة",
+    "start": "اجعل قلبك صافياً تنم...",
+    "completion": "مطمئناً",
+    "acceptedAnswers": [
+      "مطمئناً",
+      "مطمئنا",
+      "مرتاحاً"
+    ]
+  },
+  {
+    "id": "pr_0579",
+    "category": "حذر وتأنٍ",
+    "start": "لا تتحدث في غضبك فالكلمات الجارحة تترك...",
+    "completion": "أثراً",
+    "acceptedAnswers": [
+      "أثراً",
+      "أثرا",
+      "ندبة"
+    ]
+  },
+  {
+    "id": "pr_0580",
+    "category": "حذر وتأنٍ",
+    "start": "من خالط اللصوص اتُّهم في...",
+    "completion": "أمانته",
+    "acceptedAnswers": [
+      "أمانته",
+      "امانته",
+      "سمعته"
+    ]
+  },
+  {
+    "id": "pr_0581",
+    "category": "واقع وحياة",
+    "start": "من رضى بقسمة الله عاش...",
+    "completion": "غنياً",
+    "acceptedAnswers": [
+      "غنياً",
+      "غنيا",
+      "سعيداً"
+    ]
+  },
+  {
+    "id": "pr_0582",
+    "category": "علاقات وصداقة",
+    "start": "الأم قلب ينبض بالحنان ولا يعرف...",
+    "completion": "الكلل",
+    "acceptedAnswers": [
+      "الكلل",
+      "الملل",
+      "النسيان"
+    ]
+  },
+  {
+    "id": "pr_0583",
+    "category": "علاقات وصداقة",
+    "start": "لا تتكبر على من ساعدك يوماً وقت...",
+    "completion": "حاجتك",
+    "acceptedAnswers": [
+      "حاجتك",
+      "ضعفك"
+    ]
+  },
+  {
+    "id": "pr_0584",
+    "category": "عمل واجتهاد",
+    "start": "طريق النجاح مفروش بالجد لا...",
+    "completion": "بالكسل",
+    "acceptedAnswers": [
+      "بالكسل",
+      "بالراحة"
+    ]
+  },
+  {
+    "id": "pr_0585",
+    "category": "عمل واجتهاد",
+    "start": "اللي يبغى العسل يصبر على...",
+    "completion": "الشمع",
+    "acceptedAnswers": [
+      "الشمع",
+      "التعب"
+    ]
+  },
+  {
+    "id": "pr_0586",
+    "category": "حكمة وتجربة",
+    "start": "المؤمن مرآة...",
+    "completion": "أخيه",
+    "acceptedAnswers": [
+      "أخيه",
+      "اخيه"
+    ]
+  },
+  {
+    "id": "pr_0587",
+    "category": "واقع وحياة",
+    "start": "السعادة قرار ينبع من داخل...",
+    "completion": "النفس",
+    "acceptedAnswers": [
+      "النفس",
+      "القلب"
+    ]
+  },
+  {
+    "id": "pr_0588",
+    "category": "حذر وتأنٍ",
+    "start": "لا تضحك في مجلس لا تعرف...",
+    "completion": "أهله",
+    "acceptedAnswers": [
+      "أهله",
+      "حاله"
+    ]
+  },
+  {
+    "id": "pr_0589",
+    "category": "عمل واجتهاد",
+    "start": "أعظم الإنجازات تبدأ بفكرة...",
+    "completion": "صادقة",
+    "acceptedAnswers": [
+      "صادقة",
+      "صادقه",
+      "صغيرة"
+    ]
+  },
+  {
+    "id": "pr_0590",
+    "category": "واقع وحياة",
+    "start": "يا شاري الدون بالدون تحسبنك...",
+    "completion": "غابني",
+    "acceptedAnswers": [
+      "غابني",
+      "ربحت"
+    ]
+  },
+  {
+    "id": "pr_0591",
+    "category": "علاقات وصداقة",
+    "start": "لا تقطع حبال الود بسبب لحظة...",
+    "completion": "غضب",
+    "acceptedAnswers": [
+      "غضب",
+      "عتاب"
+    ]
+  },
+  {
+    "id": "pr_0592",
+    "category": "حكمة وتجربة",
+    "start": "العافية تاج على رؤوس...",
+    "completion": "الأصحاء",
+    "acceptedAnswers": [
+      "الأصحاء",
+      "الاصحاء"
+    ]
+  },
+  {
+    "id": "pr_0593",
+    "category": "علاقات وصداقة",
+    "start": "اللي ينسى فضل أهله تضيع عليه...",
+    "completion": "بركتهم",
+    "acceptedAnswers": [
+      "بركتهم",
+      "محبتهم"
+    ]
+  },
+  {
+    "id": "pr_0594",
+    "category": "علاقات وصداقة",
+    "start": "حسن الاستماع للغير نصف...",
+    "completion": "الأدب",
+    "acceptedAnswers": [
+      "الأدب",
+      "الادب",
+      "المودة"
+    ]
+  },
+  {
+    "id": "pr_0595",
+    "category": "حكمة وتجربة",
+    "start": "القراءة غذاء...",
+    "completion": "العقول",
+    "acceptedAnswers": [
+      "العقول",
+      "الروح"
+    ]
+  },
+  {
+    "id": "pr_0596",
+    "category": "حذر وتأنٍ",
+    "start": "اللي ما يحسب حساب الريح يضيع...",
+    "completion": "شراعه",
+    "acceptedAnswers": [
+      "شراعه",
+      "مركبه"
+    ]
+  },
+  {
+    "id": "pr_0597",
+    "category": "واقع وحياة",
+    "start": "الحسود في عينه...",
+    "completion": "عود",
+    "acceptedAnswers": [
+      "عود"
+    ]
+  },
+  {
+    "id": "pr_0598",
+    "category": "حذر وتأنٍ",
+    "start": "القليل المدروس خير من الاندفاع...",
+    "completion": "الأعمى",
+    "acceptedAnswers": [
+      "الأعمى",
+      "الاعمى"
+    ]
+  },
+  {
+    "id": "pr_0599",
+    "category": "حذر وتأنٍ",
+    "start": "البخيل يحرس ماله والغافل يضيع...",
+    "completion": "ثروته",
+    "acceptedAnswers": [
+      "ثروته",
+      "رزقه"
+    ]
+  },
+  {
+    "id": "pr_0600",
+    "category": "عمل واجتهاد",
+    "start": "الأفكار بلا تنفيذ مجرد...",
+    "completion": "أحلام",
+    "acceptedAnswers": [
+      "أحلام",
+      "احلام",
+      "خيال"
+    ]
+  },
+  {
+    "id": "pr_0601",
+    "category": "واقع وحياة",
+    "start": "لا تعايرني ولا أعايرك الهم...",
+    "completion": "طايلني وطايلك",
+    "acceptedAnswers": [
+      "طايلني وطايلك",
+      "طايلك"
+    ]
+  },
+  {
+    "id": "pr_0602",
+    "category": "حذر وتأنٍ",
+    "start": "الغرق في التفاصيل التافهة ينسيك الهدف...",
+    "completion": "الكبير",
+    "acceptedAnswers": [
+      "الكبير",
+      "الأساسي"
+    ]
+  },
+  {
+    "id": "pr_0603",
+    "category": "علاقات وصداقة",
+    "start": "الصداقة الحقيقية لا تصدأ مهما طال...",
+    "completion": "الغياب",
+    "acceptedAnswers": [
+      "الغياب",
+      "الزمان"
+    ]
+  },
+  {
+    "id": "pr_0604",
+    "category": "حكمة وتجربة",
+    "start": "إذا انتهى الكلام بدأ دور...",
+    "completion": "الفعل",
+    "acceptedAnswers": [
+      "الفعل",
+      "العمل"
+    ]
+  },
+  {
+    "id": "pr_0605",
+    "category": "علاقات وصداقة",
+    "start": "الوفاء للوالدين بركة في...",
+    "completion": "الأولاد",
+    "acceptedAnswers": [
+      "الأولاد",
+      "الابناء",
+      "الحياة"
+    ]
+  },
+  {
+    "id": "pr_0606",
+    "category": "علاقات وصداقة",
+    "start": "لا تحقرن من المعروف...",
+    "completion": "شيئاً",
+    "acceptedAnswers": [
+      "شيئاً",
+      "شيئا",
+      "شيء"
+    ]
+  },
+  {
+    "id": "pr_0607",
+    "category": "واقع وحياة",
+    "start": "لو كان فيه خير ما رماه...",
+    "completion": "الطير",
+    "acceptedAnswers": [
+      "الطير"
+    ]
+  },
+  {
+    "id": "pr_0608",
+    "category": "حكمة وتجربة",
+    "start": "السكوت عن السفيه...",
+    "completion": "جواب",
+    "acceptedAnswers": [
+      "جواب",
+      "رد"
+    ]
+  },
+  {
+    "id": "pr_0609",
+    "category": "علاقات وصداقة",
+    "start": "الود الصافي يبقى حياً وإن تغيرت...",
+    "completion": "الظروف",
+    "acceptedAnswers": [
+      "الظروف",
+      "الأحوال"
+    ]
+  },
+  {
+    "id": "pr_0610",
+    "category": "حذر وتأنٍ",
+    "start": "لا تسلم قيادة سفينتك لمن يجهل...",
+    "completion": "البحر",
+    "acceptedAnswers": [
+      "البحر",
+      "الإبحار"
+    ]
+  },
+  {
+    "id": "pr_0611",
+    "category": "علاقات وصداقة",
+    "start": "البيوت العامرة تُبنى على المودة...",
+    "completion": "والرحمة",
+    "acceptedAnswers": [
+      "والرحمة",
+      "والرحمه"
+    ]
+  },
+  {
+    "id": "pr_0612",
+    "category": "حذر وتأنٍ",
+    "start": "اللي يستهين بخصمه يخسر قبل...",
+    "completion": "المعركة",
+    "acceptedAnswers": [
+      "المعركة",
+      "المعركه"
+    ]
+  },
+  {
+    "id": "pr_0613",
+    "category": "عمل واجتهاد",
+    "start": "من زرع الصبر في أرض الكفاح حصد...",
+    "completion": "النجاح",
+    "acceptedAnswers": [
+      "النجاح"
+    ]
+  },
+  {
+    "id": "pr_0614",
+    "category": "علاقات وصداقة",
+    "start": "الكلمة اللينة تكسبك ما لا تكسبه...",
+    "completion": "القوة",
+    "acceptedAnswers": [
+      "القوة",
+      "القوه",
+      "الشدة"
+    ]
+  },
+  {
+    "id": "pr_0615",
+    "category": "حذر وتأنٍ",
+    "start": "لا تتبع كل ناعق ولا تصدق كل...",
+    "completion": "حالف",
+    "acceptedAnswers": [
+      "حالف",
+      "مدعي"
+    ]
+  },
+  {
+    "id": "pr_0616",
+    "category": "عمل واجتهاد",
+    "start": "أقصر طريق للإتقان كثرة...",
+    "completion": "الممارسة",
+    "acceptedAnswers": [
+      "الممارسة",
+      "الممارسه",
+      "التجربة"
+    ]
+  },
+  {
+    "id": "pr_0617",
+    "category": "حذر وتأنٍ",
+    "start": "تحرَّ الصدق في الشراء والبيع تحفظ...",
+    "completion": "بركتك",
+    "acceptedAnswers": [
+      "بركتك",
+      "رزقك"
+    ]
+  },
+  {
+    "id": "pr_0618",
+    "category": "حكمة وتجربة",
+    "start": "لا يُقاس الرجل بطول قامته بل برجاحة...",
+    "completion": "عقله",
+    "acceptedAnswers": [
+      "عقله"
+    ]
+  },
+  {
+    "id": "pr_0619",
+    "category": "واقع وحياة",
+    "start": "الكريم يأكل ماله واللئيم يأكل ماله...",
+    "completion": "الورثة",
+    "acceptedAnswers": [
+      "الورثة",
+      "الغير"
+    ]
+  },
+  {
+    "id": "pr_0620",
+    "category": "واقع وحياة",
+    "start": "اللي يدعي الكمال يفضحه أول...",
+    "completion": "اختبار",
+    "acceptedAnswers": [
+      "اختبار",
+      "موقف"
+    ]
+  },
+  {
+    "id": "pr_0621",
+    "category": "علاقات وصداقة",
+    "start": "من أكرم الكريم ملك...",
+    "completion": "قلبه",
+    "acceptedAnswers": [
+      "قلبه",
+      "وده"
+    ]
+  },
+  {
+    "id": "pr_0622",
+    "category": "حذر وتأنٍ",
+    "start": "اللي يخلط الجد بالهزل يضيع...",
+    "completion": "وقته",
+    "acceptedAnswers": [
+      "وقته",
+      "هيبته"
+    ]
+  },
+  {
+    "id": "pr_0623",
+    "category": "علاقات وصداقة",
+    "start": "صفاء النية يجمع حولك أطيب...",
+    "completion": "الناس",
+    "acceptedAnswers": [
+      "الناس",
+      "القلوب"
+    ]
+  },
+  {
+    "id": "pr_0624",
+    "category": "حذر وتأنٍ",
+    "start": "التسرع في الثقة يفتح باب...",
+    "completion": "الخيانة",
+    "acceptedAnswers": [
+      "الخيانة",
+      "الخيانه"
+    ]
+  },
+  {
+    "id": "pr_0625",
+    "category": "حذر وتأنٍ",
+    "start": "من اقترب من النار لم يسلم من...",
+    "completion": "شرارها",
+    "acceptedAnswers": [
+      "شرارها",
+      "دخانها"
+    ]
+  },
+  {
+    "id": "pr_0626",
+    "category": "علاقات وصداقة",
+    "start": "الكرم شجرة أصلها في الجنة وفروعها في...",
+    "completion": "الدنيا",
+    "acceptedAnswers": [
+      "الدنيا"
+    ]
+  },
+  {
+    "id": "pr_0627",
+    "category": "واقع وحياة",
+    "start": "اللي يعيش بالحيلة يموت...",
+    "completion": "بالفقر",
+    "acceptedAnswers": [
+      "بالفقر",
+      "بالندم"
+    ]
+  },
+  {
+    "id": "pr_0628",
+    "category": "عمل واجتهاد",
+    "start": "القمة تتسع لكل من صعد إليها...",
+    "completion": "بشرف",
+    "acceptedAnswers": [
+      "بشرف",
+      "بجهد"
+    ]
+  },
+  {
+    "id": "pr_0629",
+    "category": "حكمة وتجربة",
+    "start": "مقتل الرجل بين...",
+    "completion": "فكيه",
+    "acceptedAnswers": [
+      "فكيه",
+      "لسانه"
+    ]
+  },
+  {
+    "id": "pr_0630",
+    "category": "واقع وحياة",
+    "start": "أقرع ونزهي وشايل في جيبه...",
+    "completion": "مشط",
+    "acceptedAnswers": [
+      "مشط"
+    ]
+  },
+  {
+    "id": "pr_0631",
+    "category": "حذر وتأنٍ",
+    "start": "الهدوء وقت الأزمة نصف...",
+    "completion": "الحل",
+    "acceptedAnswers": [
+      "الحل",
+      "النجاة"
+    ]
+  },
+  {
+    "id": "pr_0632",
+    "category": "حكمة وتجربة",
+    "start": "أول العلم الصمت والثاني حسن...",
+    "completion": "الاستماع",
+    "acceptedAnswers": [
+      "الاستماع",
+      "السماع"
+    ]
+  },
+  {
+    "id": "pr_0633",
+    "category": "عمل واجتهاد",
+    "start": "المعرفة قوة إذا اقترنت...",
+    "completion": "بالعمل",
+    "acceptedAnswers": [
+      "بالعمل",
+      "بالتطبيق"
+    ]
+  },
+  {
+    "id": "pr_0634",
+    "category": "عمل واجتهاد",
+    "start": "البداية القوية تحتاج نفساً...",
+    "completion": "طويلاً",
+    "acceptedAnswers": [
+      "طويلاً",
+      "طويلا",
+      "طويل"
+    ]
+  },
+  {
+    "id": "pr_0635",
+    "category": "حكمة وتجربة",
+    "start": "من استعان بالعقل سلم من...",
+    "completion": "الزلل",
+    "acceptedAnswers": [
+      "الزلل",
+      "الخطأ"
+    ]
+  },
+  {
+    "id": "pr_0636",
+    "category": "علاقات وصداقة",
+    "start": "ما اجتمع قلبان على الصدق إلا بارك الله في...",
+    "completion": "أخوتهما",
+    "acceptedAnswers": [
+      "أخوتهما",
+      "صحبتهما"
+    ]
+  },
+  {
+    "id": "pr_0637",
+    "category": "عمل واجتهاد",
+    "start": "التخطيط الجيد نصف...",
+    "completion": "النجاح",
+    "acceptedAnswers": [
+      "النجاح",
+      "الطريق"
+    ]
+  },
+  {
+    "id": "pr_0638",
+    "category": "حكمة وتجربة",
+    "start": "النعمة إذا شكرت...",
+    "completion": "قرت",
+    "acceptedAnswers": [
+      "قرت",
+      "دامت",
+      "زادت"
+    ]
+  },
+  {
+    "id": "pr_0639",
+    "category": "حذر وتأنٍ",
+    "start": "لا تشرب من ماء راكد ما دامت أمامك...",
+    "completion": "الأنهار",
+    "acceptedAnswers": [
+      "الأنهار",
+      "الانهار",
+      "العيون"
+    ]
+  },
+  {
+    "id": "pr_0640",
+    "category": "حذر وتأنٍ",
+    "start": "إياك ومواطن الريبة فإنها تجلب...",
+    "completion": "الظنون",
+    "acceptedAnswers": [
+      "الظنون",
+      "التهم"
+    ]
+  },
+  {
+    "id": "pr_0641",
+    "category": "واقع وحياة",
+    "start": "موسم الحصاد يفضح جهد...",
+    "completion": "الفلاح",
+    "acceptedAnswers": [
+      "الفلاح",
+      "المزارع"
+    ]
+  },
+  {
+    "id": "pr_0642",
+    "category": "عمل واجتهاد",
+    "start": "من لم يزرع في الربيع لن يحصد في...",
+    "completion": "الخريف",
+    "acceptedAnswers": [
+      "الخريف",
+      "الصيف"
+    ]
+  },
+  {
+    "id": "pr_0643",
+    "category": "واقع وحياة",
+    "start": "اللي ما يعز نفسه ما يعزه...",
+    "completion": "الناس",
+    "acceptedAnswers": [
+      "الناس",
+      "أحد"
+    ]
+  },
+  {
+    "id": "pr_0644",
+    "category": "علاقات وصداقة",
+    "start": "المودة بين الإخوة حصن من...",
+    "completion": "الضعف",
+    "acceptedAnswers": [
+      "الضعف",
+      "الفتن"
+    ]
+  },
+  {
+    "id": "pr_0645",
+    "category": "عمل واجتهاد",
+    "start": "من أصلح أدواته أنجز عمله...",
+    "completion": "بسرعة",
+    "acceptedAnswers": [
+      "بسرعة",
+      "بإتقان"
+    ]
+  },
+  {
+    "id": "pr_0646",
+    "category": "حذر وتأنٍ",
+    "start": "الإفراط في الثقة يفتح ثغرة...",
+    "completion": "للغدر",
+    "acceptedAnswers": [
+      "للغدر",
+      "للندم"
+    ]
+  },
+  {
+    "id": "pr_0647",
+    "category": "واقع وحياة",
+    "start": "الشبع بعد الجوع يغني عن...",
+    "completion": "الموائد",
+    "acceptedAnswers": [
+      "الموائد",
+      "الولائم"
+    ]
+  },
+  {
+    "id": "pr_0648",
+    "category": "علاقات وصداقة",
+    "start": "المعروف إذا زاد عند اللئام أورث...",
+    "completion": "الطمع",
+    "acceptedAnswers": [
+      "الطمع",
+      "الجحود"
+    ]
+  },
+  {
+    "id": "pr_0649",
+    "category": "عمل واجتهاد",
+    "start": "كل خبرة تكتسبها اليوم ذخيرة...",
+    "completion": "للغد",
+    "acceptedAnswers": [
+      "للغد",
+      "للمستقبل"
+    ]
+  },
+  {
+    "id": "pr_0650",
+    "category": "حكمة وتجربة",
+    "start": "الدهر يوم لك ويوم...",
+    "completion": "لغيرك",
+    "acceptedAnswers": [
+      "لغيرك"
+    ]
+  },
+  {
+    "id": "pr_0651",
+    "category": "عمل واجتهاد",
+    "start": "المشوار الطويل يطويه خطو...",
+    "completion": "ثابت",
+    "acceptedAnswers": [
+      "ثابت",
+      "مستمر"
+    ]
+  },
+  {
+    "id": "pr_0652",
+    "category": "حكمة وتجربة",
+    "start": "من جهل شيئاً...",
+    "completion": "عاداه",
+    "acceptedAnswers": [
+      "عاداه"
+    ]
+  },
+  {
+    "id": "pr_0653",
+    "category": "واقع وحياة",
+    "start": "العلم نور والجهل...",
+    "completion": "ظلام",
+    "acceptedAnswers": [
+      "ظلام"
+    ]
+  },
+  {
+    "id": "pr_0654",
+    "category": "حكمة وتجربة",
+    "start": "أشرف الغنى ترك...",
+    "completion": "المُنى",
+    "acceptedAnswers": [
+      "المُنى",
+      "المنى"
+    ]
+  },
+  {
+    "id": "pr_0655",
+    "category": "واقع وحياة",
+    "start": "اللي ما يشرب من يد الناس ما يرتوي من...",
+    "completion": "مطرهم",
+    "acceptedAnswers": [
+      "مطرهم",
+      "بئرهم"
+    ]
+  },
+  {
+    "id": "pr_0656",
+    "category": "حكمة وتجربة",
+    "start": "استعن على قضاء الحوائج...",
+    "completion": "بالكتمان",
+    "acceptedAnswers": [
+      "بالكتمان"
+    ]
+  },
+  {
+    "id": "pr_0657",
+    "category": "علاقات وصداقة",
+    "start": "من تناسى زلة صديقه عاش...",
+    "completion": "مرتاحاً",
+    "acceptedAnswers": [
+      "مرتاحاً",
+      "مرتاحا",
+      "سعيداً"
+    ]
+  },
+  {
+    "id": "pr_0658",
+    "category": "عمل واجتهاد",
+    "start": "إذا تعبت من السفر فتذكر لذة...",
+    "completion": "الوصول",
+    "acceptedAnswers": [
+      "الوصول"
+    ]
+  },
+  {
+    "id": "pr_0659",
+    "category": "علاقات وصداقة",
+    "start": "القريب من قربت مودته وإن بعد...",
+    "completion": "نسبه",
+    "acceptedAnswers": [
+      "نسبه",
+      "مكانه"
+    ]
+  },
+  {
+    "id": "pr_0660",
+    "category": "حكمة وتجربة",
+    "start": "من جعل نفسه عظماً أكلته...",
+    "completion": "الكلاب",
+    "acceptedAnswers": [
+      "الكلاب"
+    ]
+  },
+  {
+    "id": "pr_0661",
+    "category": "حكمة وتجربة",
+    "start": "اللسان ترجمان...",
+    "completion": "القلب",
+    "acceptedAnswers": [
+      "القلب",
+      "العقل"
+    ]
+  },
+  {
+    "id": "pr_0662",
+    "category": "حذر وتأنٍ",
+    "start": "التأني في الاختيار يريحك طوال...",
+    "completion": "العمر",
+    "acceptedAnswers": [
+      "العمر"
+    ]
+  },
+  {
+    "id": "pr_0663",
+    "category": "حذر وتأنٍ",
+    "start": "من لم يستشر ندم عند...",
+    "completion": "الخطأ",
+    "acceptedAnswers": [
+      "الخطأ",
+      "الزلل"
+    ]
+  },
+  {
+    "id": "pr_0664",
+    "category": "عمل واجتهاد",
+    "start": "لا تخشَ البداية الصغيرة فالجبال من...",
+    "completion": "الحصى",
+    "acceptedAnswers": [
+      "الحصى",
+      "صغار الحجارة"
+    ]
+  },
+  {
+    "id": "pr_0665",
+    "category": "علاقات وصداقة",
+    "start": "الصحبة لا تُقاس بطول المدة بل بصدق...",
+    "completion": "المواقف",
+    "acceptedAnswers": [
+      "المواقف",
+      "الوفاء"
+    ]
+  },
+  {
+    "id": "pr_0666",
+    "category": "عمل واجتهاد",
+    "start": "النهوض بعد السقوط دليل قوة...",
+    "completion": "الإرادة",
+    "acceptedAnswers": [
+      "الإرادة",
+      "الارادة",
+      "العزيمة"
+    ]
+  },
+  {
+    "id": "pr_0667",
+    "category": "عمل واجتهاد",
+    "start": "من استعان بالمشورة في عمله قلّ...",
+    "completion": "خطؤه",
+    "acceptedAnswers": [
+      "خطؤه",
+      "خطأه"
+    ]
+  },
+  {
+    "id": "pr_0668",
+    "category": "واقع وحياة",
+    "start": "كثير الكلام قليل...",
+    "completion": "الأفعال",
+    "acceptedAnswers": [
+      "الأفعال",
+      "الافعال",
+      "الفعل"
+    ]
+  },
+  {
+    "id": "pr_0669",
+    "category": "حذر وتأنٍ",
+    "start": "تذكر أن الجدار المائل يهدد من...",
+    "completion": "تحته",
+    "acceptedAnswers": [
+      "تحته",
+      "يستند إليه"
+    ]
+  },
+  {
+    "id": "pr_0670",
+    "category": "علاقات وصداقة",
+    "start": "شرف المؤمن في عفوه وصدق...",
+    "completion": "معاملته",
+    "acceptedAnswers": [
+      "معاملته",
+      "حديثه"
+    ]
+  },
+  {
+    "id": "pr_0671",
+    "category": "حكمة وتجربة",
+    "start": "الوفاء بالعهد من صفات...",
+    "completion": "الأحرار",
+    "acceptedAnswers": [
+      "الأحرار",
+      "الاحرار",
+      "الكرام"
+    ]
+  },
+  {
+    "id": "pr_0672",
+    "category": "حكمة وتجربة",
+    "start": "ما كل من يقرأ الحروف يدرك...",
+    "completion": "المعاني",
+    "acceptedAnswers": [
+      "المعاني",
+      "معناها"
+    ]
+  },
+  {
+    "id": "pr_0673",
+    "category": "حذر وتأنٍ",
+    "start": "من باع دينه لدنياه خسر...",
+    "completion": "الجميع",
+    "acceptedAnswers": [
+      "الجميع",
+      "الاثنين"
+    ]
+  },
+  {
+    "id": "pr_0674",
+    "category": "واقع وحياة",
+    "start": "كلمة الحق ثقيلة على أذن...",
+    "completion": "الظالم",
+    "acceptedAnswers": [
+      "الظالم",
+      "المبطل"
+    ]
+  },
+  {
+    "id": "pr_0675",
+    "category": "واقع وحياة",
+    "start": "الدنيا مزرعة...",
+    "completion": "للآخرة",
+    "acceptedAnswers": [
+      "للآخرة",
+      "للاخرة",
+      "الأعمال"
+    ]
+  },
+  {
+    "id": "pr_0676",
+    "category": "حكمة وتجربة",
+    "start": "لا خير في لذة تعقبها...",
+    "completion": "ندامة",
+    "acceptedAnswers": [
+      "ندامة",
+      "ندامه",
+      "حسرة"
+    ]
+  },
+  {
+    "id": "pr_0677",
+    "category": "عمل واجتهاد",
+    "start": "من واظب على القراءة اتسعت...",
+    "completion": "مداركه",
+    "acceptedAnswers": [
+      "مداركه",
+      "آفاقه"
+    ]
+  },
+  {
+    "id": "pr_0678",
+    "category": "حكمة وتجربة",
+    "start": "العدل أساس...",
+    "completion": "الملك",
+    "acceptedAnswers": [
+      "الملك",
+      "الحكم"
+    ]
+  },
+  {
+    "id": "pr_0679",
+    "category": "حكمة وتجربة",
+    "start": "ما هلك امرؤ عرف...",
+    "completion": "قدره",
+    "acceptedAnswers": [
+      "قدره",
+      "حده"
+    ]
+  },
+  {
+    "id": "pr_0680",
+    "category": "علاقات وصداقة",
+    "start": "المستشير معان والمستشار...",
+    "completion": "مؤتمن",
+    "acceptedAnswers": [
+      "مؤتمن",
+      "موتمن"
+    ]
+  },
+  {
+    "id": "pr_0681",
+    "category": "حذر وتأنٍ",
+    "start": "لا تحكم على الكتاب من...",
+    "completion": "غلافه",
+    "acceptedAnswers": [
+      "غلافه"
+    ]
+  },
+  {
+    "id": "pr_0682",
+    "category": "حذر وتأنٍ",
+    "start": "الأمور المتروكة للصدفة نادراً ما تأتي...",
+    "completion": "بنجاح",
+    "acceptedAnswers": [
+      "بنجاح",
+      "بخير"
+    ]
+  },
+  {
+    "id": "pr_0683",
+    "category": "واقع وحياة",
+    "start": "البرد القارس يعلم قيمة...",
+    "completion": "الدفء",
+    "acceptedAnswers": [
+      "الدفء"
+    ]
+  },
+  {
+    "id": "pr_0684",
+    "category": "حكمة وتجربة",
+    "start": "ما استغنى أحد بالمال عن...",
+    "completion": "العقل",
+    "acceptedAnswers": [
+      "العقل"
+    ]
+  },
+  {
+    "id": "pr_0685",
+    "category": "عمل واجتهاد",
+    "start": "قليل من الصبر يبدل التعب إلى...",
+    "completion": "فخر",
+    "acceptedAnswers": [
+      "فخر",
+      "فرح"
+    ]
+  },
+  {
+    "id": "pr_0686",
+    "category": "عمل واجتهاد",
+    "start": "لا تبحث عن الأعذار بل ابحث عن...",
+    "completion": "الحلول",
+    "acceptedAnswers": [
+      "الحلول"
+    ]
+  },
+  {
+    "id": "pr_0687",
+    "category": "عمل واجتهاد",
+    "start": "من غامر في سبيل المجد نال...",
+    "completion": "الشرف",
+    "acceptedAnswers": [
+      "الشرف",
+      "المبتغى"
+    ]
+  },
+  {
+    "id": "pr_0688",
+    "category": "حذر وتأنٍ",
+    "start": "إغلاق باب الفتنة أسهل من...",
+    "completion": "إطفائها",
+    "acceptedAnswers": [
+      "إطفائها",
+      "اطفائها",
+      "علاجها"
+    ]
+  },
+  {
+    "id": "pr_0689",
+    "category": "علاقات وصداقة",
+    "start": "إذا أردت أن يدوم الود فاقبل...",
+    "completion": "العذر",
+    "acceptedAnswers": [
+      "العذر"
+    ]
+  },
+  {
+    "id": "pr_0690",
+    "category": "عمل واجتهاد",
+    "start": "السعي في الرزق عبادة ترفع قدر...",
+    "completion": "صاحبها",
+    "acceptedAnswers": [
+      "صاحبها",
+      "الإنسان"
+    ]
+  },
+  {
+    "id": "pr_0691",
+    "category": "حكمة وتجربة",
+    "start": "لا تقل أصلي وفصلي أبداً إنما أصل الفتى ما قد...",
+    "completion": "حصل",
+    "acceptedAnswers": [
+      "حصل"
+    ]
+  },
+  {
+    "id": "pr_0692",
+    "category": "حذر وتأنٍ",
+    "start": "تجنب الجدال مع الجاهل فإنه يغلبك...",
+    "completion": "بصوته",
+    "acceptedAnswers": [
+      "بصوته",
+      "بعناده"
+    ]
+  },
+  {
+    "id": "pr_0693",
+    "category": "حذر وتأنٍ",
+    "start": "السر إذا خرج من صدرك ملكه...",
+    "completion": "غيرك",
+    "acceptedAnswers": [
+      "غيرك",
+      "الناس"
+    ]
+  },
+  {
+    "id": "pr_0694",
+    "category": "علاقات وصداقة",
+    "start": "اللي يبيع الأصحاب رخيصاً يشتري الوحدة...",
+    "completion": "غالياً",
+    "acceptedAnswers": [
+      "غالياً",
+      "غاليا"
+    ]
+  },
+  {
+    "id": "pr_0695",
+    "category": "حكمة وتجربة",
+    "start": "العفو زكاة...",
+    "completion": "القدرة",
+    "acceptedAnswers": [
+      "القدرة",
+      "القدره",
+      "النصر"
+    ]
+  },
+  {
+    "id": "pr_0696",
+    "category": "واقع وحياة",
+    "start": "اللي يبغى القمر يصبر على برد...",
+    "completion": "الليل",
+    "acceptedAnswers": [
+      "الليل"
+    ]
+  },
+  {
+    "id": "pr_0697",
+    "category": "عمل واجتهاد",
+    "start": "الفأس الحادة تقطع الشجرة بضربات...",
+    "completion": "متواصلة",
+    "acceptedAnswers": [
+      "متواصلة",
+      "متواصله"
+    ]
+  },
+  {
+    "id": "pr_0698",
+    "category": "حكمة وتجربة",
+    "start": "قيدوا العلم...",
+    "completion": "بالكتابة",
+    "acceptedAnswers": [
+      "بالكتابة",
+      "بالكتابه"
+    ]
+  },
+  {
+    "id": "pr_0699",
+    "category": "حذر وتأنٍ",
+    "start": "من لم يحسب عواقب سفره تاه في...",
+    "completion": "الطريق",
+    "acceptedAnswers": [
+      "الطريق",
+      "الصحراء"
+    ]
+  },
+  {
+    "id": "pr_0700",
+    "category": "علاقات وصداقة",
+    "start": "من قابل الإساءة بالإحسان أطفأ نار...",
+    "completion": "العداوة",
+    "acceptedAnswers": [
+      "العداوة",
+      "العداوه",
+      "الغضب"
+    ]
+  },
+  {
+    "id": "pr_0701",
+    "category": "علاقات وصداقة",
+    "start": "التواضع يرفع صاحبه والغرور يبعد عنك...",
+    "completion": "الأحباب",
+    "acceptedAnswers": [
+      "الأحباب",
+      "الناس"
+    ]
+  },
+  {
+    "id": "pr_0702",
+    "category": "حكمة وتجربة",
+    "start": "إذا كنت ذا رأي فكن ذا...",
+    "completion": "عزيمة",
+    "acceptedAnswers": [
+      "عزيمة",
+      "عزيمه"
+    ]
+  },
+  {
+    "id": "pr_0703",
+    "category": "واقع وحياة",
+    "start": "جوع كلبك...",
+    "completion": "يتبعك",
+    "acceptedAnswers": [
+      "يتبعك"
+    ]
+  },
+  {
+    "id": "pr_0704",
+    "category": "حكمة وتجربة",
+    "start": "إن القلوب إذا تنافر ودها مثل الزجاجة كسرها لا...",
+    "completion": "يجبر",
+    "acceptedAnswers": [
+      "يجبر",
+      "يُجبر"
+    ]
+  },
+  {
+    "id": "pr_0705",
+    "category": "حكمة وتجربة",
+    "start": "من علامات الجهل الجدال في ما لا...",
+    "completion": "تعلم",
+    "acceptedAnswers": [
+      "تعلم",
+      "تفهم"
+    ]
+  },
+  {
+    "id": "pr_0706",
+    "category": "حذر وتأنٍ",
+    "start": "أمسك لسانك في المجلس قبل أن تمسك...",
+    "completion": "رأسك",
+    "acceptedAnswers": [
+      "رأسك",
+      "راسك"
+    ]
+  },
+  {
+    "id": "pr_0707",
+    "category": "حذر وتأنٍ",
+    "start": "الاختبار يكشف الصادق ويفضح...",
+    "completion": "المنافق",
+    "acceptedAnswers": [
+      "المنافق",
+      "المدعي"
+    ]
+  },
+  {
+    "id": "pr_0708",
+    "category": "حكمة وتجربة",
+    "start": "الكبر على المتكبر...",
+    "completion": "صدقة",
+    "acceptedAnswers": [
+      "صدقة",
+      "صدقه"
+    ]
+  },
+  {
+    "id": "pr_0709",
+    "category": "حذر وتأنٍ",
+    "start": "قبل أن تخطو خطوة إلى الأمام تأكد من ثبات...",
+    "completion": "قدمك",
+    "acceptedAnswers": [
+      "قدمك",
+      "الأرض"
+    ]
+  },
+  {
+    "id": "pr_0710",
+    "category": "حكمة وتجربة",
+    "start": "كل ميسر لما خلق...",
+    "completion": "له",
+    "acceptedAnswers": [
+      "له"
+    ]
+  },
+  {
+    "id": "pr_0711",
+    "category": "حكمة وتجربة",
+    "start": "تأدب مع الصغير قبل أن تطلب هيبة...",
+    "completion": "الكبير",
+    "acceptedAnswers": [
+      "الكبير"
+    ]
+  },
+  {
+    "id": "pr_0712",
+    "category": "حكمة وتجربة",
+    "start": "إنما يخشى الله من عباده...",
+    "completion": "العلماء",
+    "acceptedAnswers": [
+      "العلماء"
+    ]
+  },
+  {
+    "id": "pr_0713",
+    "category": "عمل واجتهاد",
+    "start": "من أعطى وقته للعلم أعطاه العلم...",
+    "completion": "الرفعة",
+    "acceptedAnswers": [
+      "الرفعة",
+      "المكانة"
+    ]
+  },
+  {
+    "id": "pr_0714",
+    "category": "واقع وحياة",
+    "start": "ما كل سحابة تحمل...",
+    "completion": "مطراً",
+    "acceptedAnswers": [
+      "مطراً",
+      "مطرا",
+      "مطر"
+    ]
+  },
+  {
+    "id": "pr_0715",
+    "category": "واقع وحياة",
+    "start": "القريب في الدم قد يكون بعيداً في...",
+    "completion": "المودة",
+    "acceptedAnswers": [
+      "المودة",
+      "الشعور"
+    ]
+  },
+  {
+    "id": "pr_0716",
+    "category": "واقع وحياة",
+    "start": "اللي يتبع السراب يموت...",
+    "completion": "عطشان",
+    "acceptedAnswers": [
+      "عطشان",
+      "عطشاناً"
+    ]
+  },
+  {
+    "id": "pr_0717",
+    "category": "علاقات وصداقة",
+    "start": "الخلق الكريم يفتح كل باب...",
+    "completion": "مغلق",
+    "acceptedAnswers": [
+      "مغلق"
+    ]
+  },
+  {
+    "id": "pr_0718",
+    "category": "عمل واجتهاد",
+    "start": "سفينة المجد لا تبحر إلا بسواعد...",
+    "completion": "المجدين",
+    "acceptedAnswers": [
+      "المجدين",
+      "الأبطال"
+    ]
+  },
+  {
+    "id": "pr_0719",
+    "category": "عمل واجتهاد",
+    "start": "لا تكتفِ بالتمني وانهض لصنع...",
+    "completion": "مستقبلك",
+    "acceptedAnswers": [
+      "مستقبلك",
+      "مجدك"
+    ]
+  },
+  {
+    "id": "pr_0720",
+    "category": "عمل واجتهاد",
+    "start": "تنظيم الأولويات يضاعف قيمة...",
+    "completion": "الجهد",
+    "acceptedAnswers": [
+      "الجهد",
+      "الوقت"
+    ]
+  },
+  {
+    "id": "pr_0721",
+    "category": "حذر وتأنٍ",
+    "start": "الحذر يقيك عواقب...",
+    "completion": "الندم",
+    "acceptedAnswers": [
+      "الندم",
+      "التهور"
+    ]
+  },
+  {
+    "id": "pr_0722",
+    "category": "حذر وتأنٍ",
+    "start": "لا تنقل سراً بين اثنين فقد تنقلب عليك...",
+    "completion": "العداوة",
+    "acceptedAnswers": [
+      "العداوة",
+      "المشكلة"
+    ]
+  },
+  {
+    "id": "pr_0723",
+    "category": "حذر وتأنٍ",
+    "start": "البيت اللي أساسه هش لا يصمد أمام...",
+    "completion": "العاصفة",
+    "acceptedAnswers": [
+      "العاصفة",
+      "العاصفه"
+    ]
+  },
+  {
+    "id": "pr_0724",
+    "category": "عمل واجتهاد",
+    "start": "القليل المرتب أنفع من الكثير...",
+    "completion": "المبعثر",
+    "acceptedAnswers": [
+      "المبعثر",
+      "المشتت"
+    ]
+  },
+  {
+    "id": "pr_0725",
+    "category": "عمل واجتهاد",
+    "start": "الثقة بالنفس تأتي من الاستعداد...",
+    "completion": "الجيد",
+    "acceptedAnswers": [
+      "الجيد",
+      "المسبق"
+    ]
+  },
+  {
+    "id": "pr_0726",
+    "category": "عمل واجتهاد",
+    "start": "من حفظ وقته حفظ...",
+    "completion": "مستقبله",
+    "acceptedAnswers": [
+      "مستقبله",
+      "عمره"
+    ]
+  },
+  {
+    "id": "pr_0727",
+    "category": "واقع وحياة",
+    "start": "إذا غاب السبع لعبت...",
+    "completion": "الضباع",
+    "acceptedAnswers": [
+      "الضباع",
+      "الثعالب"
+    ]
+  },
+  {
+    "id": "pr_0728",
+    "category": "علاقات وصداقة",
+    "start": "السؤال عن الأحباب نصف...",
+    "completion": "الصلة",
+    "acceptedAnswers": [
+      "الصلة",
+      "الصله"
+    ]
+  },
+  {
+    "id": "pr_0729",
+    "category": "عمل واجتهاد",
+    "start": "كلما زاد تدريبك في الميدان قلّ تعثرك وقت...",
+    "completion": "الامتحان",
+    "acceptedAnswers": [
+      "الامتحان",
+      "المواجهة"
+    ]
+  },
+  {
+    "id": "pr_0730",
+    "category": "عمل واجتهاد",
+    "start": "العامل المخلص يُعتمد عليه في...",
+    "completion": "الشدايد",
+    "acceptedAnswers": [
+      "الشدايد",
+      "الشدائد",
+      "الأزمات"
+    ]
+  },
+  {
+    "id": "pr_0731",
+    "category": "حذر وتأنٍ",
+    "start": "اللي يبني آماله على وعود الهواء يجني...",
+    "completion": "السراب",
+    "acceptedAnswers": [
+      "السراب",
+      "الخيبة"
+    ]
+  },
+  {
+    "id": "pr_0732",
+    "category": "علاقات وصداقة",
+    "start": "جبر الخواطر عبادة...",
+    "completion": "عظيمة",
+    "acceptedAnswers": [
+      "عظيمة",
+      "عظيمه",
+      "منسية"
+    ]
+  },
+  {
+    "id": "pr_0733",
+    "category": "علاقات وصداقة",
+    "start": "صاحب الخلق الحسن يأسر القلوب قبل...",
+    "completion": "العقول",
+    "acceptedAnswers": [
+      "العقول"
+    ]
+  },
+  {
+    "id": "pr_0734",
+    "category": "واقع وحياة",
+    "start": "أغلب المشاكل تبدأ بكلمة لم تُحسب...",
+    "completion": "عواقبها",
+    "acceptedAnswers": [
+      "عواقبها"
+    ]
+  },
+  {
+    "id": "pr_0735",
+    "category": "حذر وتأنٍ",
+    "start": "احفظ لسانك من زلة قد تجلب لك...",
+    "completion": "العداوة",
+    "acceptedAnswers": [
+      "العداوة",
+      "المشاكل"
+    ]
+  },
+  {
+    "id": "pr_0736",
+    "category": "واقع وحياة",
+    "start": "أول الرقص...",
+    "completion": "حنجلة",
+    "acceptedAnswers": [
+      "حنجلة",
+      "حنجله"
+    ]
+  },
+  {
+    "id": "pr_0737",
+    "category": "علاقات وصداقة",
+    "start": "الأب خيمة تظلل البيت من حر...",
+    "completion": "الزمان",
+    "acceptedAnswers": [
+      "الزمان",
+      "الحياة"
+    ]
+  },
+  {
+    "id": "pr_0738",
+    "category": "عمل واجتهاد",
+    "start": "المجتهد يرى في كل عقبة...",
+    "completion": "فرصة",
+    "acceptedAnswers": [
+      "فرصة",
+      "فرصه",
+      "درساً"
+    ]
+  },
+  {
+    "id": "pr_0739",
+    "category": "حكمة وتجربة",
+    "start": "المرء مخبوء تحت طي...",
+    "completion": "لسانه",
+    "acceptedAnswers": [
+      "لسانه"
+    ]
+  },
+  {
+    "id": "pr_0740",
+    "category": "حكمة وتجربة",
+    "start": "الحياء شعبة من...",
+    "completion": "الإيمان",
+    "acceptedAnswers": [
+      "الإيمان",
+      "الايمان"
+    ]
+  },
+  {
+    "id": "pr_0741",
+    "category": "حكمة وتجربة",
+    "start": "التواضع تاج على رأس كل...",
+    "completion": "عالم",
+    "acceptedAnswers": [
+      "عالم",
+      "حكيم"
+    ]
+  },
+  {
+    "id": "pr_0742",
+    "category": "علاقات وصداقة",
+    "start": "من لم يرحم الناس لم يرحمه...",
+    "completion": "الله",
+    "acceptedAnswers": [
+      "الله"
+    ]
+  },
+  {
+    "id": "pr_0743",
+    "category": "حذر وتأنٍ",
+    "start": "الغلطة الأولى درس والثانية...",
+    "completion": "إهمال",
+    "acceptedAnswers": [
+      "إهمال",
+      "اهمال",
+      "غفلة"
+    ]
+  },
+  {
+    "id": "pr_0744",
+    "category": "علاقات وصداقة",
+    "start": "كثرة العتاب تذهب...",
+    "completion": "المحبة",
+    "acceptedAnswers": [
+      "المحبة",
+      "الود"
+    ]
+  },
+  {
+    "id": "pr_0745",
+    "category": "عمل واجتهاد",
+    "start": "المرء يعلو بهمته لا بمجرد...",
+    "completion": "منصبه",
+    "acceptedAnswers": [
+      "منصبه",
+      "كلامه"
+    ]
+  },
+  {
+    "id": "pr_0746",
+    "category": "علاقات وصداقة",
+    "start": "ثق بمن يصدق معك وإن آلمتك...",
+    "completion": "صراحته",
+    "acceptedAnswers": [
+      "صراحته",
+      "الحقيقة"
+    ]
+  },
+  {
+    "id": "pr_0747",
+    "category": "واقع وحياة",
+    "start": "المظلوم له رب ما...",
+    "completion": "ينساه",
+    "acceptedAnswers": [
+      "ينساه",
+      "يضيعه"
+    ]
+  },
+  {
+    "id": "pr_0748",
+    "category": "حكمة وتجربة",
+    "start": "الصمت حكمة وقليل...",
+    "completion": "فاعله",
+    "acceptedAnswers": [
+      "فاعله"
+    ]
+  },
+  {
+    "id": "pr_0749",
+    "category": "حذر وتأنٍ",
+    "start": "التواضع عند القوة والتأني عند الغضب هما سر...",
+    "completion": "السلامة",
+    "acceptedAnswers": [
+      "السلامة",
+      "الوقار"
+    ]
+  },
+  {
+    "id": "pr_0750",
+    "category": "حكمة وتجربة",
+    "start": "العزلة عن أهل السوء...",
+    "completion": "غنيمة",
+    "acceptedAnswers": [
+      "غنيمة",
+      "غنيمه",
+      "نجاة"
+    ]
+  }
+]

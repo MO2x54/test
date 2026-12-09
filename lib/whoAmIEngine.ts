@@ -340,7 +340,6 @@ export function createWhoAmIGamePatch(
     matchScores,
     solvedCountByPlayer,
     usedCharacterIds: [picked.character.id],
-    ...(customCharacters ? { customCharacters } : {}),
     startedAt: now,
   };
 

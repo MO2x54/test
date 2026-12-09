@@ -9,6 +9,7 @@ import type {
   RoyalRumbleAnswer,
   RoyalRumbleEntryStatus,
   RoyalRumbleGameState,
+  RoyalRumbleHostAction,
   RoyalRumbleJudgeAction,
   RoyalRumblePrompt,
   RoyalRumbleRoundEntry,
@@ -16,7 +17,10 @@ import type {
   RoyalRumbleSettings,
 } from '../types/game';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { mergeUsedQuizPromptsMap } from './quizDedupe';
+import {
+  mergeUsedQuizPromptsMap,
+  normalizeQuizPromptText,
+} from './quizDedupe';
 
 function shuffleArray<T>(items: T[]): T[] {
   const copy = [...items];
@@ -85,6 +89,7 @@ function buildPromptDeck(
   category: RoyalRumbleSettings['category'],
   totalRounds: number,
   previouslyUsedIds: string[],
+  excludePrompts: string[] = [],
 ): { deck: RoyalRumblePrompt[]; updatedUsedIds: string[] } {
   const pool =
     category === 'mixed'
@@ -92,8 +97,16 @@ function buildPromptDeck(
       : ROYAL_RUMBLE_PROMPTS.filter((p) => p.category === category);
 
   const usedSet = new Set(previouslyUsedIds);
-  const fresh = pool.filter((p) => !usedSet.has(p.id));
-  const recycled = pool.filter((p) => usedSet.has(p.id));
+  const usedPromptSet = new Set(
+    excludePrompts.map(normalizeQuizPromptText).filter(Boolean),
+  );
+  const isUsed = (p: RoyalRumblePrompt) =>
+    usedSet.has(p.id) ||
+    usedPromptSet.has(normalizeQuizPromptText(p.prompt));
+
+  const fresh = pool.filter((p) => !isUsed(p));
+  const freshIdSet = new Set(fresh.map((p) => p.id));
+  const recycled = pool.filter((p) => !freshIdSet.has(p.id));
 
   let ordered: RoyalRumblePrompt[] = [];
 
@@ -157,10 +170,12 @@ export function createRoyalRumbleGamePatch(
   const prevUsed = Array.isArray(room.usedRoyalRumblePromptIds)
     ? room.usedRoyalRumblePromptIds
     : [];
+  const priorPrompts = room.usedQuizPrompts?.['royal-rumble'] ?? [];
   const { deck, updatedUsedIds } = buildPromptDeck(
     settings.category,
     settings.totalRounds,
     prevUsed,
+    priorPrompts,
   );
 
   const firstPrompt = deck[0] ?? ROYAL_RUMBLE_PROMPTS[0];
