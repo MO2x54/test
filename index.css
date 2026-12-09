@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cairo", system-ui, -apple-system, sans-serif;
+  --font-sans: "Tajawal", "Cairo", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-brand: #c81e2b;
+  --color-brand-hover: #dc2626;
+  --color-brand-soft: #f87171;
+  --color-surface-canvas: #0b0c10;
+  --color-surface-card: #15171e;
+  --color-surface-inset: #0f1117;
+  --color-surface-elevated: #1c1f2a;
+}
+
+:root {
+  --bg-canvas: #0b0c10;
+  --bg-surface: #15171e;
+  --bg-inset: #0f1117;
+  --bg-elevated: #1c1f2a;
+  --brand-primary: #c81e2b;
+  --brand-primary-hover: #dc2626;
+  --brand-primary-soft: #f87171;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #0b0c10;
+    color: #f4f5f7;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    touch-action: manipulation;
+    overscroll-behavior-x: none;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  /* Optical legibility on dark surfaces without background-attachment:fixed Android repaint jump */
+  body {
+    letter-spacing: 0.01em;
+    min-height: 100svh;
+    position: relative;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    touch-action: manipulation;
+  }
+
+  button,
+  [role="button"],
+  [role="radio"],
+  [role="switch"],
+  a,
+  summary {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  select {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background-image:
+      radial-gradient(ellipse 72% 44% at 50% -12%, rgba(200, 30, 43, 0.14), transparent 66%),
+      radial-gradient(ellipse 46% 36% at 12% 100%, rgba(255, 255, 255, 0.03), transparent 60%);
+  }
+
+  /* Keep mobile inputs >= 16px so Android Chrome & iOS Safari never zoom on focus */
+  @media (max-width: 767px) {
+    input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+}
+
+/* Unlayered mobile/touch rule so utility classes like text-sm never drop inputs below 16px on Android/iOS */
+@media (pointer: coarse), (max-width: 1023px) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.26);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(200, 30, 43, 0.55);
+}
+
+/* Unified dark-mode range slider for quiz & speed settings */
+.lammetna-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to left,
+    #dc2626 var(--slider-pct, 0%),
+    rgba(161, 161, 170, 0.22) var(--slider-pct, 0%)
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+.lammetna-slider:focus-visible {
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.7);
+}
+
+.lammetna-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #c81e2b;
+  box-shadow: 0 0 0 2px rgba(200, 30, 43, 0.35), 0 4px 10px rgba(0, 0, 0, 0.5);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.lammetna-slider::-webkit-slider-thumb:hover {
+  background: #fee2e2;
+  transform: scale(1.08);
+}
+
+.lammetna-slider::-moz-range-track {
+  height: 10px;
+  border-radius: 9999px;
+  background: rgba(161, 161, 170, 0.22);
+}
+
+.lammetna-slider::-moz-range-progress {
+  height: 10px;
+  border-radius: 9999px;
+  background: #dc2626;
+}
+
+.lammetna-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #c81e2b;
+  box-shadow: 0 0 0 2px rgba(200, 30, 43, 0.35), 0 4px 10px rgba(0, 0, 0, 0.5);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

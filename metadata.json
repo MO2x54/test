@@ -1,0 +1,6 @@
+{
+  "name": "لمّتنا — ألعاب جماعية أونلاين",
+  "description": "منصة ألعاب جماعية عربية أونلاين مع أصدقائك، أنشئ غرفتك في ثوانٍ وابدأ اللعب.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

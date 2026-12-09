@@ -1,0 +1,19 @@
+{
+  "name": "لمّتنا — ألعاب جماعية أونلاين",
+  "short_name": "لمّتنا",
+  "description": "منصة ألعاب جماعية عربية أونلاين مع أصدقائك، أنشئ غرفتك في ثوانٍ وابدأ اللعب.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0C10",
+  "theme_color": "#0B0C10",
+  "icons": [
+    {
+      "src": "/assets/aistudio/Removal-365_2d2f3d01.png",
+      "sizes": "211x324",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
