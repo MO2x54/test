@@ -7,11 +7,18 @@ import {
   type SharedQuizCategoryMeta,
 } from './quizCategories';
 import { normalizeQuizPromptText } from '../lib/quizDedupe';
+import {
+  filterPoolByQuizDifficulty,
+  inferBalancedQuizDifficulty,
+  normalizeConcreteDifficulty,
+} from '../lib/quizDifficulty';
 import { stripParentheticalExtras } from '../lib/quizOptionSanitizer';
 import type {
   BellDataEntry,
   BuzzerAnswerMode,
   BuzzerQuestion,
+  QuizConcreteDifficulty,
+  QuizDifficulty,
   SharedQuizCategoryId,
   SharedQuizConcreteCategoryId,
 } from '../types/game';
@@ -78,6 +85,25 @@ export const BELL_ENTRY_BY_ID: Record<string, BellDataEntry> = Object.fromEntrie
   BELL_ENTRIES.map((entry) => [entry.id, entry]),
 );
 
+function resolveBellEntryDifficulty(entry: BellDataEntry): QuizConcreteDifficulty {
+  const explicit = normalizeConcreteDifficulty(
+    (entry as { difficulty?: unknown }).difficulty,
+  );
+  if (explicit) return explicit;
+
+  let score = entry.type === 'mcq' ? 38 : entry.type === 'complete' ? 54 : 62;
+  const promptLen = entry.prompt.length;
+  if (promptLen > 75) score += 12;
+  else if (promptLen < 42) score -= 10;
+
+  if (entry.type !== 'mcq') {
+    const answerWords = entry.answer.trim().split(/\s+/).filter(Boolean).length;
+    if (answerWords >= 3) score += 12;
+    else if (answerWords === 1 && entry.answer.length <= 8) score -= 8;
+  }
+  return inferBalancedQuizDifficulty(entry.id, score);
+}
+
 export function toSanitizedBuzzerQuestion(entry: BellDataEntry): BuzzerQuestion {
   return {
     id: entry.id,
@@ -85,6 +111,7 @@ export function toSanitizedBuzzerQuestion(entry: BellDataEntry): BuzzerQuestion 
     category: entry.category,
     type: entry.type,
     prompt: entry.prompt,
+    difficulty: resolveBellEntryDifficulty(entry),
   };
 }
 
@@ -155,6 +182,7 @@ export function pickBellQuestionDeck(
   count: number,
   usedIds: string[] = [],
   excludePrompts: string[] = [],
+  difficulty: QuizDifficulty = 'random',
 ): { deck: BuzzerQuestion[]; nextUsedIds: string[]; recycledPrompts: string[] } {
   const rawCategory = typeof category === 'string' ? category.trim() : '';
   const isMixedAlias =
@@ -169,20 +197,27 @@ export function pickBellQuestionDeck(
   });
   const basePool = modeFiltered.length > 0 ? modeFiltered : BELL_PUBLIC_QUESTIONS;
 
-  let primaryPool: BuzzerQuestion[];
+  let categoryPool: BuzzerQuestion[];
   if (isMixedAlias) {
-    primaryPool = basePool;
+    categoryPool = basePool;
   } else if (isExactArabicCategory) {
     const exactFiltered = basePool.filter((item) => item.category === rawCategory);
-    primaryPool = exactFiltered.length > 0 ? exactFiltered : basePool;
+    categoryPool = exactFiltered.length > 0 ? exactFiltered : basePool;
   } else {
     const normCat = normalizeSharedQuizCategoryId(rawCategory);
     const catFiltered =
       normCat === 'mixed'
         ? basePool
         : basePool.filter((item) => item.categoryId === normCat);
-    primaryPool = catFiltered.length > 0 ? catFiltered : basePool;
+    categoryPool = catFiltered.length > 0 ? catFiltered : basePool;
   }
+
+  const primaryPool = filterPoolByQuizDifficulty(
+    categoryPool,
+    difficulty,
+    (item) => item.difficulty,
+    count,
+  );
 
   const usedSet = new Set(usedIds);
   const usedPromptSet = new Set(

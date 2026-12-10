@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { getAvatarById } from '../../data/avatars';
+import { useAutoAdvance } from '../../hooks/useAutoAdvance';
 import { useCountdownSound } from '../../hooks/useCountdownSound';
 import { getBotDifficultyLabel } from '../../lib/botEngine';
 import { stripParentheticalExtras } from '../../lib/quizOptionSanitizer';
@@ -55,9 +56,7 @@ export function TriviaGame({
   onReturnToLobby,
 }: TriviaGameProps) {
   const [now, setNow] = useState(() => Date.now());
-  const [autoAdvanceEndsAt, setAutoAdvanceEndsAt] = useState<number | null>(null);
-  const autoRevealRoundRef = useRef<number | null>(null);
-  const autoAdvanceTriggeredRef = useRef<number | null>(null);
+  const autoRevealRoundRef = useRef<string | null>(null);
   const roundResultsSoundRef = useRef<string | null>(null);
 
   const playerMap = useMemo(() => {
@@ -69,29 +68,26 @@ export function TriviaGame({
   const myAnswer = game.answers?.[currentPlayerId];
   const hasAnswered = Boolean(myAnswer);
   const hasTimer = Boolean(game.questionEndsAt);
-  const autoAdvanceSec = game.autoAdvanceSec ?? 0;
 
   const answeredCount = useMemo(
     () => players.filter((p) => Boolean(game.answers?.[p.id])).length,
     [players, game.answers],
   );
 
-  // Live countdown ticker for question timer OR auto-advance countdown
+  // Live countdown ticker for question timer
   useEffect(() => {
-    if (game.phase === 'question' && !game.questionEndsAt) return;
-    if (game.phase === 'round-results' && autoAdvanceSec <= 0) return;
-    if (game.phase === 'final-results') return;
+    if (game.phase !== 'question' || !game.questionEndsAt) return;
     setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 200);
     return () => window.clearInterval(id);
-  }, [game.phase, game.questionEndsAt, autoAdvanceSec]);
+  }, [game.phase, game.questionEndsAt]);
 
+  const totalMs = Math.max(1000, game.questionDurationSec * 1000);
   const remainingMs =
     game.phase === 'question' && game.questionEndsAt
-      ? Math.max(0, game.questionEndsAt - now)
+      ? Math.max(0, Math.min(totalMs, game.questionEndsAt - now))
       : 0;
   const remainingSec = Math.ceil(remainingMs / 1000);
-  const totalMs = Math.max(1000, game.questionDurationSec * 1000);
   const progressRatio =
     game.phase === 'question' && hasTimer
       ? Math.max(0, Math.min(1, remainingMs / totalMs))
@@ -101,47 +97,23 @@ export function TriviaGame({
   useEffect(() => {
     if (!isHost || game.phase !== 'question' || !game.questionEndsAt) return;
     if (remainingMs > 0) return;
-    if (autoRevealRoundRef.current === game.roundNumber) return;
-    autoRevealRoundRef.current = game.roundNumber;
+    const key = `${game.roundNumber}:${game.questionEndsAt}`;
+    if (autoRevealRoundRef.current === key) return;
+    autoRevealRoundRef.current = key;
     void onRevealRound();
   }, [isHost, game.phase, game.questionEndsAt, game.roundNumber, remainingMs, onRevealRound]);
 
-  // Start auto-advance deadline when entering round-results
-  useEffect(() => {
-    if (game.phase === 'round-results' && autoAdvanceSec > 0) {
-      setAutoAdvanceEndsAt(Date.now() + autoAdvanceSec * 1000);
-    } else {
-      setAutoAdvanceEndsAt(null);
-    }
-  }, [game.phase, game.roundNumber, autoAdvanceSec]);
-
-  const autoAdvanceRemainingSec =
-    game.phase === 'round-results' && autoAdvanceEndsAt
-      ? Math.max(0, Math.ceil((autoAdvanceEndsAt - now) / 1000))
-      : 0;
-
-  useEffect(() => {
-    if (
-      !isHost ||
-      game.phase !== 'round-results' ||
-      autoAdvanceSec <= 0 ||
-      !autoAdvanceEndsAt
-    ) {
-      return;
-    }
-    if (now < autoAdvanceEndsAt) return;
-    if (autoAdvanceTriggeredRef.current === game.roundNumber) return;
-    autoAdvanceTriggeredRef.current = game.roundNumber;
-    void onNextRound();
-  }, [
-    isHost,
-    game.phase,
-    game.roundNumber,
+  const {
     autoAdvanceSec,
-    autoAdvanceEndsAt,
-    now,
-    onNextRound,
-  ]);
+    remainingSec: autoAdvanceRemainingSec,
+    cancelAutoAdvance,
+  } = useAutoAdvance({
+    active: game.phase === 'round-results' && Boolean(game.roundSummary),
+    isHost,
+    roundKey: `${game.roundNumber}:${game.currentQuestion.id}`,
+    autoAdvanceSec: game.autoAdvanceSec,
+    onAdvance: onNextRound,
+  });
 
   // Keyboard shortcuts 1..4 for snappy answering
   useEffect(() => {
@@ -257,12 +229,15 @@ export function TriviaGame({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6"
+      className="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4"
     >
       {/* Top Compact HUD */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-300 font-medium tabular-nums">
-          <span className="font-display font-bold text-white">معلومات عامة</span>
+          <span className="font-display font-bold text-white inline-flex items-center gap-1.5">
+            <HelpCircle className="w-4 h-4 text-amber-400" />
+            <span>معلومات عامة</span>
+          </span>
           <span aria-hidden="true" className="text-slate-600">·</span>
           <span className="text-amber-300 font-bold">
             السؤال {game.roundNumber} / {game.totalRounds}
@@ -283,401 +258,436 @@ export function TriviaGame({
         )}
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Main Question Arena */}
-        <div className="lg:col-span-8 space-y-5">
-          <section className="rounded-3xl bg-[#15171E] border border-white/[0.08] p-5 sm:p-7 space-y-6">
-            {/* Timer & Answer Progress */}
-            {game.phase === 'question' && (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-xs sm:text-sm tabular-nums">
-                  <span className="text-slate-400">
-                    تمت الإجابة: <strong className="text-white">{answeredCount}</strong> / {players.length}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+        {/* Main Question & Choices Showcase (Right column in RTL on desktop) */}
+        <section
+          className={`rounded-3xl bg-[#15171E] border border-white/[0.08] p-4 sm:p-5 space-y-4 ${
+            isResults ? 'lg:col-span-6' : 'lg:col-span-7'
+          }`}
+        >
+          {/* Timer & Answer Progress */}
+          {game.phase === 'question' && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs sm:text-sm tabular-nums">
+                <span className="text-slate-400">
+                  تمت الإجابة: <strong className="text-white">{answeredCount}</strong> / {players.length}
+                </span>
+                {hasTimer ? (
+                  <span
+                    className={`inline-flex items-center gap-1.5 font-mono font-bold ${
+                      isUrgent ? 'text-rose-400' : 'text-amber-300'
+                    }`}
+                  >
+                    <Clock className="w-4 h-4" />
+                    <span>{remainingSec} ثانية</span>
                   </span>
-                  {hasTimer ? (
-                    <span
-                      className={`inline-flex items-center gap-1.5 font-mono font-bold ${
-                        isUrgent ? 'text-rose-400' : 'text-amber-300'
-                      }`}
-                    >
-                      <Clock className="w-4 h-4" />
-                      <span>{remainingSec} ثانية</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
-                      <Clock className="w-4 h-4" />
-                      <span>بدون مؤقت</span>
-                    </span>
-                  )}
-                </div>
-                {hasTimer && (
-                  <div className="h-2 rounded-full bg-[#0F1117] overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-transform duration-200 origin-right ${
-                        isUrgent ? 'bg-rose-500' : 'bg-amber-400'
-                      }`}
-                      style={{ transform: `scaleX(${progressRatio})` }}
-                    />
-                  </div>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
+                    <Clock className="w-4 h-4" />
+                    <span>بدون مؤقت</span>
+                  </span>
                 )}
               </div>
-            )}
+              {hasTimer && (
+                <div className="h-2 rounded-full bg-[#0F1117] overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-transform duration-200 origin-right ${
+                      isUrgent ? 'bg-rose-500' : 'bg-amber-400'
+                    }`}
+                    style={{ transform: `scaleX(${progressRatio})` }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
-            {/* Question Prompt */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
+          {/* Question Prompt Showcase */}
+          <div className="space-y-3 text-center">
+            <div className="space-y-1">
+              <div className="flex items-center justify-center gap-2 text-xs sm:text-sm text-slate-400">
                 <HelpCircle className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>اختر الإجابة الصحيحة{game.phase === 'question' ? ' (أو اضغط ١–٤)' : ''}</span>
+                <span>
+                  {game.phase === 'question'
+                    ? 'اختر الإجابة الصحيحة أو استخدم المفاتيح ١ إلى ٤'
+                    : 'السؤال والإجابة الصحيحة'}
+                </span>
               </div>
-              <h2 className="font-display font-extrabold text-xl sm:text-2xl text-white leading-snug text-balance">
+            </div>
+
+            <div className="p-4 sm:p-6 rounded-2xl bg-[#0F1117] border border-white/[0.07]">
+              <h2 className="font-display font-extrabold text-lg sm:text-2xl text-white leading-relaxed text-balance">
                 {question.question}
               </h2>
             </div>
 
-            {/* 4 Multiple Choice Options */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {question.options.map((optionText, idx) => {
-                const isSelectedByMe = myAnswer?.optionIndex === idx;
-                const isCorrectOption = isResults && summary?.correctIndex === idx;
-                const isMyWrongPick = isResults && isSelectedByMe && !isCorrectOption;
-
-                let cardStyle =
-                  'bg-[#0F1117] border-white/[0.09] hover:border-amber-400/50 hover:bg-[#171A23] text-white';
-
-                if (isResults) {
-                  if (isCorrectOption) {
-                    cardStyle = 'bg-emerald-500/15 border-emerald-400 text-white';
-                  } else if (isMyWrongPick) {
-                    cardStyle = 'bg-rose-500/15 border-rose-400 text-rose-100';
-                  } else {
-                    cardStyle = 'bg-[#0F1117]/70 border-white/[0.05] text-slate-400';
-                  }
-                } else if (isSelectedByMe) {
-                  cardStyle = 'bg-[#C81E2B]/18 border-[#E12D39] text-white';
-                } else if (hasAnswered) {
-                  cardStyle = 'bg-[#0F1117]/60 border-white/[0.05] text-slate-400';
-                }
-
-                const voters = votersByOption[idx] ?? [];
-                const disabled = game.phase !== 'question' || hasAnswered;
-
-                return (
-                  <motion.button
-                    key={`${question.id}_opt_${idx}`}
-                    type="button"
-                    disabled={disabled}
-                    whileTap={disabled ? undefined : { scale: 0.98 }}
-                    onClick={() => void onSubmitAnswer(idx)}
-                    className={`min-h-[68px] p-4 rounded-2xl border text-right flex flex-col justify-center gap-2.5 transition-colors ${cardStyle} ${
-                      disabled ? 'cursor-default' : 'cursor-pointer'
-                    } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400`}
-                  >
-                    <div className="w-full flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span
-                          className={`w-8 h-8 rounded-xl font-display font-bold text-sm flex items-center justify-center shrink-0 ${
-                            isCorrectOption
-                              ? 'bg-emerald-400 text-[#0B0C10]'
-                              : isMyWrongPick
-                                ? 'bg-rose-400 text-[#0B0C10]'
-                                : isSelectedByMe
-                                  ? 'bg-[#C81E2B] text-white'
-                                  : 'bg-white/[0.07] text-slate-300'
-                          }`}
-                        >
-                          {OPTION_LETTERS[idx]}
-                        </span>
-                        <span className="font-semibold text-sm sm:text-base leading-snug">
-                          {stripParentheticalExtras(optionText)}
-                        </span>
-                      </div>
-
-                      {isCorrectOption && (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                      )}
-                      {isMyWrongPick && (
-                        <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
-                      )}
-                    </div>
-
-                    {isResults && <OptionVoterBadges voters={voters} />}
-                  </motion.button>
-                );
-              })}
-            </div>
-
-            {/* Post-selection waiting feedback */}
-            {game.phase === 'question' && (
-              <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06]">
-                <p className="text-xs sm:text-sm text-slate-300">
-                  {hasAnswered
-                    ? 'تم تسجيل إجابتك! بانتظار بقية اللاعبين...'
-                    : !hasTimer
-                      ? 'اختر الإجابة الصحيحة (بدون مؤقت).'
-                      : game.speedBonus !== false
-                        ? 'اختر إجابتك بسرعة لكسب مكافأة السرعة (+٥٠ نقطة إضافية).'
-                        : 'اختر الإجابة الصحيحة قبل انتهاء المؤقت.'}
-                </p>
-
-                {isHost && (
-                  <button
-                    type="button"
-                    onClick={() => void onRevealRound()}
-                    className="min-h-[40px] px-4 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-bold text-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    كشف الإجابة الآن
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Round Results: Explanation + Personal Result + Next CTA */}
             {isResults && summary && (
-              <div className="space-y-4 pt-4 border-t border-white/[0.08]">
-                {/* Personal Outcome Banner */}
-                <div
-                  className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
-                    myEntry?.isCorrect
-                      ? 'bg-emerald-500/10 border-emerald-400/35'
-                      : 'bg-rose-500/10 border-rose-400/30'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    {myEntry?.isCorrect ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                    ) : (
-                      <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
-                    )}
-                    <div className="text-sm font-bold text-white">
-                      {myEntry?.isCorrect
-                        ? 'إجابة صحيحة! أحسنت'
-                        : myEntry?.optionIndex === null
-                          ? 'انتهى الوقت قبل إرسال إجابتك'
-                          : 'إجابة خاطئة — حظ أوفر في السؤال القادم'}
-                    </div>
-                  </div>
-                  <div className="font-display font-extrabold text-base tabular-nums text-amber-300">
-                    {myEntry?.pointsEarned ? `+${myEntry.pointsEarned} نقطة` : '0 نقطة'}
-                  </div>
-                </div>
-
-                {/* Brief Educational Explanation */}
-                {summary.explanation && (
-                  <div className="p-4 rounded-2xl bg-[#0F1117] border border-white/[0.07] flex items-start gap-3">
-                    <Lightbulb className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      <div className="text-xs font-bold text-amber-300">معلومة سريعة</div>
-                      <p className="text-sm text-slate-200 leading-relaxed">
-                        {summary.explanation}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Round Answers Breakdown */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs text-slate-400 tabular-nums">
-                    <span>نتائج اللاعبين في هذا السؤال</span>
-                    <span>
-                      أجاب صح: {summary.correctCount} / {summary.entries.length}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {summary.entries.map((entry) => {
-                      const p = playerMap[entry.playerId];
-                      if (!p) return null;
-                      const avatar = getAvatarById(p.avatarId);
-                      const isFastest = summary.fastestCorrectId === entry.playerId;
-                      const optionLetter =
-                        entry.optionIndex !== null && entry.optionIndex >= 0
-                          ? OPTION_LETTERS[entry.optionIndex]
-                          : null;
-                      const chosenOptionText =
-                        entry.optionIndex !== null && entry.optionIndex >= 0
-                          ? game.currentQuestion.options[entry.optionIndex]
-                            ? stripParentheticalExtras(game.currentQuestion.options[entry.optionIndex])
-                            : null
-                          : null;
-                      return (
-                        <div
-                          key={entry.playerId}
-                          className="p-2.5 rounded-xl bg-[#0F1117] border border-white/[0.06] space-y-2"
-                        >
-                          <div className="flex items-center justify-between gap-2.5">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <div
-                                className={`w-8 h-8 rounded-lg ${avatar.bgClass} flex items-center justify-center text-sm shrink-0`}
-                                aria-hidden="true"
-                              >
-                                {avatar.emoji}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="text-xs font-bold text-white truncate flex items-center gap-1">
-                                  <span>{p.name}</span>
-                                  {isFastest && (
-                                    <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                                  )}
-                                </div>
-                                <div className="text-[11px] text-slate-400 tabular-nums">
-                                  {entry.isCorrect
-                                    ? `صح · ${((entry.responseMs ?? 0) / 1000).toFixed(1)} ث`
-                                    : entry.optionIndex === null
-                                      ? 'لم يُجب'
-                                      : 'خطأ'}
-                                </div>
-                              </div>
-                            </div>
-                            <span
-                              className={`font-mono text-xs font-bold tabular-nums shrink-0 ${
-                                entry.pointsEarned > 0 ? 'text-emerald-400' : 'text-slate-500'
-                              }`}
-                            >
-                              {entry.pointsEarned > 0 ? `+${entry.pointsEarned}` : '0'}
-                            </span>
-                          </div>
-
-                          <div
-                            className={`rounded-lg px-2.5 py-1.5 text-xs flex items-center gap-2 border ${
-                              entry.isCorrect
-                                ? 'bg-emerald-500/10 border-emerald-400/25 text-emerald-200'
-                                : chosenOptionText
-                                  ? 'bg-rose-500/10 border-rose-400/20 text-rose-200'
-                                  : 'bg-[#15171E] border-white/[0.06] text-slate-400'
-                            }`}
-                          >
-                            {optionLetter && (
-                              <span className="w-5 h-5 rounded-md bg-white/[0.08] font-display font-extrabold text-[11px] flex items-center justify-center shrink-0">
-                                {optionLetter}
-                              </span>
-                            )}
-                            <span className="font-semibold break-words leading-snug">
-                              {chosenOptionText ?? 'لم يُجب'}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Host Next Button / Auto-Advance Countdown */}
-                <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
-                  {autoAdvanceSec > 0 ? (
-                    <span className="text-xs font-semibold text-amber-300 tabular-nums inline-flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>
-                        {game.roundNumber >= game.totalRounds
-                          ? `الانتقال للنتائج النهائية تلقائياً خلال ${autoAdvanceRemainingSec} ث...`
-                          : `الانتقال للسؤال التالي تلقائياً خلال ${autoAdvanceRemainingSec} ث...`}
-                      </span>
-                    </span>
-                  ) : (
-                    <span />
+              <div className="space-y-0.5 pt-0.5">
+                <div className="text-[11px] font-semibold text-slate-400">الإجابة الصحيحة</div>
+                <div className="font-display font-extrabold text-xl sm:text-2xl text-amber-300">
+                  {stripParentheticalExtras(
+                    question.options[summary.correctIndex] ?? '',
                   )}
-
-                  {isHost ? (
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.97 }}
-                      onClick={() => {
-                        autoAdvanceTriggeredRef.current = game.roundNumber;
-                        void onNextRound();
-                      }}
-                      className="min-h-[48px] px-6 rounded-2xl bg-[#C81E2B] hover:bg-[#DC2626] text-white font-display font-bold text-sm inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>
-                        {game.roundNumber >= game.totalRounds
-                          ? 'عرض النتائج النهائية'
-                          : autoAdvanceSec > 0
-                            ? 'السؤال التالي الآن'
-                            : 'السؤال التالي'}
-                      </span>
-                      <ArrowLeft className="w-4 h-4" />
-                    </motion.button>
-                  ) : autoAdvanceSec <= 0 ? (
-                    <span className="text-xs text-slate-400">
-                      بانتظار صاحب الغرفة للانتقال للسؤال التالي...
-                    </span>
-                  ) : null}
                 </div>
               </div>
             )}
-          </section>
-        </div>
-
-        {/* Live Leaderboard Sidebar */}
-        <aside className="lg:col-span-4 rounded-3xl bg-[#15171E] border border-white/[0.08] p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display font-bold text-base text-white flex items-center gap-2">
-              <Trophy className="w-4 h-4 text-amber-400" />
-              <span>لوحة الترتيب</span>
-            </h3>
-            <span className="text-xs text-slate-400 tabular-nums">
-              غرفة {room.code}
-            </span>
           </div>
 
-          <div className="space-y-2 max-h-[460px] overflow-y-auto pl-0.5">
-            {leaderboard.map((p, index) => {
-              const avatar = getAvatarById(p.avatarId);
-              const score = game.matchScores?.[p.id] ?? 0;
-              const streak = game.streaks?.[p.id] ?? 0;
-              const answered = Boolean(game.answers?.[p.id]);
-              const isMe = p.id === currentPlayerId;
+          {/* 4 Multiple Choice Options */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+            {question.options.map((optionText, idx) => {
+              const isSelectedByMe = myAnswer?.optionIndex === idx;
+              const isCorrectOption = isResults && summary?.correctIndex === idx;
+              const isMyWrongPick = isResults && isSelectedByMe && !isCorrectOption;
+
+              let cardStyle =
+                'bg-[#0F1117] border-white/[0.09] hover:border-amber-400/50 hover:bg-[#171A23] text-white';
+
+              if (isResults) {
+                if (isCorrectOption) {
+                  cardStyle = 'bg-emerald-500/15 border-emerald-400 text-white';
+                } else if (isMyWrongPick) {
+                  cardStyle = 'bg-rose-500/15 border-rose-400 text-rose-100';
+                } else {
+                  cardStyle = 'bg-[#0F1117]/70 border-white/[0.05] text-slate-400';
+                }
+              } else if (isSelectedByMe) {
+                cardStyle = 'bg-[#C81E2B]/18 border-[#E12D39] text-white';
+              } else if (hasAnswered) {
+                cardStyle = 'bg-[#0F1117]/60 border-white/[0.05] text-slate-400';
+              }
+
+              const voters = votersByOption[idx] ?? [];
+              const disabled = game.phase !== 'question' || hasAnswered;
 
               return (
-                <div
-                  key={p.id}
-                  className={`flex items-center justify-between gap-2.5 p-2.5 rounded-2xl border ${
-                    isMe
-                      ? 'bg-amber-400/10 border-amber-400/35'
-                      : 'bg-[#0F1117] border-white/[0.06]'
-                  }`}
+                <motion.button
+                  key={`${question.id}_opt_${idx}`}
+                  type="button"
+                  disabled={disabled}
+                  whileTap={disabled ? undefined : { scale: 0.98 }}
+                  onClick={() => void onSubmitAnswer(idx)}
+                  className={`min-h-[54px] sm:min-h-[58px] p-3 sm:p-3.5 rounded-2xl border text-right flex flex-col justify-center gap-2 transition-colors ${cardStyle} ${
+                    disabled ? 'cursor-default' : 'cursor-pointer'
+                  } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-mono text-xs font-bold text-slate-400 w-5 text-center tabular-nums shrink-0">
-                      {index + 1}
-                    </span>
-                    <div
-                      className={`w-9 h-9 rounded-xl ${avatar.bgClass} flex items-center justify-center text-base shrink-0`}
-                      aria-hidden="true"
-                    >
-                      {avatar.emoji}
+                  <div className="w-full flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl font-display font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 ${
+                          isCorrectOption
+                            ? 'bg-emerald-400 text-[#0B0C10]'
+                            : isMyWrongPick
+                              ? 'bg-rose-400 text-[#0B0C10]'
+                              : isSelectedByMe
+                                ? 'bg-[#C81E2B] text-white'
+                                : 'bg-white/[0.07] text-slate-300'
+                        }`}
+                      >
+                        {OPTION_LETTERS[idx]}
+                      </span>
+                      <span className="font-semibold text-sm sm:text-base leading-snug">
+                        {stripParentheticalExtras(optionText)}
+                      </span>
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-xs sm:text-sm font-bold text-white truncate">
-                        {p.name}
-                      </div>
-                      <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-                        {p.isBot && <span>{getBotDifficultyLabel(p.botDifficulty)}</span>}
-                        {game.phase === 'question' ? (
-                          <span className={answered ? 'text-emerald-400' : 'text-slate-500'}>
-                            {answered ? 'أجاب' : 'يفكر...'}
-                          </span>
-                        ) : streak >= 2 ? (
-                          <span className="text-orange-300 tabular-nums">سلسلة ×{streak}</span>
-                        ) : (
-                          <span className="tabular-nums">
-                            {game.correctCounts?.[p.id] ?? 0} صح
-                          </span>
-                        )}
-                      </div>
-                    </div>
+
+                    {isCorrectOption && (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                    )}
+                    {isMyWrongPick && (
+                      <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {index === 0 && score > 0 && (
-                      <Award className="w-3.5 h-3.5 text-amber-400" />
-                    )}
-                    <span className="font-mono text-sm font-bold text-amber-300 tabular-nums">
-                      {score}
-                    </span>
-                  </div>
-                </div>
+                  {isResults && <OptionVoterBadges voters={voters} />}
+                </motion.button>
               );
             })}
           </div>
-        </aside>
+
+          {/* Post-selection waiting feedback */}
+          {game.phase === 'question' && (
+            <div className="pt-2.5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06]">
+              <p className="text-xs sm:text-sm text-slate-300">
+                {hasAnswered
+                  ? 'تم تسجيل إجابتك! بانتظار بقية اللاعبين أو انتهاء الوقت...'
+                  : !hasTimer
+                    ? 'اختر الإجابة الصحيحة (بدون مؤقت).'
+                    : game.speedBonus !== false
+                      ? 'أجب بأسرع وقت لكسب مكافأة السرعة (+٥٠ نقطة إضافية).'
+                      : 'اختر الإجابة الصحيحة قبل انتهاء المؤقت.'}
+              </p>
+
+              {isHost && !hasTimer && (
+                <button
+                  type="button"
+                  onClick={() => void onRevealRound()}
+                  className="min-h-[38px] px-4 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-bold text-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  كشف الإجابة الآن
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Left Column in RTL on desktop: Round Results + Live Leaderboard stacked together */}
+        <div
+          className={`space-y-4 ${
+            isResults ? 'lg:col-span-6' : 'lg:col-span-5'
+          }`}
+        >
+          {/* Round Results Side Panel */}
+          {isResults && summary && (
+            <section className="rounded-3xl bg-[#15171E] border border-white/[0.08] p-4 sm:p-5 space-y-3.5">
+              {/* Personal Outcome Banner */}
+              <div
+                className={`p-3 sm:p-3.5 rounded-2xl border flex flex-wrap items-center justify-between gap-2.5 ${
+                  myEntry?.isCorrect
+                    ? 'bg-emerald-500/10 border-emerald-400/35'
+                    : 'bg-rose-500/10 border-rose-400/30'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  {myEntry?.isCorrect ? (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                  ) : (
+                    <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
+                  )}
+                  <div className="text-xs sm:text-sm font-bold text-white">
+                    {myEntry?.isCorrect
+                      ? 'إجابة صحيحة! أحسنت'
+                      : myEntry?.optionIndex === null
+                        ? 'انتهى الوقت قبل إرسال إجابتك'
+                        : 'إجابة غير موفقة — حظاً أوفر في السؤال القادم'}
+                  </div>
+                </div>
+                <div className="font-display font-extrabold text-sm sm:text-base tabular-nums text-amber-300">
+                  {myEntry?.pointsEarned ? `+${myEntry.pointsEarned} نقطة` : '0 نقطة'}
+                </div>
+              </div>
+
+              {/* Brief Educational Explanation */}
+              {summary.explanation && (
+                <div className="p-3 sm:p-3.5 rounded-2xl bg-[#0F1117] border border-white/[0.07] flex items-start gap-2.5">
+                  <Lightbulb className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-bold text-amber-300">معلومة سريعة</div>
+                    <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                      {summary.explanation}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Round Answers Breakdown */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs text-slate-400 tabular-nums">
+                  <span>نتائج اللاعبين في هذه الجولة</span>
+                  <span>
+                    أجاب صح: {summary.correctCount} / {summary.entries.length}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:max-h-[340px] lg:overflow-y-auto lg:pl-0.5">
+                  {summary.entries.map((entry) => {
+                    const p = playerMap[entry.playerId];
+                    if (!p) return null;
+                    const avatar = getAvatarById(p.avatarId);
+                    const isFastest = summary.fastestCorrectId === entry.playerId;
+                    const optionLetter =
+                      entry.optionIndex !== null && entry.optionIndex >= 0
+                        ? OPTION_LETTERS[entry.optionIndex]
+                        : null;
+                    const chosenOptionText =
+                      entry.optionIndex !== null && entry.optionIndex >= 0
+                        ? game.currentQuestion.options[entry.optionIndex]
+                          ? stripParentheticalExtras(game.currentQuestion.options[entry.optionIndex])
+                          : null
+                        : null;
+                    return (
+                      <div
+                        key={entry.playerId}
+                        className="p-2.5 rounded-xl bg-[#0F1117] border border-white/[0.06] space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div
+                              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg ${avatar.bgClass} flex items-center justify-center text-xs sm:text-sm shrink-0`}
+                              aria-hidden="true"
+                            >
+                              {avatar.emoji}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-white truncate flex items-center gap-1">
+                                <span>{p.name}</span>
+                                {isFastest && (
+                                  <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                )}
+                              </div>
+                              <div className="text-[11px] text-slate-400 truncate tabular-nums">
+                                {entry.isCorrect
+                                  ? `إجابة صحيحة · ${((entry.responseMs ?? 0) / 1000).toFixed(1)} ث`
+                                  : entry.optionIndex === null
+                                    ? 'لم يُجب'
+                                    : 'إجابة غير صحيحة'}
+                              </div>
+                            </div>
+                          </div>
+                          <span
+                            className={`font-mono text-xs font-bold tabular-nums shrink-0 ${
+                              entry.pointsEarned > 0 ? 'text-emerald-400' : 'text-slate-500'
+                            }`}
+                          >
+                            {entry.pointsEarned > 0 ? `+${entry.pointsEarned}` : '0'}
+                          </span>
+                        </div>
+
+                        <div
+                          className={`rounded-lg px-2 py-1 text-[11px] sm:text-xs flex items-center gap-1.5 border ${
+                            entry.isCorrect
+                              ? 'bg-emerald-500/10 border-emerald-400/25 text-emerald-200'
+                              : chosenOptionText
+                                ? 'bg-rose-500/10 border-rose-400/20 text-rose-200'
+                                : 'bg-[#15171E] border-white/[0.06] text-slate-400'
+                          }`}
+                        >
+                          {optionLetter && (
+                            <span className="w-5 h-5 rounded-md bg-white/[0.08] font-display font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                              {optionLetter}
+                            </span>
+                          )}
+                          <span className="font-semibold break-words leading-snug">
+                            {chosenOptionText ?? 'لم يُجب'}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Host Next Button / Auto-Advance Countdown */}
+              <div className="pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
+                {autoAdvanceSec > 0 ? (
+                  <span className="text-xs font-semibold text-amber-300 tabular-nums inline-flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>
+                      {game.roundNumber >= game.totalRounds
+                        ? `الانتقال للنتائج النهائية تلقائياً خلال ${autoAdvanceRemainingSec} ث...`
+                        : `الانتقال للسؤال التالي تلقائياً خلال ${autoAdvanceRemainingSec} ث...`}
+                    </span>
+                  </span>
+                ) : (
+                  <span />
+                )}
+
+                {isHost ? (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => {
+                      cancelAutoAdvance();
+                      void onNextRound();
+                    }}
+                    className="min-h-[46px] px-5 rounded-2xl bg-[#C81E2B] hover:bg-[#DC2626] text-white font-display font-bold text-sm inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <span>
+                      {game.roundNumber >= game.totalRounds
+                        ? 'عرض النتائج النهائية'
+                        : autoAdvanceSec > 0
+                          ? 'السؤال التالي الآن'
+                          : 'السؤال التالي'}
+                    </span>
+                    <ArrowLeft className="w-4 h-4" />
+                  </motion.button>
+                ) : autoAdvanceSec <= 0 ? (
+                  <span className="text-xs text-slate-400">
+                    بانتظار صاحب الغرفة للانتقال للسؤال التالي...
+                  </span>
+                ) : null}
+              </div>
+            </section>
+          )}
+
+          {/* Live Leaderboard Sidebar */}
+          <aside className="rounded-3xl bg-[#15171E] border border-white/[0.08] p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-base text-white flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-amber-400" />
+                <span>لوحة الترتيب</span>
+              </h3>
+              <span className="text-xs text-slate-400 tabular-nums">
+                غرفة {room.code}
+              </span>
+            </div>
+
+            <div
+              className={`${
+                isResults
+                  ? 'grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[260px] lg:max-h-[230px]'
+                  : 'space-y-2 max-h-[440px]'
+              } overflow-y-auto pl-0.5`}
+            >
+              {leaderboard.map((p, index) => {
+                const avatar = getAvatarById(p.avatarId);
+                const score = game.matchScores?.[p.id] ?? 0;
+                const streak = game.streaks?.[p.id] ?? 0;
+                const answered = Boolean(game.answers?.[p.id]);
+                const isMe = p.id === currentPlayerId;
+
+                return (
+                  <div
+                    key={p.id}
+                    className={`flex items-center justify-between gap-2 p-2.5 rounded-2xl border ${
+                      isMe
+                        ? 'bg-amber-400/10 border-amber-400/35'
+                        : 'bg-[#0F1117] border-white/[0.06]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono text-xs font-bold text-slate-400 w-5 text-center tabular-nums shrink-0">
+                        {index + 1}
+                      </span>
+                      <div
+                        className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl ${avatar.bgClass} flex items-center justify-center text-sm sm:text-base shrink-0`}
+                        aria-hidden="true"
+                      >
+                        {avatar.emoji}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-bold text-white truncate">
+                          {p.name}
+                        </div>
+                        <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                          {p.isBot && <span>{getBotDifficultyLabel(p.botDifficulty)}</span>}
+                          {game.phase === 'question' ? (
+                            <span className={answered ? 'text-emerald-400' : 'text-slate-500'}>
+                              {answered ? 'أجاب' : 'يفكر...'}
+                            </span>
+                          ) : streak >= 2 ? (
+                            <span className="text-orange-300 tabular-nums">سلسلة ×{streak}</span>
+                          ) : (
+                            <span className="tabular-nums">
+                              {game.correctCounts?.[p.id] ?? 0} صح
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {index === 0 && score > 0 && (
+                        <Award className="w-3.5 h-3.5 text-amber-400" />
+                      )}
+                      <span className="font-mono text-sm font-bold text-amber-300 tabular-nums">
+                        {score}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </aside>
+        </div>
       </div>
     </motion.div>
   );

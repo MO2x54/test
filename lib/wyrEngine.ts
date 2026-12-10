@@ -6,6 +6,7 @@ import {
   WYR_QUESTIONS,
 } from '../data/wyrQuestions';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
+import { getConnectedOrBotPlayerIds } from './playerPresence';
 import {
   mergeQuizPromptHistory,
   mergeUsedQuizPromptsMap,
@@ -60,7 +61,7 @@ export function haveAllActiveWyrPlayersVoted(
   players: Record<string, Player>,
   votes: Record<string, WyrChoice>,
 ): boolean {
-  const ids = Object.keys(players);
+  const ids = getConnectedOrBotPlayerIds(players);
   if (ids.length === 0) return false;
   return ids.every((id) => votes[id] === 'A' || votes[id] === 'B');
 }

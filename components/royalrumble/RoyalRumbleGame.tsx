@@ -487,12 +487,10 @@ export function RoyalRumbleGame({
               })}
             </div>
 
-            {isHost && (
+            {isHost && !hasTimer && (
               <div className="pt-2 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-slate-400">
-                  {hasTimer
-                    ? 'ستُكشف الإجابات تلقائياً عند تسليم الجميع أو انتهاء المؤقت.'
-                    : 'الوقت مفتوح — يمكنك كشف الإجابات في أي لحظة عندما يجهز اللاعبون.'}
+                  الوقت مفتوح — يمكنك كشف الإجابات في أي لحظة عندما يجهز اللاعبون.
                 </p>
                 <button
                   type="button"

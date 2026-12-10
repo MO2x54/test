@@ -16,7 +16,10 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { getAvatarById } from '../../data/avatars';
-import { getFlagsCategoryLabel } from '../../data/flagsData';
+import {
+  getFlagCodeByQuestionId,
+  getFlagsCategoryLabel,
+} from '../../data/flagsData';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance';
 import { useCountdownSound } from '../../hooks/useCountdownSound';
 import { getBotDifficultyLabel } from '../../lib/botEngine';
@@ -74,7 +77,7 @@ export function FlagsGame({
 }: FlagsGameProps) {
   const [now, setNow] = useState(() => Date.now());
   const [typedCountry, setTypedCountry] = useState('');
-  const autoRevealRoundRef = useRef<number | null>(null);
+  const autoRevealRoundRef = useRef<string | null>(null);
   const roundResultsSoundRef = useRef<string | null>(null);
   const typingInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -118,12 +121,12 @@ export function FlagsGame({
   }, [game.phase, game.questionEndsAt]);
 
   const hasTimer = Boolean(game.questionEndsAt);
+  const totalMs = Math.max(1000, game.questionDurationSec * 1000);
   const remainingMs =
     game.phase === 'question' && game.questionEndsAt
-      ? Math.max(0, game.questionEndsAt - now)
+      ? Math.max(0, Math.min(totalMs, game.questionEndsAt - now))
       : 0;
   const remainingSec = Math.ceil(remainingMs / 1000);
-  const totalMs = Math.max(1000, game.questionDurationSec * 1000);
   const progressRatio =
     game.phase === 'question' && hasTimer
       ? Math.max(0, Math.min(1, remainingMs / totalMs))
@@ -133,8 +136,9 @@ export function FlagsGame({
   useEffect(() => {
     if (!isHost || game.phase !== 'question' || !game.questionEndsAt) return;
     if (remainingMs > 0) return;
-    if (autoRevealRoundRef.current === game.roundNumber) return;
-    autoRevealRoundRef.current = game.roundNumber;
+    const key = `${game.roundNumber}:${game.questionEndsAt}`;
+    if (autoRevealRoundRef.current === key) return;
+    autoRevealRoundRef.current = key;
     void onRevealRound();
   }, [isHost, game.phase, game.questionEndsAt, game.roundNumber, remainingMs, onRevealRound]);
 
@@ -207,7 +211,7 @@ export function FlagsGame({
   } = useAutoAdvance({
     active: isResults,
     isHost,
-    roundKey: game.roundNumber,
+    roundKey: `${game.roundNumber}:${game.currentQuestion.id}`,
     autoAdvanceSec: game.autoAdvanceSec,
     onAdvance: onNextRound,
   });
@@ -284,7 +288,10 @@ export function FlagsGame({
             العلم {game.roundNumber} / {game.totalRounds}
           </span>
           <span aria-hidden="true" className="text-slate-600">·</span>
-          <span>{question.region === 'arab' ? 'دولة عربية' : 'دولة عالمية'}</span>
+          <span>
+            {question.categoryLabel ||
+              (question.region === 'arab' ? 'دول عربية' : 'دول العالم')}
+          </span>
           <span aria-hidden="true" className="text-slate-600">·</span>
           <span className="text-slate-400">{getDifficultyLabel(question.difficulty)}</span>
         </div>
@@ -344,27 +351,33 @@ export function FlagsGame({
 
           {/* Flag Display Showcase */}
           <div className="space-y-3 text-center">
-            <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
-              {isTypingRound ? (
-                <>
+            <div className="space-y-1">
+              <div className="flex items-center justify-center gap-2 text-sm sm:text-base font-display font-bold text-white leading-snug">
+                {isTypingRound ? (
                   <Keyboard className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>ما اسم الدولة صاحبة هذا العلم؟ اكتب الإجابة بسرعة</span>
-                </>
-              ) : (
-                <>
+                ) : (
                   <Globe className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>
-                    ما الدولة صاحبة هذا العلم؟
-                    {game.phase === 'question' ? ' (أو اضغط ١–٤)' : ''}
-                  </span>
-                </>
+                )}
+                <span>
+                  {question.prompt || 'ما الدولة صاحبة هذا العلم؟'}
+                </span>
+              </div>
+              {game.phase === 'question' && (
+                <p className="text-[11px] sm:text-xs text-slate-400">
+                  {isTypingRound
+                    ? 'اكتب اسم الدولة بسرعة في الخانة بالأسفل'
+                    : 'اختر الدولة الصحيحة أو استخدم المفاتيح ١ إلى ٤'}
+                </p>
               )}
             </div>
 
             <div className="p-3 sm:p-4 rounded-2xl bg-[#0F1117] border border-white/[0.07]">
               <FlagVisual
-                code={question.code}
-                revealedLabel={isResults ? question.nameAr : undefined}
+                code={getFlagCodeByQuestionId(
+                  question.id,
+                  isResults ? summary?.correctCode ?? question.code : question.code,
+                )}
+                revealedLabel={isResults ? summary?.correctName : undefined}
                 className={
                   isResults
                     ? 'max-w-[260px] sm:max-w-[300px] lg:max-w-[290px]'
@@ -515,7 +528,7 @@ export function FlagsGame({
                     : 'تعرّف على العلم قبل انتهاء العداد.'}
               </p>
 
-              {isHost && (
+              {isHost && !hasTimer && (
                 <button
                   type="button"
                   onClick={() => void onRevealRound()}
@@ -665,21 +678,27 @@ export function FlagsGame({
                         </div>
                       )}
 
-                      {/* Typing round: Non-hosts see player's typed answer cleanly */}
+                      {/* Typing round: Non-hosts see their own typed answer or clean outcome status; full answers appear to host for review */}
                       {isTypingSummary && !isHost && (
                         <div
                           className={`rounded-lg px-2 py-1 text-[11px] sm:text-xs border ${
                             entry.isCorrect
                               ? 'bg-emerald-500/10 border-emerald-400/25 text-emerald-200'
                               : playerAnswerDisplay
-                                ? 'bg-[#15171E] border-white/[0.06] text-slate-200'
+                                ? 'bg-[#15171E] border-white/[0.06] text-slate-300'
                                 : 'bg-[#15171E] border-white/[0.06] text-slate-400'
                           }`}
                         >
                           <span className="font-semibold break-words">
-                            {playerAnswerDisplay
-                              ? `إجابته: «${playerAnswerDisplay}»`
-                              : 'لم يُجب'}
+                            {entry.playerId === currentPlayerId
+                              ? playerAnswerDisplay
+                                ? `إجابتك: «${playerAnswerDisplay}»`
+                                : 'لم تُجب'
+                              : entry.isCorrect
+                                ? 'أجاب بشكل صحيح'
+                                : playerAnswerDisplay
+                                  ? 'أرسل إجابة (تُراجع بواسطة الهوست)'
+                                  : 'لم يُجب'}
                           </span>
                         </div>
                       )}

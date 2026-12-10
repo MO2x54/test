@@ -88,11 +88,11 @@ export function HomeScreen({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-      className="max-w-6xl mx-auto px-3.5 sm:px-6 py-6 sm:py-10 lg:py-12"
+      className="max-w-[1360px] mx-auto px-3.5 sm:px-6 py-6 sm:py-9 lg:py-10"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 xl:gap-12 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-10 items-start">
         {/* Primary Column: Welcome + Player Setup + Create / Join */}
-        <div className="lg:col-span-6 space-y-5 sm:space-y-6">
+        <div className="lg:col-span-5 space-y-5 sm:space-y-6">
           <div className="space-y-3">
             <div className="flex items-center gap-3.5">
               <BrandLogo size="lg" showWordmark={false} />
@@ -336,7 +336,7 @@ export function HomeScreen({
         </div>
 
         {/* Secondary Column: Available Party Games Preview */}
-        <div className="lg:col-span-6 space-y-4 sm:space-y-5">
+        <div className="lg:col-span-7 space-y-4 sm:space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <Sparkles className="w-5 h-5 text-red-400 shrink-0" />

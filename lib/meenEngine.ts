@@ -6,6 +6,7 @@ import {
   normalizeMeenCategoryId,
 } from '../data/meenQuestions';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
+import { getConnectedOrBotPlayerIds } from './playerPresence';
 import {
   mergeQuizPromptHistory,
   normalizeQuizPromptText,
@@ -205,7 +206,7 @@ export function haveAllActiveMeenPlayersVoted(
   players: Record<string, Player>,
   votes: Record<string, string>,
 ): boolean {
-  const ids = Object.keys(players);
+  const ids = getConnectedOrBotPlayerIds(players);
   if (ids.length === 0) return false;
   return ids.every((id) => {
     const targetId = votes[id];

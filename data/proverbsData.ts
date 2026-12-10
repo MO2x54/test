@@ -1,6 +1,11 @@
 import proverbsJson from './proverbs.json';
 import { shuffleQuizItems } from './quizCategories';
 import { filterFreshQuizItems, normalizeQuizPromptText } from '../lib/quizDedupe';
+import {
+  filterPoolByQuizDifficulty,
+  inferBalancedQuizDifficulty,
+  normalizeConcreteDifficulty,
+} from '../lib/quizDifficulty';
 import type {
   ProverbDataEntry,
   ProverbsAnswerMode,
@@ -8,6 +13,8 @@ import type {
   ProverbsConcreteCategoryId,
   ProverbsQuestion,
   ProverbsSettings,
+  QuizConcreteDifficulty,
+  QuizDifficulty,
 } from '../types/game';
 
 export interface ProverbPublicBankEntry {
@@ -47,6 +54,7 @@ export const DEFAULT_PROVERBS_SETTINGS: ProverbsSettings = {
   questionDurationSec: 25,
   category: 'mixed',
   answerMode: 'mixed',
+  difficulty: 'random',
   speedBonus: true,
   autoAdvanceSec: 0,
 };
@@ -154,59 +162,274 @@ export const PROVERBS_BANK: ProverbPublicBankEntry[] = PROVERB_ENTRIES.map((entr
   promptPart: entry.start,
 }));
 
+const PROVERB_DIFFICULTY_BY_ID: Record<string, QuizConcreteDifficulty> =
+  Object.fromEntries(
+    PROVERB_ENTRIES.map((entry) => {
+      const explicit = normalizeConcreteDifficulty(
+        (entry as { difficulty?: unknown }).difficulty,
+      );
+      if (explicit) return [entry.id, explicit];
+      const compWords = entry.completion.trim().split(/\s+/).filter(Boolean).length;
+      const startLen = entry.start.trim().length;
+      let score = 46;
+      if (compWords === 1 && entry.completion.length <= 7) score -= 14;
+      else if (compWords >= 3) score += 18;
+      else if (compWords === 2) score += 4;
+      if (startLen > 45) score += 8;
+      else if (startLen < 22) score -= 6;
+      return [entry.id, inferBalancedQuizDifficulty(entry.id, score)];
+    }),
+  );
+
+const ARABIC_PROVERB_PREPOSITIONS = new Set([
+  'في',
+  'من',
+  'علي',
+  'على',
+  'الي',
+  'إلى',
+  'عن',
+  'عند',
+  'مع',
+  'الا',
+  'إلا',
+  'بين',
+  'تحت',
+  'فوق',
+  'قبل',
+  'بعد',
+  'بلا',
+  'دون',
+]);
+
+const ARABIC_STOP_WORDS = new Set([
+  'في',
+  'من',
+  'علي',
+  'الي',
+  'عن',
+  'و',
+  'او',
+  'ما',
+  'لا',
+  'يا',
+  'الا',
+  'على',
+  'إلى',
+  'ان',
+  'اللي',
+]);
+
+type CompletionPattern =
+  | 'definite-noun'
+  | 'prep-phrase'
+  | 'negation'
+  | 'imperfect-verb'
+  | 'attached-prep'
+  | 'pronoun-suffix'
+  | 'other';
+
+function classifyCompletionPattern(text: string): CompletionPattern {
+  const norm = normalizeQuizPromptText(text);
+  const firstWord = norm.split(/\s+/)[0] ?? '';
+  if (!firstWord) return 'other';
+  if (firstWord === 'لا' || firstWord === 'ما' || firstWord === 'ولا') {
+    return 'negation';
+  }
+  if (ARABIC_PROVERB_PREPOSITIONS.has(firstWord)) {
+    return 'prep-phrase';
+  }
+  if (firstWord.startsWith('ال') && firstWord.length > 3) {
+    return 'definite-noun';
+  }
+  if (
+    (firstWord.startsWith('ل') || firstWord.startsWith('ب')) &&
+    firstWord.length >= 4 &&
+    (firstWord.startsWith('لل') || firstWord.startsWith('بال') || firstWord.startsWith('لا'))
+  ) {
+    return 'attached-prep';
+  }
+  if (
+    (firstWord.startsWith('ي') || firstWord.startsWith('ت') || firstWord.startsWith('ن')) &&
+    firstWord.length >= 4
+  ) {
+    return 'imperfect-verb';
+  }
+  if (
+    firstWord.length >= 4 &&
+    (firstWord.endsWith('ها') ||
+      firstWord.endsWith('هم') ||
+      firstWord.endsWith('كم') ||
+      firstWord.endsWith('ه'))
+  ) {
+    return 'pronoun-suffix';
+  }
+  return 'other';
+}
+
+function getContentTokens(text: string): string[] {
+  return normalizeQuizPromptText(text)
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !ARABIC_STOP_WORDS.has(w))
+    .map((w) => (w.startsWith('ال') && w.length > 3 ? w.slice(2) : w));
+}
+
 function buildDistractorsForProverb(
   entry: ProverbDataEntry,
 ): [string, string, string] {
+  const targetText = entry.completion.trim();
+  const targetNorm = normalizeQuizPromptText(targetText);
   const forbiddenNorms = new Set(
-    [entry.completion, ...(entry.acceptedAnswers ?? [])]
+    [targetText, ...(entry.acceptedAnswers ?? [])]
       .map(normalizeQuizPromptText)
       .filter(Boolean),
   );
-  const targetWordCount = entry.completion.trim().split(/\s+/).length;
 
-  const sameCatSimilar: ProverbDataEntry[] = [];
-  const otherSimilar: ProverbDataEntry[] = [];
-  const restPool: ProverbDataEntry[] = [];
+  const targetWords = targetNorm.split(/\s+/).filter(Boolean);
+  const targetWordCount = Math.max(1, targetWords.length);
+  const targetCharLen = Math.max(2, targetNorm.length);
+  const targetPattern = classifyCompletionPattern(targetText);
+  const targetEnding2 = targetNorm.slice(-2);
+  const targetEnding1 = targetNorm.slice(-1);
+  const targetTokens = new Set(getContentTokens(targetText));
+
+  const cleanStartNorm = normalizeQuizPromptText(
+    entry.start.replace(/\.\.\.\s*$/, ''),
+  );
+  const startTokens = cleanStartNorm.split(/\s+/).filter(Boolean);
+  const lastStartWord = startTokens[startTokens.length - 1] ?? '';
+  const startEndsWithPrep = ARABIC_PROVERB_PREPOSITIONS.has(lastStartWord);
+  const startRepeatsTarget =
+    lastStartWord.length >= 2 && lastStartWord === targetNorm;
+
+  const scored: { text: string; norm: string; score: number }[] = [];
 
   for (const cand of PROVERB_ENTRIES) {
     if (cand.id === entry.id) continue;
-    const norm = normalizeQuizPromptText(cand.completion);
-    if (!norm || forbiddenNorms.has(norm)) continue;
+    const candText = cand.completion.trim();
+    const candNorm = normalizeQuizPromptText(candText);
+    if (!candNorm || forbiddenNorms.has(candNorm)) continue;
 
-    const candWordCount = cand.completion.trim().split(/\s+/).length;
-    const closeLength = Math.abs(candWordCount - targetWordCount) <= 1;
-
-    if (cand.category === entry.category && closeLength) {
-      sameCatSimilar.push(cand);
-    } else if (closeLength) {
-      otherSimilar.push(cand);
-    } else {
-      restPool.push(cand);
+    // Avoid picking a completion that already appears in this proverb's start unless the real answer repeats it
+    if (
+      !startRepeatsTarget &&
+      candNorm.length >= 3 &&
+      cleanStartNorm.includes(candNorm)
+    ) {
+      continue;
     }
+
+    // Avoid near-duplicate/synonym answers sharing majority of root content words
+    const candTokens = getContentTokens(candText);
+    if (targetTokens.size > 0 && candTokens.length > 0) {
+      let overlap = 0;
+      for (const tok of candTokens) {
+        if (targetTokens.has(tok)) overlap += 1;
+      }
+      const overlapRatio = overlap / Math.min(targetTokens.size, candTokens.length);
+      if (overlapRatio >= 0.6) continue;
+    }
+
+    const candWords = candNorm.split(/\s+/).filter(Boolean);
+    const candWordCount = Math.max(1, candWords.length);
+    const wordDiff = Math.abs(candWordCount - targetWordCount);
+    const lenRatio = Math.abs(candNorm.length - targetCharLen) / Math.max(targetCharLen, 4);
+    const candPattern = classifyCompletionPattern(candText);
+
+    let score = 0;
+
+    // 1) Category / thematic alignment
+    if (cand.category === entry.category) {
+      score += 32;
+    }
+
+    // 2) Word count & visual length alignment (prevents obviously too-long/too-short distractors)
+    if (wordDiff === 0) score += 30;
+    else if (wordDiff === 1) score += 12;
+    else score -= 22;
+
+    if (lenRatio <= 0.25) score += 22;
+    else if (lenRatio <= 0.45) score += 10;
+    else if (lenRatio > 0.75) score -= 16;
+
+    // 3) Grammatical / structural opener match
+    if (candPattern === targetPattern) {
+      score += 24;
+    } else if (
+      (candPattern === 'definite-noun' && targetPattern === 'other') ||
+      (candPattern === 'other' && targetPattern === 'definite-noun')
+    ) {
+      score += 8;
+    } else if (
+      (candPattern === 'prep-phrase' && targetPattern !== 'prep-phrase') ||
+      (targetPattern === 'prep-phrase' && candPattern !== 'prep-phrase')
+    ) {
+      score -= 14;
+    }
+
+    // 4) Context compatibility with the ending of `entry.start`
+    if (startEndsWithPrep) {
+      if (candPattern === 'definite-noun' || candPattern === 'other' || candPattern === 'pronoun-suffix') {
+        score += 14;
+      } else if (candPattern === 'prep-phrase' || candPattern === 'negation') {
+        score -= 18;
+      }
+    }
+
+    // 5) Proverb rhythm / rhyme cadence similarity
+    if (targetEnding2.length === 2 && candNorm.slice(-2) === targetEnding2) {
+      score += 14;
+    } else if (targetEnding1 && candNorm.slice(-1) === targetEnding1) {
+      score += 6;
+    }
+
+    // 6) Controlled randomization so matches stay fresh while favoring top plausible matches
+    score += Math.random() * 14;
+
+    scored.push({ text: candText, norm: candNorm, score });
   }
 
-  const orderedCandidates = [
-    ...shuffleQuizItems(sameCatSimilar),
-    ...shuffleQuizItems(otherSimilar),
-    ...shuffleQuizItems(restPool),
-  ];
+  scored.sort((a, b) => b.score - a.score);
+
+  const topBand = shuffleQuizItems(scored.slice(0, 12));
+  const ordered = [...topBand, ...scored.slice(12)];
 
   const picked: string[] = [];
   const pickedNorms = new Set<string>(forbiddenNorms);
+  const pickedFirstWords = new Set<string>();
 
-  for (const cand of orderedCandidates) {
+  for (const cand of ordered) {
     if (picked.length >= 3) break;
-    const text = cand.completion.trim();
-    const norm = normalizeQuizPromptText(text);
-    if (!norm || pickedNorms.has(norm)) continue;
-    pickedNorms.add(norm);
-    picked.push(text);
+    if (pickedNorms.has(cand.norm)) continue;
+    const firstWord = cand.norm.split(/\s+/)[0] ?? '';
+    // Keep variety among distractors when plenty of high-scoring candidates exist
+    if (
+      picked.length < 2 &&
+      ordered.length > 20 &&
+      firstWord.length >= 3 &&
+      pickedFirstWords.has(firstWord)
+    ) {
+      continue;
+    }
+    pickedNorms.add(cand.norm);
+    if (firstWord) pickedFirstWords.add(firstWord);
+    picked.push(cand.text);
+  }
+
+  // Fallback pass without first-word diversity constraint if needed
+  if (picked.length < 3) {
+    for (const cand of ordered) {
+      if (picked.length >= 3) break;
+      if (pickedNorms.has(cand.norm)) continue;
+      pickedNorms.add(cand.norm);
+      picked.push(cand.text);
+    }
   }
 
   return [
-    picked[0] ?? 'غير ذلك',
-    picked[1] ?? 'لا شيء مما سبق',
-    picked[2] ?? 'تكملة مختلفة',
+    picked[0] ?? 'حُسن التدبير',
+    picked[1] ?? 'ثمرة الصبر',
+    picked[2] ?? 'طول الأناة',
   ];
 }
 
@@ -216,6 +439,7 @@ export function pickProverbsQuestionDeck(
   answerMode: ProverbsAnswerMode,
   usedIds: string[] = [],
   excludePrompts: string[] = [],
+  difficulty: QuizDifficulty = 'random',
 ): {
   deck: ProverbsQuestion[];
   nextUsedIds: string[];
@@ -229,7 +453,13 @@ export function pickProverbsQuestionDeck(
           (entry) => normalizeProverbsCategoryId(entry.category) === normalizedCategory,
         );
 
-  const basePool = filteredPool.length > 0 ? filteredPool : PROVERB_ENTRIES;
+  const categoryPool = filteredPool.length > 0 ? filteredPool : PROVERB_ENTRIES;
+  const basePool = filterPoolByQuizDifficulty(
+    categoryPool,
+    difficulty,
+    (entry) => PROVERB_DIFFICULTY_BY_ID[entry.id],
+    count,
+  );
   const poolIdSet = new Set(basePool.map((q) => q.id));
   const poolPromptSet = new Set(
     basePool
@@ -260,7 +490,7 @@ export function pickProverbsQuestionDeck(
 
   let available = filterCandidates(usedIdSet, excludePrompts);
   if (available.length === 0) {
-    // Only reset/recycle when the entire selected category pool is exhausted
+    // Only reset/recycle when the entire selected category+difficulty pool is exhausted
     available = filterCandidates(new Set<string>(), []);
   }
 
@@ -308,6 +538,13 @@ export function pickProverbsQuestionDeck(
     new Set([...nextUsedBase, ...selected.map((q) => q.id)]),
   ).slice(-1500);
 
+  // Build balanced target slot positions across [0, 1, 2, 3] for choices rounds
+  const targetSlots: number[] = [];
+  while (targetSlots.length < selected.length + 4) {
+    targetSlots.push(...shuffleQuizItems([0, 1, 2, 3]));
+  }
+  let choicesCursor = 0;
+
   const deck: ProverbsQuestion[] = selected.map((entry, idx) => {
     const roundMode: 'choices' | 'typing' =
       answerMode === 'choices'
@@ -321,13 +558,24 @@ export function pickProverbsQuestionDeck(
     const options: [string, string, string, string] =
       roundMode === 'choices'
         ? (() => {
-            const distractors = buildDistractorsForProverb(entry);
-            const shuffled = shuffleQuizItems([entry.completion, ...distractors]);
+            const distractors = shuffleQuizItems(
+              buildDistractorsForProverb(entry),
+            );
+            const targetIdx = targetSlots[choicesCursor++] ?? 0;
+            const slots: [string, string, string, string] = [
+              distractors[0] ?? 'حُسن التدبير',
+              distractors[1] ?? 'ثمرة الصبر',
+              distractors[2] ?? 'طول الأناة',
+              entry.completion,
+            ];
+            // Place correct completion at the balanced targetIdx
+            const result = [...distractors];
+            result.splice(targetIdx, 0, entry.completion);
             return [
-              shuffled[0] ?? entry.completion,
-              shuffled[1] ?? distractors[0],
-              shuffled[2] ?? distractors[1],
-              shuffled[3] ?? distractors[2],
+              result[0] ?? slots[0],
+              result[1] ?? slots[1],
+              result[2] ?? slots[2],
+              result[3] ?? slots[3],
             ];
           })()
         : ['', '', '', ''];

@@ -23,26 +23,34 @@ export function useAutoAdvance({
   cancelAutoAdvance: () => void;
 } {
   const normalizedSec = normalizeAutoAdvanceSec(autoAdvanceSec);
-  const [endsAt, setEndsAt] = useState<number | null>(null);
+  const [deadline, setDeadline] = useState<{
+    key: string | number;
+    endsAt: number;
+  } | null>(null);
   const [now, setNow] = useState<number>(() => Date.now());
   const pausedRemainingMsRef = useRef<number | null>(null);
   const triggeredKeyRef = useRef<string | number | null>(null);
+  const onAdvanceRef = useRef(onAdvance);
+  onAdvanceRef.current = onAdvance;
+
+  const activeEndsAt =
+    deadline && deadline.key === roundKey ? deadline.endsAt : null;
 
   // Initialize / reset countdown when roundKey or active state changes
   useEffect(() => {
     if (!active || normalizedSec <= 0) {
-      setEndsAt(null);
+      setDeadline(null);
       pausedRemainingMsRef.current = null;
       return;
     }
     const currentNow = Date.now();
     setNow(currentNow);
     pausedRemainingMsRef.current = normalizedSec * 1000;
-    setEndsAt(paused ? null : currentNow + normalizedSec * 1000);
-    // Reset trigger lock only when roundKey or active turns off/on
-    if (triggeredKeyRef.current !== roundKey) {
-      // keep previous value cleared below when inactive
-    }
+    setDeadline(
+      paused
+        ? null
+        : { key: roundKey, endsAt: currentNow + normalizedSec * 1000 },
+    );
   }, [active, roundKey, normalizedSec]);
 
   useEffect(() => {
@@ -55,45 +63,45 @@ export function useAutoAdvance({
   useEffect(() => {
     if (!active || normalizedSec <= 0) return;
     if (paused) {
-      if (endsAt !== null) {
-        pausedRemainingMsRef.current = Math.max(0, endsAt - Date.now());
-        setEndsAt(null);
+      if (activeEndsAt !== null) {
+        pausedRemainingMsRef.current = Math.max(0, activeEndsAt - Date.now());
+        setDeadline(null);
       }
-    } else if (endsAt === null) {
+    } else if (activeEndsAt === null) {
       const rem = pausedRemainingMsRef.current ?? normalizedSec * 1000;
       const currentNow = Date.now();
       setNow(currentNow);
-      setEndsAt(currentNow + rem);
+      setDeadline({ key: roundKey, endsAt: currentNow + rem });
     }
-  }, [active, normalizedSec, paused, endsAt]);
+  }, [active, normalizedSec, paused, activeEndsAt, roundKey]);
 
   // Smooth 200ms ticker while active and unpaused
   useEffect(() => {
-    if (!active || normalizedSec <= 0 || paused || !endsAt) return;
+    if (!active || normalizedSec <= 0 || paused || !activeEndsAt) return;
     setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 200);
     return () => window.clearInterval(id);
-  }, [active, normalizedSec, paused, endsAt]);
+  }, [active, normalizedSec, paused, activeEndsAt]);
 
   const remainingMs =
     !active || normalizedSec <= 0
       ? 0
       : paused
         ? (pausedRemainingMsRef.current ?? normalizedSec * 1000)
-        : endsAt
-          ? Math.max(0, endsAt - now)
+        : activeEndsAt
+          ? Math.max(0, activeEndsAt - now)
           : 0;
 
   const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
 
   // Host triggers advance exactly once when countdown hits zero
   useEffect(() => {
-    if (!isHost || !active || normalizedSec <= 0 || paused || !endsAt) return;
-    if (now < endsAt) return;
+    if (!isHost || !active || normalizedSec <= 0 || paused || !activeEndsAt) return;
+    if (now < activeEndsAt) return;
     if (triggeredKeyRef.current === roundKey) return;
     triggeredKeyRef.current = roundKey;
-    void onAdvance();
-  }, [isHost, active, normalizedSec, paused, endsAt, now, roundKey, onAdvance]);
+    void onAdvanceRef.current();
+  }, [isHost, active, normalizedSec, paused, activeEndsAt, now, roundKey]);
 
   const cancelAutoAdvance = () => {
     triggeredKeyRef.current = roundKey;

@@ -569,7 +569,7 @@ export function WordRushGame({
                   </div>
                 )}
 
-                {isHost && (
+                {isHost && (room.timerEnabled === false || remainingSec === null) && (
                   <button
                     type="button"
                     onClick={() => void onEndWriting()}

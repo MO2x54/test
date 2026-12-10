@@ -8,6 +8,7 @@ import { Header } from './components/Header';
 import { HomeScreen } from './components/HomeScreen';
 import { LobbyScreen } from './components/LobbyScreen';
 import { QuickGameSearchModal } from './components/QuickGameSearchModal';
+import { RoomChatDrawer } from './components/RoomChatDrawer';
 import { useRoom } from './hooks/useRoom';
 import { sound } from './lib/sound';
 import type { GameId } from './types/game';
@@ -206,6 +207,8 @@ export default function App() {
     returnToLobby,
     kickPlayer,
     banPlayer,
+    transferHost,
+    sendChatMessage,
     updatePlayerAvatar,
     updatePlayerName,
     updateTimerEnabled,
@@ -412,6 +415,7 @@ export default function App() {
               onStartGame={startGame}
               onKickPlayer={kickPlayer}
               onBanPlayer={banPlayer}
+              onTransferHost={transferHost}
               onUpdatePlayerAvatar={updatePlayerAvatar}
               onUpdateTimerEnabled={updateTimerEnabled}
               onResetScores={resetScores}
@@ -580,6 +584,7 @@ export default function App() {
               onLeaveRoom={leaveRoom}
               onKickPlayer={kickPlayer}
               onBanPlayer={banPlayer}
+              onTransferHost={transferHost}
               onUpdatePlayerAvatar={updatePlayerAvatar}
               onUpdatePlayerName={updatePlayerName}
               onOpenGameGuide={(id) => setGuideGameId(id)}
@@ -589,11 +594,20 @@ export default function App() {
       </main>
 
       <footer className="border-t border-white/[0.07] mt-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center justify-center gap-2.5 text-xs text-zinc-400">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center justify-center gap-2.5 text-xs text-zinc-400">
           <BrandLogo size="xs" showWordmark={false} />
           <span>لمّتنا — ألعاب جماعية عربية أونلاين</span>
         </div>
       </footer>
+
+      {room && (activeScreen === 'lobby' || activeScreen === 'game') && (
+        <RoomChatDrawer
+          messages={room.chatMessages ?? []}
+          currentPlayerId={profile.id}
+          isInGame={activeScreen === 'game'}
+          onSendMessage={sendChatMessage}
+        />
+      )}
 
       <GameGuideModal
         gameId={guideGameId}

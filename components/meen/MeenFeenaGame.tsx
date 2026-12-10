@@ -1,5 +1,9 @@
-import { AnimatePresence } from 'motion/react';
-import { getMeenCategoryLabel } from '../../data/meenQuestions';
+import { Sparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  getMeenCategoryLabel,
+  getMeenConcreteCategoryLabel,
+} from '../../data/meenQuestions';
 import type { ConnectionMode, Player, RoomState } from '../../types/game';
 import { MeenFinalScoreboard } from './MeenFinalScoreboard';
 import { MeenRoundResults } from './MeenRoundResults';
@@ -37,47 +41,55 @@ export function MeenFeenaGame({
   const game = room.meenGame;
   if (!game) return null;
 
-  const categoryLabel = getMeenCategoryLabel(game.category);
-  const progressPercent =
-    game.phase === 'final-results'
-      ? 100
-      : Math.round((game.roundNumber / game.totalRounds) * 100);
+  if (game.phase === 'final-results') {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+        <MeenFinalScoreboard
+          key="meen-final"
+          game={game}
+          players={players}
+          hostId={room.hostId}
+          isHost={isHost}
+          onPlayAgain={onPlayAgain}
+          onReturnToLobby={onReturnToLobby}
+        />
+      </div>
+    );
+  }
+
+  const questionCategoryLabel =
+    getMeenConcreteCategoryLabel(game.currentQuestion.category) ||
+    getMeenCategoryLabel(game.category);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-9 space-y-6">
-      {/* Compact Game Top Bar */}
-      <div className="space-y-3 pb-4 border-b border-white/[0.07]">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs text-slate-400 tabular-nums">
-              <span>غرفة {room.code}</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                الجولة {game.roundNumber} من {game.totalRounds}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="text-amber-300">{categoryLabel}</span>
-            </div>
-            <h1 className="font-display font-extrabold text-2xl text-white">
-              مين فينا؟
-            </h1>
-          </div>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      className="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4"
+    >
+      {/* Top Compact HUD */}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-300 font-medium tabular-nums">
+          <span className="font-display font-bold text-white inline-flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-amber-400" />
+            <span>مين فينا؟</span>
+          </span>
+          <span aria-hidden="true" className="text-slate-600">·</span>
+          <span className="text-amber-300 font-bold">
+            الجولة {game.roundNumber} / {game.totalRounds}
+          </span>
+          <span aria-hidden="true" className="text-slate-600">·</span>
+          <span>{questionCategoryLabel}</span>
         </div>
-
-        {/* Slim Match Progress Track */}
-        <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
-          <div
-            className="h-full rounded-full bg-amber-400 transition-transform duration-300 origin-right"
-            style={{ transform: `scaleX(${progressPercent / 100})` }}
-          />
-        </div>
-      </div>
+      </header>
 
       {/* Active Phase Content */}
       <AnimatePresence mode="wait">
         {game.phase === 'voting' && (
           <MeenVoting
             key={`meen-vote-${game.roundNumber}`}
+            roomCode={room.code}
             game={game}
             players={players}
             currentPlayerId={currentPlayerId}
@@ -93,26 +105,16 @@ export function MeenFeenaGame({
         {game.phase === 'round-results' && (
           <MeenRoundResults
             key={`meen-result-${game.roundNumber}`}
+            roomCode={room.code}
             game={game}
             players={players}
+            currentPlayerId={currentPlayerId}
             hostId={room.hostId}
             isHost={isHost}
             onNextRound={onNextRound}
           />
         )}
-
-        {game.phase === 'final-results' && (
-          <MeenFinalScoreboard
-            key="meen-final"
-            game={game}
-            players={players}
-            hostId={room.hostId}
-            isHost={isHost}
-            onPlayAgain={onPlayAgain}
-            onReturnToLobby={onReturnToLobby}
-          />
-        )}
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 }

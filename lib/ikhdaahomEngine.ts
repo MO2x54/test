@@ -4,6 +4,7 @@ import {
 } from '../data/ikhdaahomQuestions';
 import { normalizeSharedQuizCategoryId } from '../data/quizCategories';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
+import { getConnectedOrBotPlayerIds } from './playerPresence';
 import { mergeUsedQuizPromptsMap } from './quizDedupe';
 import {
   sanitizeIkhdaahomQuestion,
@@ -99,7 +100,7 @@ export function haveAllActiveIkhdaahomBluffsSubmitted(
   players: Record<string, Player>,
   game: IkhdaahomGameState,
 ): boolean {
-  const ids = Object.keys(players);
+  const ids = getConnectedOrBotPlayerIds(players);
   if (ids.length === 0) return false;
   return ids.every((id) => Boolean(game.bluffs[id]?.trim()));
 }
@@ -111,7 +112,7 @@ export function haveAllActiveIkhdaahomVotesCast(
   players: Record<string, Player>,
   game: IkhdaahomGameState,
 ): boolean {
-  const ids = Object.keys(players);
+  const ids = getConnectedOrBotPlayerIds(players);
   if (ids.length === 0) return false;
   return ids.every((id) => {
     const hasEligibleChoice = game.options.some((opt) => !opt.authorIds.includes(id));

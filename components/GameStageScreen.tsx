@@ -17,7 +17,12 @@ import { AnimatePresence, motion } from 'motion/react';
 import { getAvatarById } from '../data/avatars';
 import { getGameById } from '../data/games';
 import { sound } from '../lib/sound';
-import { isPlayerOffline } from '../services/roomService';
+import {
+  formatOfflineDurationArabic,
+  getOfflineElapsedSec,
+  getSyncedServerNow,
+  isPlayerOffline,
+} from '../services/roomService';
 import type {
   CodenamesRole,
   CodenamesSettings,
@@ -264,6 +269,7 @@ interface GameStageScreenProps {
   onLeaveRoom?: () => void;
   onKickPlayer: (targetPlayerId: string) => Promise<void> | void;
   onBanPlayer: (targetPlayerId: string) => Promise<void> | void;
+  onTransferHost: (targetPlayerId: string) => Promise<void> | void;
   onUpdatePlayerAvatar?: (avatarId: string) => void;
   onUpdatePlayerName?: (name: string) => void;
   onOpenGameGuide?: (gameId: GameId) => void;
@@ -428,6 +434,7 @@ export function GameStageScreen({
   onLeaveRoom,
   onKickPlayer,
   onBanPlayer,
+  onTransferHost,
   onUpdatePlayerAvatar,
   onUpdatePlayerName,
   onOpenGameGuide,
@@ -435,7 +442,7 @@ export function GameStageScreen({
   const [kickModalOpen, setKickModalOpen] = useState(false);
   const [confirmModAction, setConfirmModAction] = useState<{
     playerId: string;
-    mode: 'kick' | 'ban';
+    mode: 'kick' | 'ban' | 'transfer-host';
   } | null>(null);
   const [confirmReturnLobby, setConfirmReturnLobby] = useState(false);
   const [isReturningToLobby, setIsReturningToLobby] = useState(false);
@@ -448,6 +455,22 @@ export function GameStageScreen({
   const lastTurnKeyRef = useRef<string | null>(null);
   const lastBuzzerKeyRef = useRef<string | null>(null);
   const lastUrgentKeyRef = useRef<string | null>(null);
+
+  const [presenceNowMs, setPresenceNowMs] = useState(() => getSyncedServerNow());
+
+  useEffect(() => {
+    setPresenceNowMs(getSyncedServerNow());
+    const id = window.setInterval(() => setPresenceNowMs(getSyncedServerNow()), 2000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const offlineHumans = useMemo(
+    () =>
+      players.filter(
+        (p) => (!p.isBot || p.isTemporaryBot) && isPlayerOffline(p, presenceNowMs),
+      ),
+    [players, presenceNowMs],
+  );
 
   const playerNameMap = useMemo(() => {
     const map: Record<string, string> = {};
@@ -1255,7 +1278,7 @@ export function GameStageScreen({
       </AnimatePresence>
 
       {isHost && !(room.selectedGameId === 'codenames' && room.codenamesGame) && (
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-2.5">
           {confirmReturnLobby ? (
             <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-[#15171E] border border-amber-400/45 p-1 shadow-md">
               <span className="text-[11px] font-bold text-amber-200 px-2">
@@ -1300,12 +1323,61 @@ export function GameStageScreen({
                 setConfirmModAction(null);
                 setKickModalOpen(true);
               }}
-              className="min-h-[38px] px-3.5 rounded-xl bg-[#15171E] border border-white/10 hover:border-red-500/45 text-xs font-semibold text-slate-200 hover:text-red-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              className={`min-h-[38px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                offlineHumans.length > 0
+                  ? 'bg-rose-500/15 border-rose-400/45 text-rose-100 hover:bg-rose-500/25'
+                  : 'bg-[#15171E] border-white/10 hover:border-red-500/45 text-slate-200 hover:text-red-200'
+              }`}
             >
-              <Users className="w-3.5 h-3.5 text-red-400 shrink-0" />
+              {offlineHumans.length > 0 ? (
+                <WifiOff className="w-3.5 h-3.5 text-rose-300 shrink-0 animate-pulse" />
+              ) : (
+                <Users className="w-3.5 h-3.5 text-red-400 shrink-0" />
+              )}
               <span>إدارة اللاعبين ({players.length})</span>
+              {offlineHumans.length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-100 tabular-nums">
+                  {offlineHumans.length} غير متصل
+                </span>
+              )}
             </button>
           )}
+        </div>
+      )}
+
+      {isHost && offlineHumans.length > 0 && (
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-2.5">
+          <div
+            role="status"
+            className="rounded-2xl bg-rose-950/35 border border-rose-500/40 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <WifiOff className="w-4 h-4 text-rose-300 shrink-0 animate-pulse" />
+              <div className="min-w-0 text-xs text-rose-100 leading-snug">
+                <span className="font-bold">
+                  غير متصل الآن ({offlineHumans.length}):{' '}
+                </span>
+                <span className="font-semibold text-rose-200">
+                  {offlineHumans.map((p) => p.name).join('، ')}
+                </span>
+                <span className="hidden sm:inline text-rose-200/80">
+                  {' '}
+                  — يمكنه العودة لمكانه عبر الرابط أو يمكنك طرده الآن.
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmModAction(null);
+                setKickModalOpen(true);
+              }}
+              className="min-h-[32px] px-3 rounded-xl bg-[#C81E2B] hover:bg-[#DC2626] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+            >
+              <UserX className="w-3.5 h-3.5" />
+              <span>إدارة / طرد</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -1355,7 +1427,7 @@ export function GameStageScreen({
                   </button>
                 </div>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  الطرد يخرج اللاعب مع منع مؤقت 60 ثانية، بينما الحظر يمنع دخوله الغرفة نهائياً.
+                  اللاعب غير المتصل يحتفظ بمكانه ونقاطه إذا عاد عبر الرابط، ويمكنك نقل الهوست أو الطرد المؤقت (60 ثانية) أو الحظر النهائي.
                 </p>
               </div>
 
@@ -1365,7 +1437,11 @@ export function GameStageScreen({
                   const isSelf = player.id === currentPlayerId;
                   const playerIsHost = player.id === room.hostId;
                   const isPermanentBot = Boolean(player.isBot) && !player.isTemporaryBot;
-                  const isOfflineHuman = !isPermanentBot && isPlayerOffline(player);
+                  const isOfflineHuman =
+                    !isPermanentBot && isPlayerOffline(player, presenceNowMs);
+                  const offlineElapsedSec = isOfflineHuman
+                    ? getOfflineElapsedSec(player, presenceNowMs)
+                    : 0;
                   const isConfirming = confirmModAction?.playerId === player.id;
                   const confirmMode = isConfirming ? confirmModAction?.mode : null;
 
@@ -1374,7 +1450,7 @@ export function GameStageScreen({
                       key={player.id}
                       className={`rounded-2xl border px-3 py-2.5 flex flex-col gap-2 ${
                         isOfflineHuman
-                          ? 'bg-[#0F1117]/80 border-rose-400/25'
+                          ? 'bg-rose-950/20 border-rose-500/45'
                           : 'bg-[#0F1117] border-white/[0.07]'
                       }`}
                     >
@@ -1391,7 +1467,7 @@ export function GameStageScreen({
                               <span
                                 className={`absolute -bottom-0.5 -left-0.5 w-3 h-3 rounded-full ring-2 ring-[#0F1117] ${
                                   isOfflineHuman
-                                    ? 'bg-rose-400 animate-pulse'
+                                    ? 'bg-rose-500 animate-pulse'
                                     : 'bg-emerald-400'
                                 }`}
                               />
@@ -1410,14 +1486,17 @@ export function GameStageScreen({
                               )}
                             </div>
                             <span
-                              className={`text-[11px] flex items-center gap-1 ${
+                              className={`text-[11px] flex items-center gap-1 tabular-nums ${
                                 isOfflineHuman ? 'text-rose-300 font-semibold' : 'text-slate-400'
                               }`}
                             >
                               {isOfflineHuman ? (
                                 <>
                                   <WifiOff className="w-3 h-3 shrink-0" />
-                                  <span>غير متصل</span>
+                                  <span>
+                                    غير متصل · {formatOfflineDurationArabic(offlineElapsedSec)}
+                                    {player.isTemporaryBot ? ' · بوت بديل مؤقت' : ''}
+                                  </span>
                                 </>
                               ) : isSelf ? (
                                 'أنت (الهوست)'
@@ -1443,14 +1522,34 @@ export function GameStageScreen({
                               <span>إزالة</span>
                             </button>
                           ) : (
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                              {!isOfflineHuman && !player.isTemporaryBot && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setConfirmModAction({
+                                      playerId: player.id,
+                                      mode: 'transfer-host',
+                                    })
+                                  }
+                                  title="نقل صلاحية الهوست لهذا اللاعب"
+                                  className="min-h-[32px] px-2.5 rounded-xl bg-amber-400/15 border border-amber-400/40 hover:bg-amber-400/25 text-amber-200 text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                                >
+                                  <Crown className="w-3.5 h-3.5" />
+                                  <span>نقل الهوست</span>
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() =>
                                   setConfirmModAction({ playerId: player.id, mode: 'kick' })
                                 }
                                 title="طرد مؤقت (60 ثانية)"
-                                className="min-h-[32px] px-2.5 rounded-xl bg-amber-400/12 border border-amber-400/35 hover:bg-amber-400/22 text-amber-200 text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                                className={`min-h-[32px] px-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors ${
+                                  isOfflineHuman
+                                    ? 'bg-[#C81E2B] hover:bg-[#DC2626] border-rose-400/50 text-white'
+                                    : 'bg-amber-400/12 border-amber-400/35 hover:bg-amber-400/22 text-amber-200'
+                                }`}
                               >
                                 <UserX className="w-3.5 h-3.5" />
                                 <span>طرد</span>
@@ -1475,19 +1574,31 @@ export function GameStageScreen({
                         <div className="pt-2 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
                           <span
                             className={`text-[11px] font-bold ${
-                              confirmMode === 'ban' ? 'text-rose-200' : 'text-amber-200'
+                              confirmMode === 'ban'
+                                ? 'text-rose-200'
+                                : confirmMode === 'transfer-host'
+                                  ? 'text-amber-300'
+                                  : 'text-amber-200'
                             }`}
                           >
                             {isPermanentBot
                               ? 'إزالة البوت من الغرفة؟'
-                              : confirmMode === 'ban'
-                                ? 'حظر نهائي طوال عمر الغرفة؟'
-                                : 'طرد مؤقت (يمكنه العودة بعد 60ث)؟'}
+                              : confirmMode === 'transfer-host'
+                                ? `نقل صلاحية صاحب الغرفة (الهوست) إلى ${player.name}؟`
+                                : confirmMode === 'ban'
+                                  ? 'حظر نهائي طوال عمر الغرفة؟'
+                                  : 'طرد مؤقت (يمكنه العودة بعد 60ث)؟'}
                           </span>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
                               onClick={async () => {
+                                if (confirmMode === 'transfer-host') {
+                                  await onTransferHost(player.id);
+                                  setConfirmModAction(null);
+                                  setKickModalOpen(false);
+                                  return;
+                                }
                                 if (confirmMode === 'ban') {
                                   await onBanPlayer(player.id);
                                 } else {
@@ -1496,16 +1607,20 @@ export function GameStageScreen({
                                 setConfirmModAction(null);
                               }}
                               className={`min-h-[30px] px-3 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                                confirmMode === 'ban'
-                                  ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                                  : 'bg-[#C81E2B] hover:bg-[#DC2626] text-white'
+                                confirmMode === 'transfer-host'
+                                  ? 'bg-amber-500 hover:bg-amber-400 text-[#0B0C10]'
+                                  : confirmMode === 'ban'
+                                    ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                                    : 'bg-[#C81E2B] hover:bg-[#DC2626] text-white'
                               }`}
                             >
                               {isPermanentBot
                                 ? 'تأكيد الإزالة'
-                                : confirmMode === 'ban'
-                                  ? 'تأكيد الحظر'
-                                  : 'تأكيد الطرد'}
+                                : confirmMode === 'transfer-host'
+                                  ? 'تأكيد النقل'
+                                  : confirmMode === 'ban'
+                                    ? 'تأكيد الحظر'
+                                    : 'تأكيد الطرد'}
                             </button>
                             <button
                               type="button"

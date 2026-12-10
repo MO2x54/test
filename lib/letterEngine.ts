@@ -3,6 +3,7 @@ import {
   DEFAULT_LETTER_SETTINGS,
   pickRandomPracticalLetter,
 } from '../data/letterCategories';
+import { getConnectedOrBotPlayerIds } from './playerPresence';
 import type {
   BotDifficulty,
   LetterCategory,
@@ -385,7 +386,7 @@ export function haveAllActiveLetterPlayersSubmitted(
   players: Record<string, Player>,
   submittedPlayerIds: Record<string, boolean>,
 ): boolean {
-  const ids = Object.keys(players);
+  const ids = getConnectedOrBotPlayerIds(players);
   if (ids.length === 0) return false;
   return ids.every((id) => Boolean(submittedPlayerIds[id]));
 }

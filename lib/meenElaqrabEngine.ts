@@ -6,6 +6,8 @@ import {
 } from '../data/meenElaqrabQuestions';
 import { normalizeSharedQuizCategoryId } from '../data/quizCategories';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
+import { getConnectedOrBotPlayerIds } from './playerPresence';
+import { normalizeQuizDifficulty } from './quizDifficulty';
 import {
   mergeQuizPromptHistory,
   normalizeQuizPromptText,
@@ -86,7 +88,7 @@ export function haveAllActiveMeenElaqrabPlayersGuessed(
   players: Record<string, Player>,
   guesses: Record<string, number>,
 ): boolean {
-  const activeIds = Object.keys(players ?? {});
+  const activeIds = getConnectedOrBotPlayerIds(players);
   if (activeIds.length === 0) return false;
   return activeIds.every(
     (id) => typeof guesses[id] === 'number' && Number.isFinite(guesses[id]),
@@ -111,12 +113,14 @@ export function createMeenElaqrabGamePatch(room: RoomState): {
       : DEFAULT_MEEN_ELAQRAB_SETTINGS.guessDurationSec;
   const speedBonus = typeof raw.speedBonus === 'boolean' ? raw.speedBonus : true;
   const autoAdvanceSec = normalizeAutoAdvanceSec(raw.autoAdvanceSec);
+  const difficulty = normalizeQuizDifficulty(raw.difficulty);
   const settings: MeenElaqrabSettings = {
     totalRounds,
     guessDurationSec,
     category: normalizeSharedQuizCategoryId(
       raw.category ?? DEFAULT_MEEN_ELAQRAB_SETTINGS.category,
     ),
+    difficulty,
     speedBonus,
     autoAdvanceSec,
   };
@@ -139,6 +143,7 @@ export function createMeenElaqrabGamePatch(room: RoomState): {
     settings.totalRounds,
     combinedUsedIds,
     priorPrompts,
+    difficulty,
   );
   const questionDeck =
     picked.selected.length > 0 ? picked.selected : [MEEN_ELAQRAB_QUESTIONS[0]];

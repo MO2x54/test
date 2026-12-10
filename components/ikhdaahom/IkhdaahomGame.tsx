@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
-  Bot,
+  Award,
   Check,
   CheckCircle2,
   Clock,
@@ -10,13 +10,14 @@ import {
   EyeOff,
   PenTool,
   Send,
-  Users,
+  Trophy,
+  XCircle,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { getAvatarById } from '../../data/avatars';
-import { getSharedQuizCategoryLabel } from '../../data/quizCategories';
 import { useAutoAdvance } from '../../hooks/useAutoAdvance';
 import { useCountdownSound } from '../../hooks/useCountdownSound';
+import { getBotDifficultyLabel } from '../../lib/botEngine';
 import {
   haveAllActiveIkhdaahomBluffsSubmitted,
   haveAllActiveIkhdaahomVotesCast,
@@ -43,13 +44,6 @@ interface IkhdaahomGameProps {
   onReturnToLobby: () => void;
 }
 
-function formatSec(sec: number): string {
-  const safe = Math.max(0, sec);
-  const mins = Math.floor(safe / 60);
-  const secs = safe % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
-
 function renderPromptWithBlank(
   prompt: string,
   filledAnswer?: string | null,
@@ -66,11 +60,11 @@ function renderPromptWithBlank(
           {part}
           {idx < parts.length - 1 &&
             (filledAnswer ? (
-              <span className="inline-block mx-1.5 px-3 py-0.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold">
+              <span className="inline-block mx-1.5 px-2.5 py-0.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold">
                 {filledAnswer}
               </span>
             ) : (
-              <span className="inline-block mx-1.5 px-3.5 py-0.5 rounded-xl bg-amber-400/15 border border-dashed border-amber-400/60 text-amber-300 font-extrabold tracking-wide">
+              <span className="inline-block mx-1.5 px-3 py-0.5 rounded-xl bg-amber-400/15 border border-dashed border-amber-400/60 text-amber-300 font-extrabold tracking-wide">
                 ؟؟؟
               </span>
             ))}
@@ -98,22 +92,24 @@ export function IkhdaahomGame({
   const [isEditingBluff, setIsEditingBluff] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [remainingSec, setRemainingSec] = useState<number>(0);
+  const [now, setNow] = useState(() => Date.now());
 
-  const autoAdvancedVotingRoundRef = useRef<number | null>(null);
-  const autoRevealedRoundRef = useRef<number | null>(null);
+  const autoAdvancedVotingRoundRef = useRef<string | null>(null);
+  const autoRevealedRoundRef = useRef<string | null>(null);
+  const roundResultsSoundRef = useRef<string | null>(null);
 
   const mySubmittedBluff = game.bluffs[currentPlayerId] ?? '';
   const myVoteOptionId = game.votes[currentPlayerId] ?? null;
+  const isResults = game.phase === 'round-results' && Boolean(game.roundSummary);
 
   const {
     autoAdvanceSec,
     remainingSec: autoAdvanceRemainingSec,
     cancelAutoAdvance,
   } = useAutoAdvance({
-    active: game.phase === 'round-results' && Boolean(game.roundSummary),
+    active: isResults,
     isHost,
-    roundKey: game.roundNumber,
+    roundKey: `${game.roundNumber}:${game.currentQuestion?.id ?? ''}`,
     autoAdvanceSec: game.autoAdvanceSec,
     onAdvance: onNextRound,
   });
@@ -123,96 +119,128 @@ export function IkhdaahomGame({
     setIsSubmitting(false);
 
     if (game.phase === 'writing-bluff') {
-      autoAdvancedVotingRoundRef.current = null;
-      autoRevealedRoundRef.current = null;
       setBluffInput(game.bluffs[currentPlayerId] ?? '');
       setIsEditingBluff(false);
     } else if (game.phase === 'voting') {
-      autoRevealedRoundRef.current = null;
       sound.reveal();
-    } else if (game.phase === 'round-results') {
-      if (game.roundSummary?.truthFinders.includes(currentPlayerId)) {
-        sound.correct();
-      } else {
-        sound.roundEnd();
-      }
     }
-  }, [game.phase, game.roundNumber, currentPlayerId, game.roundSummary]);
+  }, [game.phase, game.roundNumber, currentPlayerId]);
 
-  useCountdownSound(
-    remainingSec,
-    Boolean(game.phaseEndsAt) &&
-      (game.phase === 'writing-bluff' || game.phase === 'voting'),
-  );
+  useEffect(() => {
+    if (!isResults || !game.roundSummary) return;
+    const key = `${game.roundNumber}:round-results`;
+    if (roundResultsSoundRef.current === key) return;
+    roundResultsSoundRef.current = key;
+    if (game.roundSummary.truthFinders.includes(currentPlayerId)) {
+      sound.correct();
+    } else {
+      sound.roundEnd();
+    }
+  }, [isResults, game.roundNumber, game.roundSummary, currentPlayerId]);
 
-  // Synced phase countdown timer
+  // Smooth countdown ticker
   useEffect(() => {
     if (
       (game.phase !== 'writing-bluff' && game.phase !== 'voting') ||
       !game.phaseEndsAt
     ) {
-      setRemainingSec(0);
       return;
     }
-
-    const tick = () => {
-      const diff = Math.max(0, Math.ceil((game.phaseEndsAt! - Date.now()) / 1000));
-      setRemainingSec(diff);
-    };
-    tick();
-    const id = window.setInterval(tick, 250);
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 200);
     return () => window.clearInterval(id);
   }, [game.phase, game.phaseEndsAt]);
 
-  // Disconnect resilience & completion auto-transition: Writing Bluff -> Voting
+  const hasTimer = Boolean(game.phaseEndsAt);
+  const phaseDurationSec =
+    game.phase === 'voting'
+      ? game.voteDurationSec || 30
+      : game.bluffDurationSec || 45;
+  const totalMs = Math.max(1000, phaseDurationSec * 1000);
+  const remainingMs =
+    (game.phase === 'writing-bluff' || game.phase === 'voting') && game.phaseEndsAt
+      ? Math.max(0, Math.min(totalMs, game.phaseEndsAt - now))
+      : 0;
+  const remainingSec = Math.ceil(remainingMs / 1000);
+  const progressRatio =
+    (game.phase === 'writing-bluff' || game.phase === 'voting') && hasTimer
+      ? Math.max(0, Math.min(1, remainingMs / totalMs))
+      : 0;
+
+  useCountdownSound(
+    remainingSec,
+    hasTimer && (game.phase === 'writing-bluff' || game.phase === 'voting'),
+  );
+
+  // Completion auto-transition: Writing Bluff -> Voting
   useEffect(() => {
     if (!isHost || game.phase !== 'writing-bluff') return;
-    if (autoAdvancedVotingRoundRef.current === game.roundNumber) return;
+    const key = `${game.roundNumber}:${game.phaseEndsAt ?? 'nt'}`;
+    if (autoAdvancedVotingRoundRef.current === key) return;
 
     if (haveAllActiveIkhdaahomBluffsSubmitted(room.players, game)) {
-      autoAdvancedVotingRoundRef.current = game.roundNumber;
+      autoAdvancedVotingRoundRef.current = key;
       void onAdvanceToVoting();
     }
-  }, [game, isHost, onAdvanceToVoting, players.length, room.players]);
+  }, [
+    game.phase,
+    game.roundNumber,
+    game.phaseEndsAt,
+    game.bluffs,
+    isHost,
+    onAdvanceToVoting,
+    room.players,
+  ]);
 
   // Timer expiry auto-transition: Writing Bluff -> Voting
   useEffect(() => {
     if (!isHost || game.phase !== 'writing-bluff' || !game.phaseEndsAt) return;
-    if (remainingSec > 0) return;
-    if (autoAdvancedVotingRoundRef.current === game.roundNumber) return;
+    if (remainingMs > 0) return;
+    const key = `${game.roundNumber}:${game.phaseEndsAt}`;
+    if (autoAdvancedVotingRoundRef.current === key) return;
 
     const timer = window.setTimeout(() => {
-      if (autoAdvancedVotingRoundRef.current === game.roundNumber) return;
-      autoAdvancedVotingRoundRef.current = game.roundNumber;
+      if (autoAdvancedVotingRoundRef.current === key) return;
+      autoAdvancedVotingRoundRef.current = key;
       void onAdvanceToVoting();
-    }, 350);
+    }, 300);
     return () => window.clearTimeout(timer);
-  }, [game.phase, game.phaseEndsAt, game.roundNumber, isHost, onAdvanceToVoting, remainingSec]);
+  }, [game.phase, game.phaseEndsAt, game.roundNumber, isHost, onAdvanceToVoting, remainingMs]);
 
-  // Disconnect resilience & completion auto-transition: Voting -> Round Results
+  // Completion auto-transition: Voting -> Round Results
   useEffect(() => {
     if (!isHost || game.phase !== 'voting') return;
-    if (autoRevealedRoundRef.current === game.roundNumber) return;
+    const key = `${game.roundNumber}:${game.phaseEndsAt ?? 'nt'}`;
+    if (autoRevealedRoundRef.current === key) return;
 
     if (haveAllActiveIkhdaahomVotesCast(room.players, game)) {
-      autoRevealedRoundRef.current = game.roundNumber;
+      autoRevealedRoundRef.current = key;
       void onRevealRound();
     }
-  }, [game, isHost, onRevealRound, players.length, room.players]);
+  }, [
+    game.phase,
+    game.roundNumber,
+    game.phaseEndsAt,
+    game.votes,
+    isHost,
+    onRevealRound,
+    room.players,
+  ]);
 
   // Timer expiry auto-transition: Voting -> Round Results
   useEffect(() => {
     if (!isHost || game.phase !== 'voting' || !game.phaseEndsAt) return;
-    if (remainingSec > 0) return;
-    if (autoRevealedRoundRef.current === game.roundNumber) return;
+    if (remainingMs > 0) return;
+    const key = `${game.roundNumber}:${game.phaseEndsAt}`;
+    if (autoRevealedRoundRef.current === key) return;
 
     const timer = window.setTimeout(() => {
-      if (autoRevealedRoundRef.current === game.roundNumber) return;
-      autoRevealedRoundRef.current = game.roundNumber;
+      if (autoRevealedRoundRef.current === key) return;
+      autoRevealedRoundRef.current = key;
       void onRevealRound();
-    }, 350);
+    }, 300);
     return () => window.clearTimeout(timer);
-  }, [game.phase, game.phaseEndsAt, game.roundNumber, isHost, onRevealRound, remainingSec]);
+  }, [game.phase, game.phaseEndsAt, game.roundNumber, isHost, onRevealRound, remainingMs]);
 
   const rankedPlayers = useMemo(() => {
     return [...players].sort((a, b) => {
@@ -222,11 +250,63 @@ export function IkhdaahomGame({
     });
   }, [game.matchScores, players]);
 
-  const hasTimer = Boolean(game.phaseEndsAt);
+  // =========================================================================
+  // FINAL RESULTS VIEW
+  // =========================================================================
+  if (game.phase === 'final-results') {
+    const champion = rankedPlayers[0];
+
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+        <WinnerPodium
+          title={champion ? `أستاذ الخداع: ${champion.name}` : 'النتائج النهائية — اخدعهم'}
+          subtitle={`اخدعهم · ${game.totalRounds} جولات`}
+          entries={rankedPlayers.map((p) => {
+            const pts = game.matchScores[p.id] ?? 0;
+            const roomTotal = room.scores?.[p.id] ?? pts;
+            return {
+              id: p.id,
+              name: p.name,
+              avatarId: p.avatarId,
+              isBot: p.isBot,
+              score: pts,
+              subtitle: `رصيد الغرفة الكلي: ${roomTotal} نقطة`,
+            };
+          })}
+          currentPlayerId={currentPlayerId}
+          isHost={isHost}
+          playAgainLabel="العب مرة أخرى"
+          lobbyLabel="رجوع للغرفة"
+          waitingMessage="بانتظار صاحب الغرفة لبدء جولة جديدة أو العودة للغرفة"
+          onPlayAgain={() => void onRestartGame()}
+          onReturnToLobby={onReturnToLobby}
+        />
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // WRITING, VOTING & ROUND RESULTS (UNIFIED FLAGS 2-COLUMN LAYOUT)
+  // =========================================================================
   const activeBluffCount = players.filter((p) => Boolean(game.bluffs[p.id]?.trim())).length;
   const activeVoteCount = players.filter((p) => Boolean(game.votes[p.id])).length;
-  const isUrgent = hasTimer && remainingSec > 0 && remainingSec <= 5;
+  const isUrgent =
+    (game.phase === 'writing-bluff' || game.phase === 'voting') &&
+    hasTimer &&
+    remainingSec <= 5;
   const isLastRound = game.roundNumber >= game.totalRounds;
+  const summary = game.roundSummary;
+
+  const phaseLabel =
+    game.phase === 'writing-bluff'
+      ? 'كتابة الكذبة'
+      : game.phase === 'voting'
+        ? 'كشف الحقيقة'
+        : 'نتائج الجولة';
+
+  const myPointsEarned = summary?.pointsEarned[currentPlayerId] ?? 0;
+  const didIFindTruth = Boolean(summary?.truthFinders.includes(currentPlayerId));
+  const myVictimsCount = summary?.fooledByPlayer[currentPlayerId]?.length ?? 0;
 
   const handleBluffSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -269,237 +349,196 @@ export function IkhdaahomGame({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-      className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6"
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      className="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4"
     >
-      {/* Top Stage Header */}
-      <header className="rounded-3xl bg-[#15171E] border border-white/[0.08] px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-amber-400/15 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
-            <EyeOff className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="font-display font-extrabold text-lg sm:text-xl text-white">
-              اخدعهم
-            </h1>
-            <div className="flex items-center gap-2 text-xs text-slate-400 tabular-nums flex-wrap">
-              <span>غرفة {room.code}</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                الجولة {game.roundNumber} من {game.totalRounds}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="text-amber-300 font-semibold">
-                {game.currentQuestion.category}
-              </span>
-              {game.category === 'mixed' && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{getSharedQuizCategoryLabel(game.category)}</span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {(game.phase === 'writing-bluff' || game.phase === 'voting') &&
-            (hasTimer ? (
-              <div
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border tabular-nums transition-colors ${
-                  isUrgent
-                    ? 'bg-rose-500/15 border-rose-400/45 text-rose-200'
-                    : 'bg-[#0F1117] border-white/[0.08] text-amber-300'
-                }`}
-              >
-                <Clock className="w-4 h-4 shrink-0" />
-                <span dir="ltr" className="font-mono font-bold text-sm sm:text-base">
-                  {formatSec(remainingSec)}
-                </span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl border bg-[#0F1117] border-white/[0.08] text-slate-300">
-                <Clock className="w-4 h-4 shrink-0 text-slate-400" />
-                <span className="font-display font-bold text-xs">بدون مؤقت</span>
-              </div>
-            ))}
+      {/* Top Compact HUD */}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-300 font-medium tabular-nums">
+          <span className="font-display font-bold text-white inline-flex items-center gap-1.5">
+            <EyeOff className="w-4 h-4 text-amber-400" />
+            <span>اخدعهم</span>
+          </span>
+          <span aria-hidden="true" className="text-slate-600">·</span>
+          <span className="text-amber-300 font-bold">
+            الجولة {game.roundNumber} / {game.totalRounds}
+          </span>
+          <span aria-hidden="true" className="text-slate-600">·</span>
+          <span>{game.currentQuestion.category}</span>
+          <span aria-hidden="true" className="text-slate-600">·</span>
+          <span className="text-slate-400">{phaseLabel}</span>
         </div>
       </header>
 
-      {/* Compact Live Scoreboard Strip */}
-      {game.phase !== 'final-results' && (
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+        {/* Main Prompt & Interaction Stage (Right column in RTL on desktop) */}
         <section
-          aria-label="نقاط اللاعبين الحالية"
-          className="rounded-3xl bg-[#15171E] border border-white/[0.08] p-3.5 sm:p-4"
+          className={`rounded-3xl bg-[#15171E] border border-white/[0.08] p-4 sm:p-5 space-y-4 ${
+            isResults ? 'lg:col-span-6' : 'lg:col-span-7'
+          }`}
         >
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            {rankedPlayers.map((p) => {
-              const av = getAvatarById(p.avatarId);
-              const pts = game.matchScores[p.id] ?? 0;
-              const isSelf = p.id === currentPlayerId;
-              const doneWriting =
-                game.phase === 'writing-bluff' && Boolean(game.bluffs[p.id]?.trim());
-              const doneVoting =
-                game.phase === 'voting' && Boolean(game.votes[p.id]);
-              const isReady = doneWriting || doneVoting;
-
-              return (
-                <div
-                  key={p.id}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-2xl border shrink-0 transition-colors ${
-                    isSelf
-                      ? 'bg-amber-400/10 border-amber-400/35'
-                      : 'bg-[#0F1117] border-white/[0.07]'
-                  }`}
-                >
-                  <div
-                    className={`w-8 h-8 rounded-xl ${av.bgClass} flex items-center justify-center text-sm shrink-0`}
-                    aria-hidden="true"
+          {/* Timer & Progress Bar (Active Phases) */}
+          {(game.phase === 'writing-bluff' || game.phase === 'voting') && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs sm:text-sm tabular-nums">
+                <span className="text-slate-400">
+                  {game.phase === 'writing-bluff' ? (
+                    <>
+                      كتب الكذبة: <strong className="text-white">{activeBluffCount}</strong> / {players.length}
+                    </>
+                  ) : (
+                    <>
+                      تم التصويت: <strong className="text-white">{activeVoteCount}</strong> / {players.length}
+                    </>
+                  )}
+                </span>
+                {hasTimer ? (
+                  <span
+                    className={`inline-flex items-center gap-1.5 font-mono font-bold ${
+                      isUrgent ? 'text-rose-400' : 'text-amber-300'
+                    }`}
                   >
-                    {av.emoji}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1">
-                      <span className="text-xs font-bold text-white truncate max-w-[90px]">
-                        {p.name}
-                      </span>
-                      {p.isBot && (
-                        <Bot className="w-3 h-3 text-amber-300 shrink-0" aria-label="بوت" />
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-400 tabular-nums">
-                      <span className="text-amber-300 font-mono font-bold">{pts} نقطة</span>
-                      {(game.phase === 'writing-bluff' || game.phase === 'voting') && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          {isReady ? (
-                            <span className="text-emerald-300 font-semibold">جاهز</span>
-                          ) : (
-                            <span className="text-slate-500">يفكر...</span>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Main Active Phase */}
-      <AnimatePresence mode="wait">
-        {/* ==================== PHASE 1: WRITING BLUFF ==================== */}
-        {game.phase === 'writing-bluff' && (
-          <motion.div
-            key={`ikh-bluff-${game.roundNumber}`}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-            className="space-y-5"
-          >
-            {/* Fact Prompt Card */}
-            <section className="rounded-3xl bg-[#15171E] border border-amber-400/30 p-6 sm:p-8 space-y-4 text-center">
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-amber-300">
-                <PenTool className="w-4 h-4" />
-                <span>المرحلة ١: اخترع كذبة مقنعة لخداع أصحابك!</span>
+                    <Clock className="w-4 h-4" />
+                    <span>{remainingSec} ثانية</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
+                    <Clock className="w-4 h-4" />
+                    <span>بدون مؤقت</span>
+                  </span>
+                )}
               </div>
+              {hasTimer && (
+                <div className="h-2 rounded-full bg-[#0F1117] overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-transform duration-200 origin-right ${
+                      isUrgent ? 'bg-rose-500' : 'bg-amber-400'
+                    }`}
+                    style={{ transform: `scaleX(${progressRatio})` }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
-              <h2 className="font-display font-extrabold text-xl sm:text-2xl md:text-3xl text-white leading-relaxed text-balance">
-                {renderPromptWithBlank(game.currentQuestion.prompt)}
-              </h2>
+          {/* Prompt Showcase */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-[#0F1117] border border-white/[0.07] text-center space-y-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300">
+              {game.phase === 'writing-bluff' ? (
+                <>
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>المرحلة ١: اخترع كذبة مقنعة لخداع أصحابك</span>
+                </>
+              ) : game.phase === 'voting' ? (
+                <span>المرحلة ٢: أي إجابة هي الحقيقة وأيها فخ من أصدقائك؟</span>
+              ) : (
+                <span className="text-emerald-300">كشف الحقيقة والإجابات</span>
+              )}
+            </div>
 
-              <p className="text-xs sm:text-sm text-slate-400">
-                اكتب إجابة تبدو حقيقية لتقنع الآخرين بالتصويت لها (+{IKHDAAHOM_FOOL_POINTS} نقطة عن كل لاعب تخدعه).
+            <h2 className="font-display font-extrabold text-lg sm:text-2xl text-white leading-relaxed [text-wrap:balance]">
+              {renderPromptWithBlank(
+                game.currentQuestion.prompt,
+                isResults
+                  ? stripParentheticalExtras(game.currentQuestion.correctAnswer)
+                  : null,
+              )}
+            </h2>
+
+            {game.phase === 'writing-bluff' && (
+              <p className="text-[11px] sm:text-xs text-slate-400">
+                اكتب إجابة تبدو حقيقية (+{IKHDAAHOM_FOOL_POINTS} نقطة عن كل لاعب تخدعه).
               </p>
-            </section>
+            )}
+          </div>
 
-            {/* Bluff Input Form or Confirmed State */}
-            <section className="rounded-3xl bg-[#15171E] border border-white/[0.08] p-5 sm:p-6 space-y-4">
-              {(!mySubmittedBluff || isEditingBluff) ? (
-                <form onSubmit={handleBluffSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
+          {localError && (
+            <div
+              role="alert"
+              className="rounded-2xl bg-rose-500/15 border border-rose-400/40 px-3.5 py-2.5 flex items-center gap-2 text-xs sm:text-sm text-rose-200"
+            >
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>{localError}</span>
+            </div>
+          )}
+
+          {/* PHASE 1: WRITING BLUFF */}
+          {game.phase === 'writing-bluff' && (
+            <div className="space-y-3">
+              {!mySubmittedBluff || isEditingBluff ? (
+                <form onSubmit={handleBluffSubmit} className="space-y-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
                       <label
                         htmlFor="ikhdaahom-bluff-input"
-                        className="text-sm font-bold text-white"
+                        className="font-bold text-slate-200"
                       >
                         كذبتك للجولة
                       </label>
-                      <span className="text-xs text-slate-400 tabular-nums">
+                      <span className="text-slate-400 tabular-nums">
                         {bluffInput.length} / 70
                       </span>
                     </div>
-
-                    <input
-                      id="ikhdaahom-bluff-input"
-                      type="text"
-                      value={bluffInput}
-                      maxLength={70}
-                      autoFocus
-                      disabled={isSubmitting}
-                      onChange={(e) => {
-                        setLocalError(null);
-                        setBluffInput(e.target.value);
-                      }}
-                      placeholder="اكتب إجابة كاذبة قصيرة ومقنعة..."
-                      className="w-full min-h-[54px] px-4 rounded-2xl bg-[#0F1117] border border-white/15 focus:border-red-500 focus:outline-none text-base text-white placeholder:text-slate-500"
-                    />
-                  </div>
-
-                  {localError && (
-                    <div
-                      role="alert"
-                      className="rounded-2xl bg-rose-500/15 border border-rose-400/40 px-4 py-3 flex items-center gap-2.5 text-sm text-rose-200"
-                    >
-                      <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                      <span>{localError}</span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-end gap-2.5">
-                    {mySubmittedBluff && isEditingBluff && (
-                      <button
-                        type="button"
-                        onClick={() => {
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <input
+                        id="ikhdaahom-bluff-input"
+                        type="text"
+                        value={bluffInput}
+                        maxLength={70}
+                        disabled={isSubmitting}
+                        onChange={(e) => {
                           setLocalError(null);
-                          setBluffInput(mySubmittedBluff);
-                          setIsEditingBluff(false);
+                          setBluffInput(e.target.value);
                         }}
-                        className="min-h-[46px] px-4 rounded-2xl bg-[#0F1117] border border-white/10 text-slate-300 text-sm font-semibold cursor-pointer"
-                      >
-                        إلغاء
-                      </button>
-                    )}
-
-                    <motion.button
-                      type="submit"
-                      whileTap={{ scale: 0.97 }}
-                      disabled={isSubmitting || bluffInput.trim().length === 0}
-                      className="min-h-[48px] px-6 rounded-2xl bg-[#C81E2B] hover:bg-[#DC2626] disabled:bg-zinc-800 disabled:text-slate-400 text-white font-display font-extrabold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
-                    >
-                      <Send className="w-4 h-4" />
-                      <span>{isSubmitting ? 'جارٍ التثبيت...' : 'تثبيت الكذبة'}</span>
-                    </motion.button>
+                        onFocus={(e) => {
+                          const target = e.currentTarget;
+                          window.setTimeout(() => {
+                            target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                          }, 220);
+                        }}
+                        placeholder="اكتب إجابة كاذبة قصيرة ومقنعة..."
+                        className="flex-1 min-h-[50px] px-4 rounded-2xl bg-[#0F1117] border border-white/15 focus:border-red-500 focus:outline-none text-base text-white placeholder:text-slate-500"
+                      />
+                      <div className="flex items-center gap-2 shrink-0">
+                        {mySubmittedBluff && isEditingBluff && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLocalError(null);
+                              setBluffInput(mySubmittedBluff);
+                              setIsEditingBluff(false);
+                            }}
+                            className="min-h-[50px] px-4 rounded-2xl bg-[#0F1117] border border-white/10 text-slate-300 text-xs font-semibold cursor-pointer"
+                          >
+                            إلغاء
+                          </button>
+                        )}
+                        <motion.button
+                          type="submit"
+                          whileTap={{ scale: 0.97 }}
+                          disabled={isSubmitting || bluffInput.trim().length === 0}
+                          className="min-h-[50px] px-6 rounded-2xl bg-[#C81E2B] hover:bg-[#DC2626] disabled:bg-zinc-800 disabled:text-slate-400 text-white font-display font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                          <Send className="w-4 h-4" />
+                          <span>{isSubmitting ? 'جارٍ التثبيت...' : 'تثبيت الكذبة'}</span>
+                        </motion.button>
+                      </div>
+                    </div>
                   </div>
                 </form>
               ) : (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-emerald-300 text-sm font-bold">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>تم تسجيل كذبتك بنجاح!</span>
+                <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-1.5 text-emerald-300 text-xs font-bold">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>تم تسجيل كذبتك بنجاح</span>
                     </div>
-                    <p className="text-base font-display font-bold text-white">
+                    <p className="text-sm sm:text-base font-display font-bold text-white break-words">
                       «{mySubmittedBluff}»
                     </p>
                   </div>
-
                   <button
                     type="button"
                     onClick={() => {
@@ -507,186 +546,107 @@ export function IkhdaahomGame({
                       setBluffInput(mySubmittedBluff);
                       setIsEditingBluff(true);
                     }}
-                    className="min-h-[42px] px-4 rounded-xl bg-[#0F1117] border border-white/10 hover:border-amber-400/40 text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-center cursor-pointer transition-colors"
+                    className="min-h-[38px] px-3.5 rounded-xl bg-[#0F1117] border border-white/10 hover:border-amber-400/40 text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <Edit3 className="w-3.5 h-3.5 text-amber-400" />
-                    <span>تعديل الكذبة</span>
+                    <span>تعديل</span>
                   </button>
                 </div>
               )}
 
-              {/* Readiness Footer */}
-              <div className="pt-4 border-t border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-xs sm:text-sm text-slate-300 tabular-nums flex items-center gap-2">
-                  <Users className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>
-                    كتب {activeBluffCount} من {players.length} لاعبين أكاذيبهم حتى الآن
-                  </span>
-                </div>
-                {isHost && !hasTimer ? (
+              <div className="pt-2.5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06]">
+                <span className="text-xs text-slate-400">
+                  {hasTimer
+                    ? 'ينتقل اللعب للتصويت تلقائياً عند انتهاء الجميع أو انتهاء الوقت.'
+                    : 'ينتقل اللعب للتصويت تلقائياً عند انتهاء الجميع.'}
+                </span>
+                {isHost && !hasTimer && (
                   <button
                     type="button"
                     onClick={() => void onAdvanceToVoting()}
-                    className="min-h-[40px] px-4 rounded-xl bg-[#C81E2B] hover:bg-[#DC2626] text-white font-display font-bold text-xs inline-flex items-center gap-1.5 transition-colors self-start sm:self-center cursor-pointer"
+                    className="min-h-[38px] px-4 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-bold text-amber-300 transition-colors cursor-pointer"
                   >
-                    <span>الانتقال للتصويت الآن</span>
-                    <ArrowLeft className="w-3.5 h-3.5" />
+                    الانتقال للتصويت الآن
                   </button>
-                ) : (
-                  <span className="text-xs text-slate-400">
-                    {hasTimer
-                      ? 'ينتقل اللعب للتصويت تلقائياً عند انتهاء الجميع أو انتهاء الوقت.'
-                      : 'ينتقل اللعب للتصويت تلقائياً عند انتهاء الجميع.'}
-                  </span>
                 )}
               </div>
-            </section>
-          </motion.div>
-        )}
-
-        {/* ==================== PHASE 2: VOTING ==================== */}
-        {game.phase === 'voting' && (
-          <motion.div
-            key={`ikh-vote-${game.roundNumber}`}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-            className="space-y-5"
-          >
-            {/* Prompt Reminder */}
-            <section className="rounded-3xl bg-[#15171E] border border-white/[0.08] p-5 sm:p-6 text-center space-y-2">
-              <p className="text-xs font-bold text-amber-300">
-                المرحلة ٢: أي إجابة هي الحقيقة وأيها فخ من أصدقائك؟
-              </p>
-              <h2 className="font-display font-extrabold text-lg sm:text-2xl text-white leading-relaxed">
-                {renderPromptWithBlank(game.currentQuestion.prompt)}
-              </h2>
-            </section>
-
-            {localError && (
-              <div
-                role="alert"
-                className="rounded-2xl bg-rose-500/15 border border-rose-400/40 px-4 py-3 flex items-center gap-2.5 text-sm text-rose-200"
-              >
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                <span>{localError}</span>
-              </div>
-            )}
-
-            {/* Shuffled Answers Grid (NO author spoilers!) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {game.options.map((opt, idx) => {
-                const isOwnBluff = opt.authorIds.includes(currentPlayerId);
-                const isSelected = myVoteOptionId === opt.id;
-
-                return (
-                  <motion.button
-                    key={opt.id}
-                    type="button"
-                    whileTap={!isOwnBluff ? { scale: 0.985 } : undefined}
-                    disabled={isOwnBluff || isSubmitting}
-                    onClick={() => !isOwnBluff && void handleOptionVote(opt.id)}
-                    aria-pressed={isSelected}
-                    className={`min-h-[104px] p-5 rounded-3xl text-right flex flex-col justify-between gap-3 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
-                      isOwnBluff
-                        ? 'bg-[#0F1117]/80 border border-white/[0.06] opacity-70 cursor-not-allowed'
-                        : isSelected
-                          ? 'bg-amber-400/15 border-2 border-amber-400 shadow-lg shadow-amber-500/15 cursor-pointer'
-                          : 'bg-[#15171E] border border-white/[0.09] hover:border-amber-400/50 cursor-pointer'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 w-full">
-                      <span className="font-mono text-xs font-bold text-slate-400 tabular-nums">
-                        #{idx + 1}
-                      </span>
-
-                      {isOwnBluff ? (
-                        <span className="text-xs font-semibold text-slate-400">
-                          كذبتك · لا يمكن التصويت لها
-                        </span>
-                      ) : isSelected ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-300">
-                          <Check className="w-4 h-4 stroke-[2.75]" />
-                          <span>اختيارك</span>
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-400">اضغط للتصويت</span>
-                      )}
-                    </div>
-
-                    <p className="font-display font-bold text-lg sm:text-xl text-white leading-snug">
-                      {opt.isTruth || opt.authorIds.length === 0
-                        ? stripParentheticalExtras(opt.text)
-                        : opt.text}
-                    </p>
-                  </motion.button>
-                );
-              })}
             </div>
+          )}
 
-            {/* Voting Readiness Strip */}
-            <section className="rounded-3xl bg-[#15171E] border border-white/[0.08] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="text-xs sm:text-sm text-slate-300 tabular-nums">
-                التصويت:{' '}
-                <span className="text-amber-300 font-bold">
-                  {activeVoteCount} من {players.length}
-                </span>
+          {/* PHASE 2: VOTING */}
+          {game.phase === 'voting' && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                {game.options.map((opt, idx) => {
+                  const isOwnBluff = opt.authorIds.includes(currentPlayerId);
+                  const isSelected = myVoteOptionId === opt.id;
+
+                  return (
+                    <motion.button
+                      key={opt.id}
+                      type="button"
+                      whileTap={!isOwnBluff ? { scale: 0.98 } : undefined}
+                      disabled={isOwnBluff || isSubmitting}
+                      onClick={() => !isOwnBluff && void handleOptionVote(opt.id)}
+                      aria-pressed={isSelected}
+                      className={`min-h-[82px] p-3.5 sm:p-4 rounded-2xl text-right flex flex-col justify-between gap-2 border transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                        isOwnBluff
+                          ? 'bg-[#0F1117]/70 border-white/[0.05] opacity-65 cursor-not-allowed'
+                          : isSelected
+                            ? 'bg-[#C81E2B]/18 border-[#E12D39] text-white cursor-pointer'
+                            : 'bg-[#0F1117] border-white/[0.09] hover:border-amber-400/50 hover:bg-[#171A23] text-white cursor-pointer'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 w-full">
+                        <span className="font-mono text-xs font-bold text-slate-400 tabular-nums">
+                          #{idx + 1}
+                        </span>
+                        {isOwnBluff ? (
+                          <span className="text-[11px] font-semibold text-slate-400">
+                            كذبتك · لا يمكن التصويت لها
+                          </span>
+                        ) : isSelected ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-300">
+                            <Check className="w-3.5 h-3.5 stroke-[2.75]" />
+                            <span>اختيارك</span>
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-slate-500">اضغط للتصويت</span>
+                        )}
+                      </div>
+
+                      <p className="font-display font-bold text-sm sm:text-base text-white leading-snug">
+                        {opt.isTruth || opt.authorIds.length === 0
+                          ? stripParentheticalExtras(opt.text)
+                          : opt.text}
+                      </p>
+                    </motion.button>
+                  );
+                })}
               </div>
-              {isHost && !hasTimer ? (
-                <button
-                  type="button"
-                  onClick={() => void onRevealRound()}
-                  className="min-h-[40px] px-4 rounded-xl bg-[#C81E2B] hover:bg-[#DC2626] text-white font-display font-bold text-xs inline-flex items-center gap-1.5 transition-colors self-start sm:self-center cursor-pointer"
-                >
-                  <span>كشف الإجابات الآن</span>
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                </button>
-              ) : (
+
+              <div className="pt-2.5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06]">
                 <span className="text-xs text-slate-400">
                   {hasTimer
                     ? 'تُكشف الإجابات تلقائياً فور تصويت الجميع أو انتهاء الوقت.'
                     : 'تُكشف الإجابات تلقائياً فور تصويت الجميع.'}
                 </span>
-              )}
-            </section>
-          </motion.div>
-        )}
-
-        {/* ==================== PHASE 3: ROUND RESULTS ==================== */}
-        {game.phase === 'round-results' && game.roundSummary && (
-          <motion.div
-            key={`ikh-results-${game.roundNumber}`}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22 }}
-            className="space-y-6"
-          >
-            {/* Completed Fact Reveal Banner */}
-            <section className="rounded-3xl bg-[#15171E] border border-emerald-400/35 p-6 sm:p-7 text-center space-y-3">
-              <p className="text-xs font-bold text-emerald-300 tabular-nums">
-                كشف الحقيقة · الجولة {game.roundNumber} من {game.totalRounds}
-              </p>
-              <h2 className="font-display font-extrabold text-xl sm:text-2xl text-white leading-relaxed">
-                {renderPromptWithBlank(
-                  game.currentQuestion.prompt,
-                  stripParentheticalExtras(game.currentQuestion.correctAnswer),
+                {isHost && !hasTimer && (
+                  <button
+                    type="button"
+                    onClick={() => void onRevealRound()}
+                    className="min-h-[38px] px-4 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-xs font-bold text-amber-300 transition-colors cursor-pointer"
+                  >
+                    كشف الإجابات الآن
+                  </button>
                 )}
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300 tabular-nums">
-                {game.roundSummary.truthFinders.length > 0
-                  ? `${game.roundSummary.truthFinders.length} ${
-                      game.roundSummary.truthFinders.length === 1
-                        ? 'لاعب اكتشف'
-                        : 'لاعبين اكتشفوا'
-                    } الحقيقة (+${IKHDAAHOM_TRUTH_POINTS} نقطة)`
-                  : 'لم ينجح أحد في كشف الإجابة الحقيقية هذه الجولة!'}
-              </p>
-            </section>
+              </div>
+            </div>
+          )}
 
-            {/* Detailed Reveal Breakdown per Option */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* PHASE 3: REVEALED OPTIONS BREAKDOWN */}
+          {isResults && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
               {game.options.map((opt) => {
                 const votersForOpt = Object.entries(game.votes)
                   .filter(([, votedId]) => votedId === opt.id)
@@ -702,187 +662,294 @@ export function IkhdaahomGame({
                     : 0;
 
                 return (
-                  <section
+                  <div
                     key={opt.id}
-                    className={`rounded-3xl p-5 space-y-3.5 border ${
+                    className={`rounded-2xl p-3.5 space-y-2.5 border ${
                       opt.isTruth
-                        ? 'bg-emerald-500/10 border-emerald-400/50'
+                        ? 'bg-emerald-500/12 border-emerald-400/50'
                         : votersForOpt.length > 0 && authors.length > 0
-                          ? 'bg-amber-400/10 border-amber-400/40'
-                          : 'bg-[#15171E] border-white/[0.08]'
+                          ? 'bg-amber-400/10 border-amber-400/35'
+                          : 'bg-[#0F1117] border-white/[0.07]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center justify-between gap-2 flex-wrap text-[11px]">
                       {opt.isTruth ? (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
-                          <CheckCircle2 className="w-4 h-4" />
+                        <span className="inline-flex items-center gap-1 font-extrabold text-emerald-300">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>الإجابة الحقيقية</span>
                         </span>
                       ) : authors.length > 0 ? (
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-bold text-amber-300">
-                            كذبة من تأليف:
-                          </span>
-                          {authors.map((a) => {
-                            const av = getAvatarById(a.avatarId);
-                            return (
-                              <span
-                                key={a.id}
-                                className="inline-flex items-center gap-1 text-xs font-bold text-white"
-                              >
-                                <span aria-hidden="true">{av.emoji}</span>
-                                <span>{a.name}</span>
-                              </span>
-                            );
-                          })}
-                        </div>
+                        <span className="font-bold text-amber-300 truncate">
+                          كذبة: {authors.map((a) => a.name).join('، ')}
+                        </span>
                       ) : (
-                        <span className="text-xs font-semibold text-slate-400">
+                        <span className="font-semibold text-slate-400">
                           خيار تمويه من اللعبة
                         </span>
                       )}
 
                       {opt.isTruth && votersForOpt.length > 0 && (
-                        <span className="font-mono text-xs font-bold text-emerald-300 tabular-nums">
-                          +{IKHDAAHOM_TRUTH_POINTS} نقطة لكل مصيب
+                        <span className="font-mono font-bold text-emerald-300 tabular-nums">
+                          +{IKHDAAHOM_TRUTH_POINTS}
                         </span>
                       )}
-
                       {!opt.isTruth && fooledBonus > 0 && (
-                        <span className="font-mono text-xs font-bold text-amber-300 tabular-nums">
-                          +{fooledBonus} نقطة خداع
+                        <span className="font-mono font-bold text-amber-300 tabular-nums">
+                          +{fooledBonus} خداع
                         </span>
                       )}
                     </div>
 
-                    <p className="font-display font-bold text-lg sm:text-xl text-white">
+                    <p className="font-display font-bold text-sm sm:text-base text-white leading-snug">
                       «{opt.isTruth || opt.authorIds.length === 0 ? stripParentheticalExtras(opt.text) : opt.text}»
                     </p>
 
-                    <div className="pt-2.5 border-t border-white/[0.07] space-y-2">
-                      <p className="text-xs text-slate-400">
-                        {opt.isTruth
-                          ? 'من أصابوا الحقيقة:'
-                          : 'من انخدعوا وصوّتوا لها:'}
-                      </p>
-
+                    <div className="pt-2 border-t border-white/[0.06] flex flex-wrap gap-1.5">
                       {votersForOpt.length === 0 ? (
-                        <p className="text-xs text-slate-500">
-                          {opt.isTruth
-                            ? 'لم يصوّت لها أحد'
-                            : 'لم ينخدع بها أي لاعب'}
-                        </p>
+                        <span className="text-[11px] text-slate-500">
+                          {opt.isTruth ? 'لم يصوّت لها أحد' : 'لم ينخدع بها أحد'}
+                        </span>
                       ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {votersForOpt.map((vid) => {
-                            const vp = room.players[vid];
-                            if (!vp) return null;
-                            const vav = getAvatarById(vp.avatarId);
-                            return (
-                              <span
-                                key={vid}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#0F1117] border border-white/[0.08] text-xs font-semibold text-slate-100"
-                              >
-                                <span aria-hidden="true">{vav.emoji}</span>
-                                <span>{vp.name}</span>
-                                {opt.isTruth && (
-                                  <span className="text-emerald-300 font-mono font-bold tabular-nums">
-                                    +{IKHDAAHOM_TRUTH_POINTS}
-                                  </span>
-                                )}
-                              </span>
-                            );
-                          })}
-                        </div>
+                        votersForOpt.map((vid) => {
+                          const vp = room.players[vid];
+                          if (!vp) return null;
+                          const vav = getAvatarById(vp.avatarId);
+                          return (
+                            <span
+                              key={vid}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#15171E] border border-white/[0.07] text-[11px] font-medium text-slate-100"
+                            >
+                              <span aria-hidden="true">{vav.emoji}</span>
+                              <span>{vp.name}</span>
+                            </span>
+                          );
+                        })
                       )}
                     </div>
-                  </section>
+                  </div>
                 );
               })}
             </div>
+          )}
+        </section>
 
-            {/* Host Next Round Action Bar */}
-            <section className="rounded-3xl bg-[#15171E] border border-white/[0.08] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-0.5">
-                <p className="text-sm font-bold text-white">
-                  {isLastRound ? 'اكتملت جميع الجولات!' : 'نقاط الجولة حُسبت بنجاح'}
-                </p>
-                <p className="text-xs text-slate-400 tabular-nums">
-                  {autoAdvanceSec > 0 ? (
-                    <span className="text-amber-300 font-semibold inline-flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>
-                        {isLastRound
-                          ? `الانتقال للنتائج النهائية تلقائياً خلال ${autoAdvanceRemainingSec} ث...`
-                          : `الانتقال للسؤال التالي تلقائياً خلال ${autoAdvanceRemainingSec} ث...`}
-                      </span>
-                    </span>
-                  ) : isHost ? (
-                    isLastRound
-                      ? 'اضغط لعرض الترتيب النهائي وبطل الخداع.'
-                      : 'عندما تكونوا جاهزين، انتقل للسؤال التالي.'
+        {/* Left Column in RTL on desktop: Round Results + Live Leaderboard */}
+        <div
+          className={`space-y-4 ${
+            isResults ? 'lg:col-span-6' : 'lg:col-span-5'
+          }`}
+        >
+          {/* Round Results Card */}
+          {isResults && summary && (
+            <section className="rounded-3xl bg-[#15171E] border border-white/[0.08] p-4 sm:p-5 space-y-3.5">
+              {/* Personal Outcome Banner */}
+              <div
+                className={`p-3 sm:p-3.5 rounded-2xl border flex flex-wrap items-center justify-between gap-2.5 ${
+                  myPointsEarned > 0
+                    ? 'bg-emerald-500/10 border-emerald-400/35'
+                    : 'bg-rose-500/10 border-rose-400/30'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  {myPointsEarned > 0 ? (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                   ) : (
-                    'ينتقل صاحب الغرفة للخطوة التالية...'
+                    <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
                   )}
-                </p>
+                  <div className="text-xs sm:text-sm font-bold text-white">
+                    {didIFindTruth && myVictimsCount > 0
+                      ? `اكتشفت الحقيقة وخدعت ${myVictimsCount} من أصدقائك!`
+                      : didIFindTruth
+                        ? 'أحسنت! اكتشفت الإجابة الحقيقية'
+                        : myVictimsCount > 0
+                          ? `خدعت ${myVictimsCount} ${myVictimsCount === 1 ? 'لاعباً' : 'لاعبين'} بكذبتك!`
+                          : 'لم تكسب نقاطاً في هذه الجولة — حاول خداعهم في القادمة!'}
+                  </div>
+                </div>
+                <div className="font-display font-extrabold text-sm sm:text-base tabular-nums text-amber-300">
+                  {myPointsEarned > 0 ? `+${myPointsEarned} نقطة` : '0 نقطة'}
+                </div>
               </div>
 
-              {isHost && (
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.97 }}
-                  onClick={() => {
-                    cancelAutoAdvance();
-                    void onNextRound();
-                  }}
-                  className="min-h-[48px] px-6 rounded-2xl bg-[#C81E2B] hover:bg-[#DC2626] text-white font-display font-extrabold text-sm inline-flex items-center justify-center gap-2 transition-colors shadow-lg shadow-[#C81E2B]/25 whitespace-nowrap shrink-0 cursor-pointer"
-                >
+              {/* Players Round Breakdown */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs text-slate-400 tabular-nums">
+                  <span>نتائج اللاعبين في هذه الجولة</span>
                   <span>
-                    {isLastRound
-                      ? 'عرض النتائج النهائية'
-                      : autoAdvanceSec > 0
-                        ? 'السؤال التالي الآن'
-                        : 'الجولة التالية'}
+                    اكتشف الحقيقة: {summary.truthFinders.length} / {players.length}
                   </span>
-                  <ArrowLeft className="w-4 h-4" />
-                </motion.button>
-              )}
-            </section>
-          </motion.div>
-        )}
+                </div>
 
-        {/* ==================== PHASE 4: FINAL RESULTS ==================== */}
-        {game.phase === 'final-results' && (
-          <WinnerPodium
-            key="ikh-final-results"
-            title={
-              rankedPlayers[0]
-                ? `أستاذ الخداع: ${rankedPlayers[0].name}`
-                : 'النتائج النهائية'
-            }
-            subtitle={`انتهت جميع الجولات (${game.totalRounds} جولات)`}
-            entries={rankedPlayers.map((p) => {
-              const pts = game.matchScores[p.id] ?? 0;
-              const roomTotal = room.scores?.[p.id] ?? pts;
-              return {
-                id: p.id,
-                name: p.name,
-                avatarId: p.avatarId,
-                isBot: p.isBot,
-                score: pts,
-                subtitle: `رصيد الغرفة الكلي: ${roomTotal} نقطة`,
-              };
-            })}
-            currentPlayerId={currentPlayerId}
-            isHost={isHost}
-            playAgainLabel="العب مرة أخرى"
-            lobbyLabel="الرجوع للوبي"
-            waitingMessage="بانتظار صاحب الغرفة لبدء جولة جديدة أو الرجوع للوبي..."
-            onPlayAgain={() => void onRestartGame()}
-            onReturnToLobby={onReturnToLobby}
-          />
-        )}
-      </AnimatePresence>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:max-h-[280px] lg:overflow-y-auto lg:pl-0.5">
+                  {players.map((p) => {
+                    const av = getAvatarById(p.avatarId);
+                    const pts = summary.pointsEarned[p.id] ?? 0;
+                    const foundTruth = summary.truthFinders.includes(p.id);
+                    const victims = summary.fooledByPlayer[p.id]?.length ?? 0;
+
+                    return (
+                      <div
+                        key={p.id}
+                        className="p-2.5 rounded-xl bg-[#0F1117] border border-white/[0.06] flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div
+                            className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg ${av.bgClass} flex items-center justify-center text-xs sm:text-sm shrink-0`}
+                            aria-hidden="true"
+                          >
+                            {av.emoji}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-white truncate">
+                              {p.name}
+                            </div>
+                            <div className="text-[11px] text-slate-400 truncate">
+                              {foundTruth && victims > 0
+                                ? `أصاب الحقيقة + خدع ${victims}`
+                                : foundTruth
+                                  ? 'أصاب الحقيقة'
+                                  : victims > 0
+                                    ? `خدع ${victims} بكذبته`
+                                    : 'لم يكسب نقاطاً'}
+                            </div>
+                          </div>
+                        </div>
+                        <span
+                          className={`font-mono text-xs font-bold tabular-nums shrink-0 ${
+                            pts > 0 ? 'text-emerald-400' : 'text-slate-500'
+                          }`}
+                        >
+                          {pts > 0 ? `+${pts}` : '0'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Host Next Button / Auto-Advance Countdown */}
+              <div className="pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
+                {autoAdvanceSec > 0 ? (
+                  <span className="text-xs font-semibold text-amber-300 tabular-nums inline-flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>
+                      {isLastRound
+                        ? `الانتقال للنتائج النهائية تلقائياً خلال ${autoAdvanceRemainingSec} ث...`
+                        : `الانتقال للجولة التالية تلقائياً خلال ${autoAdvanceRemainingSec} ث...`}
+                    </span>
+                  </span>
+                ) : (
+                  <span />
+                )}
+
+                {isHost ? (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => {
+                      cancelAutoAdvance();
+                      void onNextRound();
+                    }}
+                    className="min-h-[46px] px-5 rounded-2xl bg-[#C81E2B] hover:bg-[#DC2626] text-white font-display font-bold text-sm inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <span>
+                      {isLastRound
+                        ? 'عرض النتائج النهائية'
+                        : autoAdvanceSec > 0
+                          ? 'الجولة التالية الآن'
+                          : 'الجولة التالية'}
+                    </span>
+                    <ArrowLeft className="w-4 h-4" />
+                  </motion.button>
+                ) : autoAdvanceSec <= 0 ? (
+                  <span className="text-xs text-slate-400">
+                    بانتظار صاحب الغرفة للانتقال للجولة التالية...
+                  </span>
+                ) : null}
+              </div>
+            </section>
+          )}
+
+          {/* Live Leaderboard Sidebar */}
+          <aside className="rounded-3xl bg-[#15171E] border border-white/[0.08] p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-base text-white flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-amber-400" />
+                <span>لوحة الترتيب</span>
+              </h3>
+              <span className="text-xs text-slate-400 tabular-nums">
+                غرفة {room.code}
+              </span>
+            </div>
+
+            <div
+              className={`${
+                isResults
+                  ? 'grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[260px] lg:max-h-[230px]'
+                  : 'space-y-2 max-h-[440px]'
+              } overflow-y-auto pl-0.5`}
+            >
+              {rankedPlayers.map((p, index) => {
+                const avatar = getAvatarById(p.avatarId);
+                const score = game.matchScores[p.id] ?? 0;
+                const doneWriting =
+                  game.phase === 'writing-bluff' && Boolean(game.bluffs[p.id]?.trim());
+                const doneVoting =
+                  game.phase === 'voting' && Boolean(game.votes[p.id]);
+                const isReady = doneWriting || doneVoting;
+                const isMe = p.id === currentPlayerId;
+
+                return (
+                  <div
+                    key={p.id}
+                    className={`flex items-center justify-between gap-2 p-2.5 rounded-2xl border ${
+                      isMe
+                        ? 'bg-amber-400/10 border-amber-400/35'
+                        : 'bg-[#0F1117] border-white/[0.06]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono text-xs font-bold text-slate-400 w-5 text-center tabular-nums shrink-0">
+                        {index + 1}
+                      </span>
+                      <div
+                        className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl ${avatar.bgClass} flex items-center justify-center text-sm sm:text-base shrink-0`}
+                        aria-hidden="true"
+                      >
+                        {avatar.emoji}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-bold text-white truncate">
+                          {p.name}
+                        </div>
+                        <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                          {p.isBot && <span>{getBotDifficultyLabel(p.botDifficulty)}</span>}
+                          {!isResults ? (
+                            <span className={isReady ? 'text-emerald-400' : 'text-slate-500'}>
+                              {isReady ? 'جاهز' : 'يفكر...'}
+                            </span>
+                          ) : (
+                            <span className="tabular-nums">{score} نقطة</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {index === 0 && score > 0 && (
+                        <Award className="w-3.5 h-3.5 text-amber-400" />
+                      )}
+                      <span className="font-mono text-sm font-bold text-amber-300 tabular-nums">
+                        {score}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </aside>
+        </div>
+      </div>
     </motion.div>
   );
 }

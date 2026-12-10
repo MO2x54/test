@@ -8,6 +8,7 @@ import {
   Copy,
   Crown,
   Flag,
+  Gamepad2,
   Hash,
   Info,
   Layers,
@@ -20,6 +21,7 @@ import {
   ScrollText,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   Swords,
@@ -179,7 +181,12 @@ import {
 } from '../lib/autoAdvance';
 import { filterGamesByQuery } from '../lib/gameSearch';
 import { sound } from '../lib/sound';
-import { isPlayerOffline, PRESENCE_GRACE_PERIOD_MS } from '../services/roomService';
+import {
+  formatOfflineDurationArabic,
+  getOfflineElapsedSec,
+  getSyncedServerNow,
+  isPlayerOffline,
+} from '../services/roomService';
 import { QuizRoundSettingsPanel } from './QuizRoundSettingsPanel';
 import type {
   BankMaxTurnsOption,
@@ -223,6 +230,7 @@ import type {
   MeenElaqrabSettings,
   MeenRoundsOption,
   MeenSettings,
+  QuizDifficulty,
   Player,
   ProverbsAnswerMode,
   ProverbsCategoryId,
@@ -327,6 +335,7 @@ interface LobbyScreenProps {
   onStartGame: () => void;
   onKickPlayer: (targetPlayerId: string) => void;
   onBanPlayer: (targetPlayerId: string) => void;
+  onTransferHost: (targetPlayerId: string) => void;
   onUpdatePlayerAvatar: (avatarId: string) => Promise<void> | void;
   onUpdateTimerEnabled: (enabled: boolean) => void;
   onResetScores: () => Promise<void> | void;
@@ -391,6 +400,7 @@ export function LobbyScreen({
   onStartGame,
   onKickPlayer,
   onBanPlayer,
+  onTransferHost,
   onUpdatePlayerAvatar,
   onUpdateTimerEnabled,
   onResetScores,
@@ -409,29 +419,26 @@ export function LobbyScreen({
   const [confirmResetScores, setConfirmResetScores] = useState(false);
   const [pendingModeration, setPendingModeration] = useState<{
     playerId: string;
-    mode: 'kick' | 'ban';
+    mode: 'kick' | 'ban' | 'transfer-host';
   } | null>(null);
-  const [presenceNowMs, setPresenceNowMs] = useState(() => Date.now());
+  const [mobileActiveTab, setMobileActiveTab] = useState<'games' | 'players'>('games');
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
+  const [presenceNowMs, setPresenceNowMs] = useState(() => getSyncedServerNow());
 
-  const offlineHumanCount = useMemo(
+  const offlineHumanPlayers = useMemo(
     () =>
       players.filter(
         (p) => (!p.isBot || p.isTemporaryBot) && isPlayerOffline(p, presenceNowMs),
-      ).length,
+      ),
     [players, presenceNowMs],
   );
+  const offlineHumanCount = offlineHumanPlayers.length;
 
   useEffect(() => {
-    const hasAnyDisconnected = players.some(
-      (p) =>
-        (!p.isBot || p.isTemporaryBot) &&
-        (p.isOnline === false || typeof p.disconnectedAt === 'number'),
-    );
-    if (!hasAnyDisconnected) return;
-    setPresenceNowMs(Date.now());
-    const id = window.setInterval(() => setPresenceNowMs(Date.now()), 1000);
+    setPresenceNowMs(getSyncedServerNow());
+    const id = window.setInterval(() => setPresenceNowMs(getSyncedServerNow()), 2000);
     return () => window.clearInterval(id);
-  }, [players]);
+  }, []);
 
   useEffect(() => {
     if (!pendingModeration) return;
@@ -439,6 +446,33 @@ export function LobbyScreen({
       setPendingModeration(null);
     }
   }, [players, pendingModeration]);
+
+  useEffect(() => {
+    if (!mobileSettingsOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileSettingsOpen(false);
+      }
+    };
+    const isMobileViewport = window.innerWidth < 768;
+    const prevOverflow = document.body.style.overflow;
+    if (isMobileViewport) {
+      document.body.style.overflow = 'hidden';
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (isMobileViewport) {
+        document.body.style.overflow = prevOverflow;
+      }
+    };
+  }, [mobileSettingsOpen]);
+
+  useEffect(() => {
+    if (error && window.innerWidth < 768) {
+      setMobileSettingsOpen(true);
+    }
+  }, [error]);
 
   const timerEnabled = room.timerEnabled !== false;
   const hasAnyScore = Object.values(room.scores ?? {}).some((s) => s > 0);
@@ -554,6 +588,7 @@ export function LobbyScreen({
                                                 : isWordRushSelected
                                                   ? WORD_RUSH_MIN_PLAYERS
                                                   : 1;
+  const readyPlayersCount = Math.max(0, players.length - offlineHumanCount);
   const needsMorePlayers =
     (isBaraSelected ||
       isMeenSelected ||
@@ -579,7 +614,7 @@ export function LobbyScreen({
       isProverbsSelected ||
       isRoyalRumbleSelected ||
       isWordRushSelected) &&
-    players.length < requiredMinPlayers;
+    readyPlayersCount < requiredMinPlayers;
 
   const handleCopyCode = async () => {
     const ok = await copyToClipboard(room.code);
@@ -858,6 +893,11 @@ export function LobbyScreen({
     onUpdateMeenElaqrabSettings({ ...meenElaqrabSettings, category });
   };
 
+  const handleMeenElaqrabDifficultyChange = (difficulty: QuizDifficulty) => {
+    if (!isHost) return;
+    onUpdateMeenElaqrabSettings({ ...meenElaqrabSettings, difficulty });
+  };
+
   const handleMeenElaqrabRoundsChange = (totalRounds: MeenElaqrabRoundsOption) => {
     if (!isHost) return;
     onUpdateMeenElaqrabSettings({ ...meenElaqrabSettings, totalRounds });
@@ -886,6 +926,11 @@ export function LobbyScreen({
   const handleWhoAmICategoryChange = (category: WhoAmICategoryId) => {
     if (!isHost) return;
     onUpdateWhoAmISettings({ ...whoAmISettings, category });
+  };
+
+  const handleWhoAmIDifficultyChange = (difficulty: QuizDifficulty) => {
+    if (!isHost) return;
+    onUpdateWhoAmISettings({ ...whoAmISettings, difficulty });
   };
 
   const handleWhoAmIRoundsChange = (roundsPerPlayer: WhoAmIRoundsOption) => {
@@ -939,6 +984,11 @@ export function LobbyScreen({
     onUpdateTriviaSettings({ ...triviaSettings, category });
   };
 
+  const handleTriviaDifficultyChange = (difficulty: QuizDifficulty) => {
+    if (!isHost) return;
+    onUpdateTriviaSettings({ ...triviaSettings, difficulty });
+  };
+
   const handleTriviaRoundsChange = (totalRounds: TriviaRoundsOption) => {
     if (!isHost) return;
     onUpdateTriviaSettings({ ...triviaSettings, totalRounds });
@@ -965,6 +1015,11 @@ export function LobbyScreen({
   const handleBuzzerCategoryChange = (category: SharedQuizCategoryId) => {
     if (!isHost) return;
     onUpdateBuzzerSettings({ ...buzzerSettings, category });
+  };
+
+  const handleBuzzerDifficultyChange = (difficulty: QuizDifficulty) => {
+    if (!isHost) return;
+    onUpdateBuzzerSettings({ ...buzzerSettings, difficulty });
   };
 
   const handleBuzzerRoundsChange = (totalRounds: BuzzerRoundsOption) => {
@@ -1002,6 +1057,11 @@ export function LobbyScreen({
     onUpdateFlagsSettings({ ...flagsSettings, category });
   };
 
+  const handleFlagsDifficultyChange = (difficulty: QuizDifficulty) => {
+    if (!isHost) return;
+    onUpdateFlagsSettings({ ...flagsSettings, difficulty });
+  };
+
   const handleFlagsAnswerModeChange = (answerMode: FlagsAnswerMode) => {
     if (!isHost) return;
     onUpdateFlagsSettings({ ...flagsSettings, answerMode });
@@ -1033,6 +1093,11 @@ export function LobbyScreen({
   const handleProverbsCategoryChange = (category: ProverbsCategoryId) => {
     if (!isHost) return;
     onUpdateProverbsSettings({ ...proverbsSettings, category });
+  };
+
+  const handleProverbsDifficultyChange = (difficulty: QuizDifficulty) => {
+    if (!isHost) return;
+    onUpdateProverbsSettings({ ...proverbsSettings, difficulty });
   };
 
   const handleProverbsAnswerModeChange = (answerMode: ProverbsAnswerMode) => {
@@ -1165,26 +1230,26 @@ export function LobbyScreen({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-      className="max-w-[1400px] mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      className="max-w-[1440px] mx-auto px-3 sm:px-6 pt-3 pb-24 sm:py-6 md:pb-6 space-y-3 sm:space-y-5"
     >
       {/* Compact Top Room Code & Invite Strip */}
       <section
         aria-label="معلومات الغرفة ومشاركتها"
-        className="rounded-3xl bg-[#15171E] border border-white/[0.08] px-4 py-3.5 sm:px-5 lg:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4 min-w-0"
+        className="rounded-2xl sm:rounded-3xl bg-[#15171E] border border-white/[0.08] px-3 py-2.5 sm:px-5 lg:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 min-w-0"
       >
-        <div className="flex items-center justify-between sm:justify-start gap-3 flex-wrap min-w-0">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div className="flex items-center justify-between sm:justify-start gap-2.5 sm:gap-3 flex-wrap min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <BrandLogo size="xs" showWordmark={false} />
             <span className="text-xs font-semibold text-zinc-400 whitespace-nowrap">
               كود الغرفة
             </span>
             <span
               dir="ltr"
-              className="font-mono text-xl sm:text-2xl lg:text-3xl font-bold tracking-[0.24em] text-white tabular-nums select-all"
+              className="font-mono text-lg sm:text-2xl lg:text-3xl font-bold tracking-[0.22em] sm:tracking-[0.24em] text-white tabular-nums select-all"
             >
               {room.code}
             </span>
@@ -1199,7 +1264,7 @@ export function LobbyScreen({
             type="button"
             whileTap={{ scale: 0.96 }}
             onClick={handleCopyCode}
-            className="min-h-[40px] px-3 sm:px-3.5 rounded-xl bg-[#0F1117] border border-white/10 hover:border-red-500/45 text-zinc-100 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
+            className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 rounded-xl bg-[#0F1117] border border-white/10 hover:border-red-500/45 text-zinc-100 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
           >
             {copiedType === 'code' ? (
               <>
@@ -1218,7 +1283,7 @@ export function LobbyScreen({
             type="button"
             whileTap={{ scale: 0.96 }}
             onClick={handleCopyInviteLink}
-            className="min-h-[40px] px-3 sm:px-3.5 rounded-xl bg-[#C81E2B]/16 border border-[#E12D39]/40 hover:bg-[#C81E2B]/26 text-red-200 hover:text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
+            className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 rounded-xl bg-[#C81E2B]/16 border border-[#E12D39]/40 hover:bg-[#C81E2B]/26 text-red-200 hover:text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
           >
             {copiedType === 'link' ? (
               <>
@@ -1235,14 +1300,78 @@ export function LobbyScreen({
         </div>
       </section>
 
+      {/* Mobile-Only Quick Switcher: Games / Players / Settings */}
+      <nav
+        aria-label="التنقل السريع داخل اللوبي"
+        className="md:hidden grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#15171E] border border-white/[0.08]"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            sound.click();
+            setMobileSettingsOpen(false);
+            setMobileActiveTab('games');
+          }}
+          className={`min-h-[42px] px-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+            mobileActiveTab === 'games' && !mobileSettingsOpen
+              ? 'bg-[#C81E2B] text-white shadow-sm shadow-[#C81E2B]/30'
+              : 'text-slate-300 hover:text-white'
+          }`}
+        >
+          <Gamepad2 className="w-4 h-4 shrink-0" />
+          <span>الألعاب</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            sound.click();
+            setMobileSettingsOpen(false);
+            setMobileActiveTab('players');
+          }}
+          className={`min-h-[42px] px-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+            mobileActiveTab === 'players' && !mobileSettingsOpen
+              ? 'bg-[#C81E2B] text-white shadow-sm shadow-[#C81E2B]/30'
+              : offlineHumanCount > 0
+                ? 'text-rose-200 bg-rose-500/10'
+                : 'text-slate-300 hover:text-white'
+          }`}
+        >
+          {offlineHumanCount > 0 ? (
+            <WifiOff className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+          ) : (
+            <Users className="w-4 h-4 shrink-0" />
+          )}
+          <span className="tabular-nums">اللاعبون ({players.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            sound.click();
+            setMobileSettingsOpen(true);
+          }}
+          className={`min-h-[42px] px-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+            mobileSettingsOpen
+              ? 'bg-[#C81E2B] text-white shadow-sm shadow-[#C81E2B]/30'
+              : 'text-slate-200 hover:text-white bg-white/[0.04]'
+          }`}
+        >
+          <SlidersHorizontal className="w-4 h-4 shrink-0 text-red-400" />
+          <span>الإعدادات</span>
+        </button>
+      </nav>
+
       {/* Main 2-Column Lobby Workspace: Sticky Right Settings/Launch Panel (order-1) + Left Catalog/Players (order-2) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-start">
         {/* Left Main Workspace in RTL (order-2): Compact Players Bar + Compact Filtered Games Grid */}
-        <div className="order-2 md:col-span-6 lg:col-span-7 space-y-4 sm:space-y-5 min-w-0">
+        <div className="order-2 md:col-span-7 lg:col-span-8 space-y-4 sm:space-y-5 min-w-0">
           {/* Compact Players + Quick Bot Adder */}
           <section
             aria-label="اللاعبون في الغرفة"
-            className="rounded-3xl bg-[#15171E] border border-white/[0.08] p-4 sm:p-5 space-y-3.5 min-w-0 overflow-hidden"
+            className={`${
+              mobileActiveTab === 'players' ? 'block' : 'hidden'
+            } md:block rounded-2xl sm:rounded-3xl bg-[#15171E] border border-white/[0.08] p-3.5 sm:p-5 space-y-3.5 min-w-0 overflow-hidden`}
           >
             {/* Row 1: Players Count + Personal/Score Actions */}
             <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -1434,7 +1563,27 @@ export function LobbyScreen({
               )}
             </AnimatePresence>
 
-            <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2.5">
+            {isHost && offlineHumanCount > 0 && (
+              <div
+                role="status"
+                className="rounded-2xl bg-rose-500/12 border border-rose-400/35 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-rose-100 leading-relaxed"
+              >
+                <WifiOff className="w-4 h-4 text-rose-300 shrink-0 mt-0.5 animate-pulse" />
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-bold text-rose-100">
+                    غير متصل حالياً ({offlineHumanCount}):{' '}
+                    <span className="font-semibold text-rose-200">
+                      {offlineHumanPlayers.map((p) => p.name).join('، ')}
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-rose-200/85">
+                    يحتفظ اللاعب بمكانه إذا رجع عبر الرابط قبل طرده، أو يمكنك استخدام زر «طرد» من بطاقته أدناه.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
               {players.map((player) => {
                 const avatar = getAvatarById(player.avatarId);
                 const playerIsHost = player.id === room.hostId;
@@ -1444,17 +1593,9 @@ export function LobbyScreen({
                 const isPermanentBot = isBot && !isTempBot;
                 const isOfflineHuman =
                   !isPermanentBot && isPlayerOffline(player, presenceNowMs);
-                const graceRemainingSec =
-                  isOfflineHuman && typeof player.disconnectedAt === 'number'
-                    ? Math.max(
-                        0,
-                        Math.ceil(
-                          (PRESENCE_GRACE_PERIOD_MS -
-                            Math.max(0, presenceNowMs - player.disconnectedAt)) /
-                            1000,
-                        ),
-                      )
-                    : 0;
+                const offlineElapsedSec = isOfflineHuman
+                  ? getOfflineElapsedSec(player, presenceNowMs)
+                  : 0;
                 const totalScore = room.scores?.[player.id] ?? 0;
                 const isConfirmingMod = pendingModeration?.playerId === player.id;
                 const confirmMode = isConfirmingMod ? pendingModeration?.mode : null;
@@ -1475,7 +1616,7 @@ export function LobbyScreen({
                     transition={{ duration: 0.16 }}
                     className={`min-w-0 rounded-2xl border px-3 py-2 flex flex-col gap-2 transition-colors ${
                       isOfflineHuman
-                        ? 'bg-[#0F1117]/75 border-rose-400/25'
+                        ? 'bg-rose-950/20 border-rose-500/45'
                         : 'bg-[#0F1117] border-white/[0.06]'
                     }`}
                   >
@@ -1497,7 +1638,7 @@ export function LobbyScreen({
                               title={isOfflineHuman ? 'غير متصل' : 'متصل الآن'}
                               className={`absolute -bottom-0.5 -left-0.5 w-3 h-3 rounded-full ring-2 ring-[#0F1117] ${
                                 isOfflineHuman
-                                  ? 'bg-rose-400 animate-pulse'
+                                  ? 'bg-rose-500 animate-pulse'
                                   : 'bg-emerald-400'
                               }`}
                             />
@@ -1524,10 +1665,7 @@ export function LobbyScreen({
                               <span className="inline-flex items-center gap-1 font-semibold text-rose-300">
                                 <WifiOff className="w-3 h-3 shrink-0" />
                                 <span>
-                                  غير متصل
-                                  {graceRemainingSec > 0
-                                    ? ` · ${graceRemainingSec}ث`
-                                    : ''}
+                                  غير متصل · {formatOfflineDurationArabic(offlineElapsedSec)}
                                 </span>
                               </span>
                             ) : (
@@ -1576,6 +1714,29 @@ export function LobbyScreen({
                           </button>
                         ) : (
                           <div className="flex items-center gap-1 shrink-0">
+                            {!isOfflineHuman && !isTempBot && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  sound.click();
+                                  setPendingModeration((prev) =>
+                                    prev?.playerId === player.id &&
+                                    prev.mode === 'transfer-host'
+                                      ? null
+                                      : { playerId: player.id, mode: 'transfer-host' },
+                                  );
+                                }}
+                                aria-label={`نقل الهوست إلى ${player.name}`}
+                                title="نقل صلاحية الهوست لهذا اللاعب"
+                                className={`min-h-[30px] min-w-[30px] rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                                  confirmMode === 'transfer-host'
+                                    ? 'bg-amber-400/25 text-amber-200 border border-amber-400/50'
+                                    : 'text-zinc-400 hover:text-amber-300 hover:bg-amber-500/12'
+                                }`}
+                              >
+                                <Crown className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -1588,13 +1749,18 @@ export function LobbyScreen({
                               }}
                               aria-label={`طرد ${player.name} مؤقتاً (60 ثانية)`}
                               title="طرد مؤقت (60 ثانية)"
-                              className={`min-h-[30px] min-w-[30px] rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-                                confirmMode === 'kick'
-                                  ? 'bg-amber-400/20 text-amber-200 border border-amber-400/40'
-                                  : 'text-zinc-400 hover:text-amber-300 hover:bg-amber-500/10'
+                              className={`min-h-[30px] rounded-lg flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+                                isOfflineHuman
+                                  ? confirmMode === 'kick'
+                                    ? 'px-2.5 bg-[#C81E2B] text-white border border-rose-400/60 text-[11px] font-bold'
+                                    : 'px-2.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 border border-rose-400/45 text-[11px] font-bold'
+                                  : confirmMode === 'kick'
+                                    ? 'min-w-[30px] bg-amber-400/20 text-amber-200 border border-amber-400/40'
+                                    : 'min-w-[30px] text-zinc-400 hover:text-amber-300 hover:bg-amber-500/10'
                               }`}
                             >
-                              <UserX className="w-3.5 h-3.5" />
+                              <UserX className="w-3.5 h-3.5 shrink-0" />
+                              {isOfflineHuman && <span>طرد</span>}
                             </button>
                             <button
                               type="button"
@@ -1631,31 +1797,43 @@ export function LobbyScreen({
                       >
                         <span
                           className={`text-[11px] font-bold leading-snug ${
-                            confirmMode === 'ban' ? 'text-rose-200' : 'text-amber-200'
+                            confirmMode === 'ban'
+                              ? 'text-rose-200'
+                              : confirmMode === 'transfer-host'
+                                ? 'text-amber-300'
+                                : 'text-amber-200'
                           }`}
                         >
-                          {confirmMode === 'ban'
-                            ? 'حظر نهائي من الغرفة؟'
-                            : 'طرد مؤقت (60 ثانية)؟'}
+                          {confirmMode === 'transfer-host'
+                            ? `نقل الهوست إلى ${player.name}؟`
+                            : confirmMode === 'ban'
+                              ? 'حظر نهائي من الغرفة؟'
+                              : 'طرد مؤقت (60 ثانية)؟'}
                         </span>
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
                             onClick={() => {
                               setPendingModeration(null);
-                              if (confirmMode === 'ban') {
+                              if (confirmMode === 'transfer-host') {
+                                onTransferHost(player.id);
+                              } else if (confirmMode === 'ban') {
                                 onBanPlayer(player.id);
                               } else {
                                 onKickPlayer(player.id);
                               }
                             }}
-                            className={`min-h-[26px] px-2.5 rounded-lg text-[11px] font-bold text-white cursor-pointer transition-colors ${
+                            className={`min-h-[26px] px-2.5 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
                               confirmMode === 'ban'
-                                ? 'bg-rose-600 hover:bg-rose-500'
+                                ? 'bg-rose-600 hover:bg-rose-500 text-white'
                                 : 'bg-amber-500 hover:bg-amber-400 text-[#0B0C10]'
                             }`}
                           >
-                            {confirmMode === 'ban' ? 'تأكيد الحظر' : 'تأكيد الطرد'}
+                            {confirmMode === 'transfer-host'
+                              ? 'تأكيد النقل'
+                              : confirmMode === 'ban'
+                                ? 'تأكيد الحظر'
+                                : 'تأكيد الطرد'}
                           </button>
                           <button
                             type="button"
@@ -1674,10 +1852,15 @@ export function LobbyScreen({
           </section>
 
           {/* Compact Filterable Games Grid */}
-          <section aria-label="اختر اللعبة" className="space-y-3.5">
-            <div className="space-y-3">
+          <section
+            aria-label="اختر اللعبة"
+            className={`${
+              mobileActiveTab === 'games' ? 'block' : 'hidden'
+            } md:block space-y-3 sm:space-y-3.5 min-w-0`}
+          >
+            <div className="space-y-2.5 sm:space-y-3">
               {/* Row 1: Section Title + Compact Quick Search Toggle/Input */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-baseline gap-2 min-w-0">
                   <h2 className="font-display font-bold text-base sm:text-lg lg:text-xl text-white whitespace-nowrap">
                     اختر اللعبة
@@ -1751,7 +1934,7 @@ export function LobbyScreen({
                         sound.click();
                         setCategoryFilter(tab.id);
                       }}
-                      className={`min-h-[36px] px-3 rounded-xl text-xs font-bold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                      className={`min-h-[34px] sm:min-h-[36px] px-2.5 sm:px-3 rounded-xl text-xs font-bold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
                         active
                           ? 'bg-[#C81E2B] text-white'
                           : 'bg-[#15171E] border border-white/[0.08] text-slate-300 hover:border-white/20'
@@ -1799,7 +1982,7 @@ export function LobbyScreen({
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-3.5">
+              <div className="grid grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-2 sm:gap-3.5">
                 {filteredGames.map((game) => {
                   const isSelected = game.id === room.selectedGameId;
 
@@ -1810,10 +1993,22 @@ export function LobbyScreen({
                       tabIndex={isHost ? 0 : undefined}
                       aria-pressed={isHost ? isSelected : undefined}
                       whileTap={isHost ? { scale: 0.985 } : undefined}
-                      onClick={() => isHost && onSelectGame(game.id)}
+                      onClick={() => {
+                        if (!isHost) return;
+                        if (isSelected && window.innerWidth < 768) {
+                          sound.click();
+                          setMobileSettingsOpen(true);
+                          return;
+                        }
+                        onSelectGame(game.id);
+                      }}
                       onKeyDown={(e) => {
                         if (isHost && (e.key === 'Enter' || e.key === ' ')) {
                           e.preventDefault();
+                          if (isSelected && window.innerWidth < 768) {
+                            setMobileSettingsOpen(true);
+                            return;
+                          }
                           onSelectGame(game.id);
                         }
                       }}
@@ -1823,7 +2018,7 @@ export function LobbyScreen({
                           : 'bg-[#15171E] border border-white/[0.08] hover:border-white/20'
                       } ${isHost ? 'cursor-pointer' : 'cursor-default'}`}
                     >
-                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0F1117]">
+                      <div className="relative aspect-[16/9] sm:aspect-[16/10] w-full overflow-hidden bg-[#0F1117]">
                         <GameArtwork
                           src={game.imageUrl}
                           alt={`صورة لعبة ${game.title}`}
@@ -1832,36 +2027,41 @@ export function LobbyScreen({
                         <div className="absolute inset-0 bg-gradient-to-t from-[#15171E] via-transparent to-transparent opacity-85" />
 
                         {isSelected && (
-                          <div className="absolute top-2.5 left-2.5 w-7 h-7 rounded-full bg-[#C81E2B] text-white flex items-center justify-center shadow-md">
-                            <Check className="w-4 h-4 stroke-[2.75]" />
+                          <div className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#C81E2B] text-white flex items-center justify-center shadow-md">
+                            <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.75]" />
                           </div>
                         )}
                       </div>
 
-                      <div className="p-3.5 pt-2.5 flex-1 flex flex-col justify-between gap-2.5 w-full">
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <h3 className="font-display font-bold text-[15px] sm:text-base text-white truncate">
+                      <div className="p-2 pt-1.5 sm:p-3.5 sm:pt-2.5 flex-1 flex flex-col justify-between gap-1.5 sm:gap-2.5 w-full min-w-0">
+                        <div className="space-y-0.5 sm:space-y-1 min-w-0">
+                          <div className="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+                            <h3 className="font-display font-bold text-[13px] sm:text-base text-white truncate leading-snug">
                               {game.title}
                             </h3>
                             {isSelected && (
-                              <span className="text-[11px] font-bold text-red-300 whitespace-nowrap shrink-0">
+                              <span className="hidden sm:inline text-[11px] font-bold text-red-300 whitespace-nowrap shrink-0">
                                 مختارة
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-slate-300/85 leading-relaxed line-clamp-1">
+                          <p className="hidden sm:block text-xs text-slate-300/85 leading-relaxed line-clamp-1">
                             {game.tagline}
                           </p>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
-                          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 tabular-nums min-w-0">
+                        <div className="flex items-center justify-between gap-1 sm:gap-2 pt-1.5 sm:pt-2 border-t border-white/[0.07] min-w-0">
+                          <div className="flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] text-slate-400 tabular-nums min-w-0">
                             <span className="whitespace-nowrap">
-                              {game.minPlayers}–{game.maxPlayers} لاعبين
+                              {game.minPlayers}–{game.maxPlayers}
+                              <span className="hidden min-[380px]:inline"> لاعبين</span>
                             </span>
-                            <span aria-hidden="true">·</span>
-                            <span className="truncate">{game.durationLabel}</span>
+                            <span className="hidden sm:inline" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className="hidden sm:inline truncate">
+                              {game.durationLabel}
+                            </span>
                           </div>
 
                           <button
@@ -1871,7 +2071,7 @@ export function LobbyScreen({
                               onOpenGameGuide(game.id);
                             }}
                             aria-label={`تعليمات لعبة ${game.title}`}
-                            className="min-h-[30px] px-2.5 rounded-lg bg-[#0F1117] border border-white/10 hover:border-red-500/50 text-red-200 hover:text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                            className="min-h-[28px] sm:min-h-[30px] px-2 sm:px-2.5 rounded-lg bg-[#0F1117] border border-white/10 hover:border-red-500/50 text-red-200 hover:text-white text-[10px] sm:text-[11px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                           >
                             <Info className="w-3 h-3 text-red-400 shrink-0" />
                             <span>الشرح</span>
@@ -1886,14 +2086,32 @@ export function LobbyScreen({
           </section>
         </div>
 
-        {/* Right-Side Settings & Launch Panel in RTL (order-1): Natural Vertical Flow */}
+        {/* Mobile Backdrop for Settings Bottom Sheet */}
+        {mobileSettingsOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileSettingsOpen(false)}
+            className="md:hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm"
+          />
+        )}
+
+        {/* Right-Side Settings & Launch Panel in RTL (order-1): Sticky Scrollable Workspace on Tablet/Desktop, Bottom Sheet Drawer on Mobile */}
         <aside
           aria-label="إعدادات اللعبة المختارة وبدء اللعب"
-          className="order-1 md:col-span-6 lg:col-span-5 min-w-0 rounded-3xl bg-[#15171E] border border-white/[0.08] overflow-hidden flex flex-col shadow-xl shadow-black/25"
+          className={`${
+            mobileSettingsOpen
+              ? 'fixed inset-x-0 bottom-0 z-50 max-h-[88svh] rounded-t-3xl flex'
+              : 'hidden'
+          } md:flex md:static md:inset-auto md:z-auto md:order-1 md:col-span-5 lg:col-span-4 md:sticky md:top-20 md:max-h-[calc(100svh-6rem)] md:rounded-3xl min-w-0 bg-[#15171E] border border-white/[0.08] overflow-hidden flex-col shadow-2xl md:shadow-xl shadow-black/40 md:shadow-black/25`}
         >
+          {/* Mobile Bottom Sheet Grab Handle */}
+          <div className="md:hidden pt-2.5 pb-1 flex justify-center bg-[#181B24] shrink-0">
+            <span className="w-10 h-1 rounded-full bg-white/20" aria-hidden="true" />
+          </div>
+
           {/* Settings Header */}
-          <div className="px-4 py-3.5 sm:px-5 border-b border-white/[0.08] flex items-center justify-between gap-3 bg-[#181B24]">
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="px-4 py-3 sm:py-3.5 sm:px-5 border-b border-white/[0.08] flex items-center justify-between gap-2.5 sm:gap-3 bg-[#181B24] shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#0F1117] border border-white/10 shrink-0">
                 <GameArtwork
                   src={selectedGame.imageUrl}
@@ -1911,20 +2129,34 @@ export function LobbyScreen({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onOpenGameGuide(selectedGame.id)}
-              title="كيف تلعب؟"
-              aria-label={`تعليمات لعبة ${selectedGame.title}`}
-              className="min-h-[34px] px-2.5 rounded-xl bg-[#0F1117] border border-white/10 hover:border-red-500/50 text-red-200 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
-            >
-              <Info className="w-3.5 h-3.5 text-red-400 shrink-0" />
-              <span>كيف تلعب؟</span>
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onOpenGameGuide(selectedGame.id)}
+                title="كيف تلعب؟"
+                aria-label={`تعليمات لعبة ${selectedGame.title}`}
+                className="min-h-[34px] px-2.5 rounded-xl bg-[#0F1117] border border-white/10 hover:border-red-500/50 text-red-200 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
+              >
+                <Info className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                <span>كيف تلعب؟</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  sound.click();
+                  setMobileSettingsOpen(false);
+                }}
+                aria-label="إغلاق الإعدادات"
+                className="md:hidden min-h-[34px] min-w-[34px] rounded-xl bg-[#0F1117] border border-white/10 text-slate-300 hover:text-white inline-flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
-          {/* Natural Stacked Settings Body */}
-          <div className="px-4 py-4 sm:px-5 sm:py-5 flex flex-col gap-4 min-w-0">
+          {/* Scrollable Settings Body (Mobile Sheet & Desktop Sticky Sidebar) */}
+          <div className="px-4 py-4 sm:px-5 sm:py-5 flex flex-col gap-4 min-w-0 flex-1 min-h-0 overflow-y-auto overscroll-contain">
             {isCodenamesSelected && (
               <div className="rounded-2xl bg-[#0F1117] border border-white/[0.08] p-4 space-y-2">
                 <p className="font-display font-bold text-sm text-white">
@@ -3524,6 +3756,10 @@ export function LobbyScreen({
                   onDurationChange={handleMeenElaqrabDurationChange}
                   speedBonus={meenElaqrabSettings.speedBonus !== false}
                   onSpeedBonusChange={handleMeenElaqrabSpeedBonusChange}
+                  difficulty={{
+                    value: meenElaqrabSettings.difficulty,
+                    onChange: handleMeenElaqrabDifficultyChange,
+                  }}
                   autoAdvance={{
                     value: meenElaqrabSettings.autoAdvanceSec,
                     onChange: handleMeenElaqrabAutoAdvanceChange,
@@ -3559,13 +3795,13 @@ export function LobbyScreen({
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
                     <Sparkles className="w-4 h-4 text-red-400" />
-                    <span>تصنيف الشخصيات</span>
+                    <span>تصنيف الأسئلة</span>
                   </div>
                   {isHost ? (
                     <div
                       className="grid grid-cols-2 gap-2"
                       role="radiogroup"
-                      aria-label="تصنيف شخصيات من أنا؟"
+                      aria-label="تصنيف لعبة من أنا؟"
                     >
                       {WHO_AM_I_CATEGORIES.map((cat) => {
                         const active = whoAmISettings.category === cat.id;
@@ -3614,6 +3850,10 @@ export function LobbyScreen({
                   onDurationChange={handleWhoAmIDurationChange}
                   speedBonus={whoAmISettings.speedBonus !== false}
                   onSpeedBonusChange={handleWhoAmISpeedBonusChange}
+                  difficulty={{
+                    value: whoAmISettings.difficulty,
+                    onChange: handleWhoAmIDifficultyChange,
+                  }}
                   autoAdvance={{
                     value: whoAmISettings.autoAdvanceSec,
                     label: 'الانتقال للجولة التالية',
@@ -3622,7 +3862,7 @@ export function LobbyScreen({
                 />
 
                 <p className="text-xs text-slate-400 pt-2 border-t border-white/[0.06]">
-                  تبدأ الجولة بالتلميح الأول وتتوالى التلميحات حتى ٥ تلميحات (٥٠٠←١٠٠ نقطة)، ولكل لاعب ٣ تخمينات فقط مع إشارة «قريب جداً!» ومنع كشف الإجابة في الدردشة.
+                  تبدأ الجولة بالتلميح الأول وتتوالى التلميحات حتى ٤ تلميحات (٤٠٠←١٠٠ نقطة)، ولكل لاعب ٣ تخمينات فقط مع إشارة «قريب جداً!» ومنع كشف الإجابة في الدردشة.
                 </p>
               </motion.div>
             )}
@@ -3802,6 +4042,10 @@ export function LobbyScreen({
                   onDurationChange={handleTriviaDurationChange}
                   speedBonus={triviaSettings.speedBonus !== false}
                   onSpeedBonusChange={handleTriviaSpeedBonusChange}
+                  difficulty={{
+                    value: triviaSettings.difficulty,
+                    onChange: handleTriviaDifficultyChange,
+                  }}
                   autoAdvance={{
                     value: triviaSettings.autoAdvanceSec,
                     onChange: handleTriviaAutoAdvanceChange,
@@ -3939,6 +4183,10 @@ export function LobbyScreen({
                   onDurationChange={handleBuzzerDurationChange}
                   speedBonus={buzzerSettings.speedBonus !== false}
                   onSpeedBonusChange={handleBuzzerSpeedBonusChange}
+                  difficulty={{
+                    value: buzzerSettings.difficulty,
+                    onChange: handleBuzzerDifficultyChange,
+                  }}
                   autoAdvance={{
                     value: buzzerSettings.autoAdvanceSec,
                     onChange: handleBuzzerAutoAdvanceChange,
@@ -3993,6 +4241,8 @@ export function LobbyScreen({
                             aria-checked={active}
                             onClick={() => handleFlagsCategoryChange(cat.id)}
                             className={`w-full min-w-0 min-h-[38px] px-3 py-2 rounded-xl text-[13px] font-semibold transition-colors flex items-center justify-between gap-2 text-right cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                              cat.id === 'all' ? 'col-span-2' : ''
+                            } ${
                               active
                                 ? 'bg-[#C81E2B]/20 border border-[#E12D39] text-red-200 font-bold shadow-sm shadow-amber-500/10'
                                 : 'bg-[#0F1117] border border-white/[0.08] text-slate-200 hover:border-white/25'
@@ -4072,6 +4322,10 @@ export function LobbyScreen({
                   onDurationChange={handleFlagsDurationChange}
                   speedBonus={flagsSettings.speedBonus !== false}
                   onSpeedBonusChange={handleFlagsSpeedBonusChange}
+                  difficulty={{
+                    value: flagsSettings.difficulty,
+                    onChange: handleFlagsDifficultyChange,
+                  }}
                   autoAdvance={{
                     value: flagsSettings.autoAdvanceSec,
                     label: 'الانتقال للعلم التالي',
@@ -4208,6 +4462,10 @@ export function LobbyScreen({
                   onDurationChange={handleProverbsDurationChange}
                   speedBonus={proverbsSettings.speedBonus !== false}
                   onSpeedBonusChange={handleProverbsSpeedBonusChange}
+                  difficulty={{
+                    value: proverbsSettings.difficulty,
+                    onChange: handleProverbsDifficultyChange,
+                  }}
                   autoAdvance={{
                     value: proverbsSettings.autoAdvanceSec,
                     label: 'الانتقال للمثل التالي',
@@ -4310,7 +4568,7 @@ export function LobbyScreen({
                           aria-label="عدد جولات الرويال رامبل"
                           className="w-full accent-amber-400 cursor-pointer"
                         />
-                        <div className="grid grid-cols-4 gap-1.5">
+                        <div className="grid grid-cols-2 min-[380px]:grid-cols-4 gap-1.5">
                           {[5, 8, 10, 15].map((preset) => {
                             const active = royalRumbleSettings.totalRounds === preset;
                             return (
@@ -4318,7 +4576,7 @@ export function LobbyScreen({
                                 key={preset}
                                 type="button"
                                 onClick={() => handleRoyalRumbleRoundsChange(preset)}
-                                className={`min-h-[34px] px-2 rounded-xl text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
+                                className={`min-h-[34px] px-2 rounded-xl text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
                                   active
                                     ? 'bg-[#C81E2B] text-white'
                                     : 'bg-[#15171E] border border-white/10 text-slate-300 hover:border-red-500/50'
@@ -4360,7 +4618,7 @@ export function LobbyScreen({
                           aria-label="مدة الجولة في الرويال رامبل"
                           className="w-full accent-amber-400 cursor-pointer"
                         />
-                        <div className="grid grid-cols-5 gap-1.5">
+                        <div className="grid grid-cols-3 min-[380px]:grid-cols-5 gap-1.5">
                           {[
                             { value: 0, label: 'مفتوح' },
                             { value: 15, label: '15 ث' },
@@ -4544,7 +4802,7 @@ export function LobbyScreen({
                           aria-label="عدد جولات لعبة الكلمات"
                           className="w-full accent-amber-400 cursor-pointer"
                         />
-                        <div className="grid grid-cols-4 gap-1.5">
+                        <div className="grid grid-cols-2 min-[380px]:grid-cols-4 gap-1.5">
                           {[3, 5, 8, 10].map((preset) => {
                             const active = wordRushSettings.totalRounds === preset;
                             return (
@@ -4552,7 +4810,7 @@ export function LobbyScreen({
                                 key={preset}
                                 type="button"
                                 onClick={() => handleWordRushRoundsChange(preset)}
-                                className={`min-h-[34px] px-2 rounded-xl text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
+                                className={`min-h-[34px] px-2 rounded-xl text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
                                   active
                                     ? 'bg-[#C81E2B] text-white'
                                     : 'bg-[#15171E] border border-white/10 text-slate-300 hover:border-red-500/50'
@@ -4591,7 +4849,7 @@ export function LobbyScreen({
                           aria-label="مدة الجولة في لعبة الكلمات"
                           className="w-full accent-amber-400 cursor-pointer"
                         />
-                        <div className="grid grid-cols-5 gap-1.5">
+                        <div className="grid grid-cols-3 min-[380px]:grid-cols-5 gap-1.5">
                           {[20, 30, 45, 60, 90].map((sec) => {
                             const active =
                               wordRushSettings.roundDurationSec === sec;
@@ -4672,7 +4930,7 @@ export function LobbyScreen({
           </div>
 
           {/* Bottom Launch Bar: Alerts + Primary Start Game CTA */}
-          <div className="px-4 py-3.5 sm:px-5 sm:py-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/[0.08] bg-[#101218] flex flex-col gap-3">
+          <div className="px-4 py-3.5 sm:px-5 sm:py-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/[0.08] bg-[#101218] flex flex-col gap-3 shrink-0">
             {(error || (isHost && needsMorePlayers)) && (
               <div
                 role="alert"
@@ -4682,7 +4940,9 @@ export function LobbyScreen({
                   <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <span className="leading-relaxed">
                     {error ??
-                      `تحتاج لعبة ${selectedGame.title} إلى ${requiredMinPlayers} لاعبين على الأقل (يوجد حالياً ${players.length}).`}
+                      (offlineHumanCount > 0
+                        ? `تحتاج لعبة ${selectedGame.title} إلى ${requiredMinPlayers} لاعبين متصلين على الأقل (المتصلون حالياً ${readyPlayersCount}، و${offlineHumanCount} غير متصل).`
+                        : `تحتاج لعبة ${selectedGame.title} إلى ${requiredMinPlayers} لاعبين على الأقل (يوجد حالياً ${players.length}).`)}
                   </span>
                 </div>
 
@@ -4697,6 +4957,15 @@ export function LobbyScreen({
                     <span>أضف بوتات للبدء فوراً</span>
                   </button>
                 )}
+              </div>
+            )}
+
+            {isHost && offlineHumanCount > 0 && !needsMorePlayers && !error && (
+              <div className="rounded-2xl bg-rose-500/10 border border-rose-400/25 px-3 py-2 flex items-start gap-2 text-[11px] text-rose-200 leading-relaxed">
+                <WifiOff className="w-3.5 h-3.5 text-rose-300 shrink-0 mt-0.5" />
+                <span>
+                  يوجد {offlineHumanCount} غير متصل حالياً — يحتفظ بمكانه إذا عاد عبر الرابط قبل طرده، ولن يدخل الجولة إذا بدأت الآن.
+                </span>
               </div>
             )}
 
@@ -4719,6 +4988,95 @@ export function LobbyScreen({
           </div>
         </aside>
       </div>
+
+      {/* Mobile-Only Fixed Bottom Quick Bar: Instant Access to Settings & Start From Anywhere */}
+      {!mobileSettingsOpen && (
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#12141B]/95 backdrop-blur-md border-t border-white/[0.1] px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
+          <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                sound.click();
+                setMobileSettingsOpen(true);
+              }}
+              aria-label={`فتح إعدادات لعبة ${selectedGame.title}`}
+              className="flex items-center gap-2 min-w-0 flex-1 text-right cursor-pointer"
+            >
+              <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#0F1117] border border-white/12 shrink-0">
+                <GameArtwork
+                  src={selectedGame.imageUrl}
+                  alt={selectedGame.title}
+                  title={selectedGame.title}
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="font-display font-extrabold text-xs text-white truncate leading-tight">
+                  {selectedGame.title}
+                </p>
+                <p
+                  className={`text-[11px] truncate leading-tight mt-0.5 tabular-nums ${
+                    needsMorePlayers
+                      ? 'text-amber-300 font-semibold'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  {needsMorePlayers
+                    ? `ينقص ${Math.max(1, requiredMinPlayers - readyPlayersCount)} للبدء`
+                    : isHost
+                      ? 'اضغط لضبط الإعدادات'
+                      : 'بانتظار صاحب الغرفة'}
+                </p>
+              </div>
+            </button>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  sound.click();
+                  setMobileSettingsOpen(true);
+                }}
+                className="min-h-[44px] px-3 rounded-xl bg-[#1D202B] hover:bg-[#252938] border border-white/12 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                <SlidersHorizontal className="w-4 h-4 text-red-400 shrink-0" />
+                <span>الإعدادات</span>
+              </button>
+
+              {isHost && (
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => {
+                    if (needsMorePlayers) {
+                      sound.click();
+                      setMobileSettingsOpen(true);
+                      return;
+                    }
+                    onStartGame();
+                  }}
+                  className={`min-h-[44px] px-3.5 rounded-xl font-display font-extrabold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    needsMorePlayers
+                      ? 'bg-amber-500/20 border border-amber-400/45 text-amber-200'
+                      : 'bg-[#C81E2B] hover:bg-[#DC2626] text-white shadow-md shadow-[#C81E2B]/30'
+                  }`}
+                >
+                  {needsMorePlayers ? (
+                    <>
+                      <Bot className="w-4 h-4 shrink-0" />
+                      <span>أكمل</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-4 h-4 fill-current shrink-0" />
+                      <span>ابدأ</span>
+                    </>
+                  )}
+                </motion.button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </motion.div>
   );
 }

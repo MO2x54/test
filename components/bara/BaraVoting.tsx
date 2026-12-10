@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
   Clock,
   Lock,
   Vote,
+  WifiOff,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { getAvatarById } from '../../data/avatars';
+import { isPlayerOffline } from '../../lib/playerPresence';
 import { sound } from '../../lib/sound';
 import type { BaraGameState, ConnectionMode, Player } from '../../types/game';
 
@@ -37,8 +39,12 @@ export function BaraVoting({
 
   const myVoteTargetId = game.votes[currentPlayerId] ?? null;
   const hasVoted = Boolean(myVoteTargetId);
-  const voteCount = players.filter((p) => Boolean(game.votes[p.id])).length;
-  const everyoneVoted = players.length > 0 && voteCount === players.length;
+  const activeVoters = useMemo(() => {
+    const connected = players.filter((p) => p.isBot || !isPlayerOffline(p));
+    return connected.length > 0 ? connected : players;
+  }, [players]);
+  const voteCount = activeVoters.filter((p) => Boolean(game.votes[p.id])).length;
+  const everyoneVoted = activeVoters.length > 0 && voteCount === activeVoters.length;
   const candidates = players.filter((p) => p.id !== currentPlayerId);
 
   useEffect(() => {
@@ -165,7 +171,7 @@ export function BaraVoting({
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-display font-bold text-lg text-white">حالة التصويت</h3>
           <span className="text-sm text-amber-300 font-semibold tabular-nums">
-            {voteCount} / {players.length} صوّت
+            {voteCount} / {activeVoters.length} صوّت
           </span>
         </div>
 
@@ -173,6 +179,7 @@ export function BaraVoting({
           {players.map((player) => {
             const avatar = getAvatarById(player.avatarId);
             const playerVoted = Boolean(game.votes[player.id]);
+            const playerOffline = !player.isBot && isPlayerOffline(player);
             return (
               <li
                 key={player.id}
@@ -180,7 +187,9 @@ export function BaraVoting({
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className={`w-10 h-10 rounded-xl ${avatar.bgClass} flex items-center justify-center text-lg shrink-0`}
+                    className={`w-10 h-10 rounded-xl ${avatar.bgClass} flex items-center justify-center text-lg shrink-0 ${
+                      playerOffline ? 'opacity-65 grayscale-[35%]' : ''
+                    }`}
                     aria-hidden="true"
                   >
                     {avatar.emoji}
@@ -194,6 +203,11 @@ export function BaraVoting({
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 shrink-0">
                     <CheckCircle2 className="w-4 h-4" />
                     <span>صوّت</span>
+                  </span>
+                ) : playerOffline ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-300 shrink-0">
+                    <WifiOff className="w-3.5 h-3.5" />
+                    <span>غير متصل</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 shrink-0">

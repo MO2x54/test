@@ -1,5 +1,7 @@
 import { normalizeSharedQuizCategoryId } from '../data/quizCategories';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
+import { getConnectedOrBotPlayerIds } from './playerPresence';
+import { normalizeQuizDifficulty } from './quizDifficulty';
 import {
   mergeQuizPromptHistory,
   normalizeQuizPromptText,
@@ -48,7 +50,7 @@ export function haveAllActiveTriviaPlayersAnswered(
   players: Record<string, Player>,
   answers: Record<string, TriviaPlayerAnswer>,
 ): boolean {
-  const activeIds = Object.keys(players);
+  const activeIds = getConnectedOrBotPlayerIds(players);
   if (activeIds.length === 0) return false;
   return activeIds.every((id) => {
     const ans = answers[id];
@@ -83,11 +85,13 @@ export function createTriviaGamePatch(room: RoomState): {
   const speedBonus = typeof raw.speedBonus === 'boolean' ? raw.speedBonus : true;
   const autoAdvanceSec = normalizeAutoAdvanceSec(raw.autoAdvanceSec);
   const category = normalizeSharedQuizCategoryId(raw.category);
+  const difficulty = normalizeQuizDifficulty(raw.difficulty);
   const timerEnabled = room.timerEnabled !== false;
   const settings: TriviaSettings = {
     totalRounds,
     questionDurationSec,
     category,
+    difficulty,
     speedBonus,
     autoAdvanceSec,
   };
@@ -110,6 +114,7 @@ export function createTriviaGamePatch(room: RoomState): {
     totalRounds,
     combinedUsedIds,
     priorPrompts,
+    difficulty,
   );
   const deck = picked.deck;
   const nextUsedIds = picked.nextUsedIds;

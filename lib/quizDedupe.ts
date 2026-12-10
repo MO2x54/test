@@ -62,6 +62,13 @@ export const LOCAL_USED_MEEN_PROMPTS_BY_ROOM_KEY = 'lametna_used_meen_prompts_by
 export const LOCAL_USED_WYR_IDS_KEY = 'lametna_used_wyr_ids_v1';
 export const LOCAL_USED_WYR_IDS_BY_ROOM_KEY = 'lametna_used_wyr_ids_by_room_v1';
 export const LOCAL_USED_WYR_PROMPTS_BY_ROOM_KEY = 'lametna_used_wyr_prompts_by_room_v1';
+export const LOCAL_USED_WHO_AM_I_IDS_KEY = 'lametna_used_who_am_i_ids_v1';
+export const LOCAL_USED_WHO_AM_I_IDS_BY_ROOM_KEY = 'lametna_used_who_am_i_ids_by_room_v1';
+export const LOCAL_USED_WHO_AM_I_PROMPTS_BY_ROOM_KEY =
+  'lametna_used_who_am_i_prompts_by_room_v1';
+export const LOCAL_USED_FLAGS_IDS_KEY = 'lametna_used_flags_ids_v1';
+export const LOCAL_USED_FLAGS_IDS_BY_ROOM_KEY = 'lametna_used_flags_ids_by_room_v1';
+export const LOCAL_USED_FLAGS_PROMPTS_BY_ROOM_KEY = 'lametna_used_flags_prompts_by_room_v1';
 
 const MAX_TRACKED_TRIVIA_ROOMS = 25;
 const MAX_TRACKED_QUIZ_ENTRIES = 1500;
@@ -611,6 +618,172 @@ export function clearLocalUsedWyrForRoom(roomCode?: string): void {
   if (code in promptMap) {
     delete promptMap[code];
     writeRoomScopedMap(LOCAL_USED_WYR_PROMPTS_BY_ROOM_KEY, promptMap);
+  }
+}
+
+export function readLocalUsedWhoAmIIds(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(LOCAL_USED_WHO_AM_I_IDS_KEY);
+    if (!raw) return [];
+    return sanitizeIdList(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+export function writeLocalUsedWhoAmIIds(ids: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      LOCAL_USED_WHO_AM_I_IDS_KEY,
+      JSON.stringify(sanitizeIdList(ids)),
+    );
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+export function readLocalUsedWhoAmIIdsForRoom(roomCode?: string): string[] {
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code) return readLocalUsedWhoAmIIds();
+  const map = readRoomScopedMap(LOCAL_USED_WHO_AM_I_IDS_BY_ROOM_KEY);
+  return map[code] ?? [];
+}
+
+export function writeLocalUsedWhoAmIIdsForRoom(
+  roomCode: string | undefined,
+  ids: string[],
+): void {
+  const clean = sanitizeIdList(ids);
+  writeLocalUsedWhoAmIIds(clean);
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code) return;
+  const map = readRoomScopedMap(LOCAL_USED_WHO_AM_I_IDS_BY_ROOM_KEY);
+  delete map[code];
+  if (clean.length > 0) {
+    map[code] = clean;
+  }
+  writeRoomScopedMap(LOCAL_USED_WHO_AM_I_IDS_BY_ROOM_KEY, map);
+}
+
+export function readLocalUsedWhoAmIPromptsForRoom(roomCode?: string): string[] {
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code) return readLocalUsedQuizPrompts()['who-am-i'] ?? [];
+  const map = readRoomScopedMap(LOCAL_USED_WHO_AM_I_PROMPTS_BY_ROOM_KEY);
+  return map[code] ?? [];
+}
+
+export function writeLocalUsedWhoAmIPromptsForRoom(
+  roomCode: string | undefined,
+  prompts: string[],
+): void {
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code) return;
+  const clean = mergeQuizPromptHistory([], prompts, MAX_TRACKED_QUIZ_ENTRIES);
+  const map = readRoomScopedMap(LOCAL_USED_WHO_AM_I_PROMPTS_BY_ROOM_KEY);
+  delete map[code];
+  if (clean.length > 0) {
+    map[code] = clean;
+  }
+  writeRoomScopedMap(LOCAL_USED_WHO_AM_I_PROMPTS_BY_ROOM_KEY, map);
+}
+
+export function clearLocalUsedWhoAmIForRoom(roomCode?: string): void {
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code || typeof window === 'undefined') return;
+  const idMap = readRoomScopedMap(LOCAL_USED_WHO_AM_I_IDS_BY_ROOM_KEY);
+  if (code in idMap) {
+    delete idMap[code];
+    writeRoomScopedMap(LOCAL_USED_WHO_AM_I_IDS_BY_ROOM_KEY, idMap);
+  }
+  const promptMap = readRoomScopedMap(LOCAL_USED_WHO_AM_I_PROMPTS_BY_ROOM_KEY);
+  if (code in promptMap) {
+    delete promptMap[code];
+    writeRoomScopedMap(LOCAL_USED_WHO_AM_I_PROMPTS_BY_ROOM_KEY, promptMap);
+  }
+}
+
+export function readLocalUsedFlagsIds(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(LOCAL_USED_FLAGS_IDS_KEY);
+    if (!raw) return [];
+    return sanitizeIdList(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+export function writeLocalUsedFlagsIds(ids: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      LOCAL_USED_FLAGS_IDS_KEY,
+      JSON.stringify(sanitizeIdList(ids)),
+    );
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+export function readLocalUsedFlagsIdsForRoom(roomCode?: string): string[] {
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code) return readLocalUsedFlagsIds();
+  const map = readRoomScopedMap(LOCAL_USED_FLAGS_IDS_BY_ROOM_KEY);
+  return map[code] ?? [];
+}
+
+export function writeLocalUsedFlagsIdsForRoom(
+  roomCode: string | undefined,
+  ids: string[],
+): void {
+  const clean = sanitizeIdList(ids);
+  writeLocalUsedFlagsIds(clean);
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code) return;
+  const map = readRoomScopedMap(LOCAL_USED_FLAGS_IDS_BY_ROOM_KEY);
+  delete map[code];
+  if (clean.length > 0) {
+    map[code] = clean;
+  }
+  writeRoomScopedMap(LOCAL_USED_FLAGS_IDS_BY_ROOM_KEY, map);
+}
+
+export function readLocalUsedFlagsPromptsForRoom(roomCode?: string): string[] {
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code) return readLocalUsedQuizPrompts().flags ?? [];
+  const map = readRoomScopedMap(LOCAL_USED_FLAGS_PROMPTS_BY_ROOM_KEY);
+  return map[code] ?? [];
+}
+
+export function writeLocalUsedFlagsPromptsForRoom(
+  roomCode: string | undefined,
+  prompts: string[],
+): void {
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code) return;
+  const clean = mergeQuizPromptHistory([], prompts, MAX_TRACKED_QUIZ_ENTRIES);
+  const map = readRoomScopedMap(LOCAL_USED_FLAGS_PROMPTS_BY_ROOM_KEY);
+  delete map[code];
+  if (clean.length > 0) {
+    map[code] = clean;
+  }
+  writeRoomScopedMap(LOCAL_USED_FLAGS_PROMPTS_BY_ROOM_KEY, map);
+}
+
+export function clearLocalUsedFlagsForRoom(roomCode?: string): void {
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code || typeof window === 'undefined') return;
+  const idMap = readRoomScopedMap(LOCAL_USED_FLAGS_IDS_BY_ROOM_KEY);
+  if (code in idMap) {
+    delete idMap[code];
+    writeRoomScopedMap(LOCAL_USED_FLAGS_IDS_BY_ROOM_KEY, idMap);
+  }
+  const promptMap = readRoomScopedMap(LOCAL_USED_FLAGS_PROMPTS_BY_ROOM_KEY);
+  if (code in promptMap) {
+    delete promptMap[code];
+    writeRoomScopedMap(LOCAL_USED_FLAGS_PROMPTS_BY_ROOM_KEY, promptMap);
   }
 }
 

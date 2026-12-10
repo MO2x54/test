@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Check, Clock, Layers, Minus, Plus, Zap } from 'lucide-react';
+import { Check, Clock, Flame, Layers, Minus, Plus, Zap } from 'lucide-react';
 import {
   AUTO_ADVANCE_OPTIONS,
   formatAutoAdvanceSummary,
   normalizeAutoAdvanceSec,
 } from '../lib/autoAdvance';
+import {
+  getQuizDifficultyLabel,
+  normalizeQuizDifficulty,
+  QUIZ_DIFFICULTY_OPTIONS,
+} from '../lib/quizDifficulty';
 import { sound } from '../lib/sound';
+import type { QuizDifficulty } from '../types/game';
 
 interface SliderControlRowProps {
   id: string;
@@ -277,6 +283,12 @@ export interface QuizRoundSettingsPanelProps {
     label?: string;
     onChange: (nextSec: number) => void;
   };
+  /** Optional difficulty filter selector for quiz games */
+  difficulty?: {
+    value?: QuizDifficulty;
+    label?: string;
+    onChange: (nextDifficulty: QuizDifficulty) => void;
+  };
 }
 
 export function QuizRoundSettingsPanel({
@@ -304,6 +316,7 @@ export function QuizRoundSettingsPanel({
   speedBonusDescription = 'نقاط أعلى للإجابات الأسرع',
   onSpeedBonusChange,
   autoAdvance,
+  difficulty,
 }: QuizRoundSettingsPanelProps) {
   const handleToggleSpeedBonus = () => {
     if (!isHost) return;
@@ -359,6 +372,54 @@ export function QuizRoundSettingsPanel({
           />
         )}
       </div>
+
+      {/* Quiz Difficulty Selector Card */}
+      {difficulty && (
+        <div className="rounded-2xl bg-[#0F1117] border border-white/[0.08] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-zinc-100">
+              <Flame className="w-3.5 h-3.5 text-red-400 shrink-0" />
+              <span>{difficulty.label ?? 'مستوى الصعوبة'}</span>
+            </div>
+            <span className="text-xs text-red-300 font-semibold whitespace-nowrap">
+              {getQuizDifficultyLabel(difficulty.value)}
+            </span>
+          </div>
+
+          {isHost && (
+            <div
+              className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
+              role="radiogroup"
+              aria-label={difficulty.label ?? 'مستوى صعوبة الأسئلة'}
+            >
+              {QUIZ_DIFFICULTY_OPTIONS.map((opt) => {
+                const current = normalizeQuizDifficulty(difficulty.value);
+                const active = current === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => {
+                      sound.click();
+                      difficulty.onChange(opt.id);
+                    }}
+                    className={`w-full min-w-0 min-h-[36px] px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                      active
+                        ? 'bg-[#C81E2B]/20 border border-[#E12D39] text-red-200 font-bold'
+                        : 'bg-[#15171E] border border-white/[0.08] text-zinc-300 hover:border-white/25'
+                    }`}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {active && <Check className="w-3 h-3 text-red-300 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Speed Bonus Toggle Row */}
       <div className="rounded-2xl bg-[#0F1117] border border-white/[0.08] px-3.5 py-3 flex items-center justify-between gap-3.5">

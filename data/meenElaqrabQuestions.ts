@@ -6,12 +6,19 @@ import {
   type SharedQuizCategoryMeta,
 } from './quizCategories';
 import { filterFreshQuizItems, normalizeQuizPromptText } from '../lib/quizDedupe';
+import {
+  filterPoolByQuizDifficulty,
+  inferBalancedQuizDifficulty,
+  normalizeConcreteDifficulty,
+} from '../lib/quizDifficulty';
 import type {
   ClosestDataEntry,
   MeenElaqrabDurationOption,
   MeenElaqrabQuestion,
   MeenElaqrabRoundsOption,
   MeenElaqrabSettings,
+  QuizConcreteDifficulty,
+  QuizDifficulty,
   SharedQuizCategoryId,
   SharedQuizConcreteCategoryId,
 } from '../types/game';
@@ -20,6 +27,7 @@ export const DEFAULT_MEEN_ELAQRAB_SETTINGS: MeenElaqrabSettings = {
   totalRounds: 8,
   guessDurationSec: 25,
   category: 'mixed',
+  difficulty: 'random',
   speedBonus: true,
   autoAdvanceSec: 5,
 };
@@ -74,6 +82,26 @@ export const CLOSEST_ENTRIES: ClosestDataEntry[] = (
 
 export const CLOSEST_ENTRY_BY_ID: Record<string, ClosestDataEntry> = Object.fromEntries(
   CLOSEST_ENTRIES.map((entry) => [entry.id, entry]),
+);
+
+const CLOSEST_DIFFICULTY_BY_ID: Record<string, QuizConcreteDifficulty> = Object.fromEntries(
+  CLOSEST_ENTRIES.map((entry) => {
+    const explicit = normalizeConcreteDifficulty(
+      (entry as { difficulty?: unknown }).difficulty,
+    );
+    if (explicit) return [entry.id, explicit];
+    const absVal = Math.abs(entry.answer);
+    const isDecimal = !Number.isInteger(entry.answer);
+    const isNegative = entry.answer < 0;
+    let score = 46;
+    if (absVal <= 50 && !isDecimal && !isNegative) score = 30;
+    else if (absVal <= 300 && !isDecimal) score = 42;
+    else if (absVal >= 1000 && absVal <= 2100 && !isDecimal) score = 54;
+    else if (absVal >= 10000) score = 70;
+    if (isDecimal) score += 14;
+    if (isNegative) score += 12;
+    return [entry.id, inferBalancedQuizDifficulty(entry.id, score)];
+  }),
 );
 
 function mapClosestCategoryToShared(
@@ -155,12 +183,19 @@ export function pickMeenElaqrabDeck(
   count: number,
   excludeIds: string[] = [],
   excludePrompts: string[] = [],
+  difficulty: QuizDifficulty = 'random',
 ): {
   selected: MeenElaqrabQuestion[];
   nextUsedIds: string[];
   recycledPrompts: string[];
 } {
-  const pool = resolveClosestPool(category);
+  const categoryPool = resolveClosestPool(category);
+  const pool = filterPoolByQuizDifficulty(
+    categoryPool,
+    difficulty,
+    (q) => CLOSEST_DIFFICULTY_BY_ID[q.id],
+    count,
+  );
   const poolIdSet = new Set(pool.map((q) => q.id));
   const poolPromptSet = new Set(
     pool.map((q) => normalizeQuizPromptText(q.prompt)).filter(Boolean),

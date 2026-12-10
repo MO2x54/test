@@ -1198,6 +1198,930 @@ function renderFlagArtwork(code: string): ReactNode {
           <rect x="443" y="222" width="14" height="156" fill="#DA0000" rx="6" />
         </>
       );
+    case 'cy':
+      return (
+        <>
+          <rect width="900" height="600" fill="#FFFFFF" />
+          <path
+            d="M315,280 C340,220 420,210 475,220 C525,225 570,190 615,155 C595,210 560,260 540,290 C560,315 535,345 480,340 C425,355 350,350 315,280 Z"
+            fill="#D57800"
+          />
+          <path d="M350,415 Q420,455 465,425" fill="none" stroke="#4E5B31" strokeWidth="14" strokeLinecap="round" />
+          <path d="M550,415 Q480,455 435,425" fill="none" stroke="#4E5B31" strokeWidth="14" strokeLinecap="round" />
+        </>
+      );
+    case 'ba':
+      return (
+        <>
+          <rect width="900" height="600" fill="#002395" />
+          <polygon points="240,0 700,0 700,600" fill="#FECB00" />
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+            <polygon
+              key={i}
+              points={starPoints(175 + i * 76, 35 + i * 90, 34, 13, 5)}
+              fill="#FFFFFF"
+            />
+          ))}
+        </>
+      );
+    case 'si':
+      return (
+        <>
+          {HorizontalStripes(['#FFFFFF', '#005CE6', '#ED1C24'])}
+          <path
+            d="M170,145 L270,145 L270,225 C270,265 220,292 220,292 C220,292 170,265 170,225 Z"
+            fill="#005CE6"
+            stroke="#ED1C24"
+            strokeWidth="8"
+          />
+          <polygon points="182,235 202,202 220,220 238,192 258,235" fill="#FFFFFF" />
+          <polygon points={starPoints(220, 172, 11, 5, 6)} fill="#FFDD00" />
+          <polygon points={starPoints(200, 188, 9, 4, 6)} fill="#FFDD00" />
+          <polygon points={starPoints(240, 188, 9, 4, 6)} fill="#FFDD00" />
+        </>
+      );
+    case 'by':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="400" fill="#D22730" />
+          <rect x="0" y="400" width="900" height="200" fill="#007A3D" />
+          <rect x="0" y="0" width="110" height="600" fill="#FFFFFF" />
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <polygon
+              key={i}
+              points={`55,${20 + i * 96} 95,${64 + i * 96} 55,${108 + i * 96} 15,${64 + i * 96}`}
+              fill="#D22730"
+            />
+          ))}
+        </>
+      );
+    case 'md':
+      return (
+        <>
+          {VerticalStripes(['#0046AE', '#FFD200', '#CC092F'])}
+          <ellipse cx="450" cy="300" rx="56" ry="74" fill="#9E6B24" />
+          <rect x="424" y="270" width="52" height="62" rx="10" fill="#CC092F" stroke="#FFD200" strokeWidth="6" />
+        </>
+      );
+    case 'mk':
+      return (
+        <>
+          <rect width="900" height="600" fill="#D20000" />
+          <polygon points="0,0 135,0 450,300 0,85" fill="#FFE600" />
+          <polygon points="900,0 765,0 450,300 900,85" fill="#FFE600" />
+          <polygon points="0,600 135,600 450,300 0,515" fill="#FFE600" />
+          <polygon points="900,600 765,600 450,300 900,515" fill="#FFE600" />
+          <polygon points="415,0 485,0 450,300" fill="#FFE600" />
+          <polygon points="415,600 485,600 450,300" fill="#FFE600" />
+          <polygon points="0,260 0,340 450,300" fill="#FFE600" />
+          <polygon points="900,260 900,340 450,300" fill="#FFE600" />
+          <circle cx="450" cy="300" r="95" fill="#FFE600" stroke="#D20000" strokeWidth="18" />
+        </>
+      );
+    case 'me':
+      return (
+        <>
+          <rect width="900" height="600" fill="#D4AF37" />
+          <rect x="30" y="30" width="840" height="540" fill="#C40308" />
+          <ellipse cx="450" cy="305" rx="95" ry="110" fill="#D4AF37" />
+          <rect x="415" y="275" width="70" height="72" rx="12" fill="#0066B3" stroke="#D4AF37" strokeWidth="6" />
+          <rect x="415" y="318" width="70" height="29" fill="#18873D" />
+        </>
+      );
+    case 'sm':
+      return (
+        <>
+          {HorizontalStripes(['#FFFFFF', '#5EB6E4'])}
+          <ellipse cx="450" cy="300" rx="68" ry="82" fill="#5EB6E4" stroke="#D4AF37" strokeWidth="10" />
+          <path d="M412,330 L432,272 L450,295 L468,272 L488,330 Z" fill="#FFFFFF" />
+        </>
+      );
+    case 'li':
+      return (
+        <>
+          {HorizontalStripes(['#002B7F', '#CE1126'])}
+          <path d="M125,185 L145,120 L195,152 L225,105 L255,152 L305,120 L325,185 Z" fill="#FFD83D" />
+          <rect x="125" y="182" width="200" height="22" rx="6" fill="#FFD83D" />
+        </>
+      );
+    case 'ad':
+      return (
+        <>
+          {VerticalStripes(['#10069F', '#FEDD00', '#D50032'])}
+          <path
+            d="M390,220 L510,220 L510,330 C510,375 450,400 450,400 C450,400 390,375 390,330 Z"
+            fill="#D50032"
+            stroke="#FEDD00"
+            strokeWidth="10"
+          />
+          <rect x="450" y="225" width="55" height="80" fill="#FEDD00" />
+          <rect x="395" y="305" width="55" height="70" fill="#FEDD00" />
+        </>
+      );
+    case 'va':
+      return (
+        <>
+          {VerticalStripes(['#FFE000', '#FFFFFF'])}
+          <path d="M625,240 L725,340 M725,240 L625,340" stroke="#C59B27" strokeWidth="18" strokeLinecap="round" />
+          <circle cx="675" cy="215" r="28" fill="#FFE000" stroke="#C59B27" strokeWidth="8" />
+          <circle cx="675" cy="340" r="18" fill="#D50032" />
+        </>
+      );
+    case 'xk':
+      return (
+        <>
+          <rect width="900" height="600" fill="#244AA5" />
+          <polygon points="450,205 555,285 520,415 415,445 345,355 375,260" fill="#D0A650" />
+          {[-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map((off, idx) => (
+            <polygon
+              key={idx}
+              points={starPoints(450 + off * 66, 130 + Math.abs(off) * 14, 24, 9, 5)}
+              fill="#FFFFFF"
+            />
+          ))}
+        </>
+      );
+    case 'lk':
+      return (
+        <>
+          <rect width="900" height="600" fill="#FFBE29" />
+          <rect x="36" y="36" width="110" height="528" fill="#00534E" />
+          <rect x="146" y="36" width="110" height="528" fill="#EB7400" />
+          <rect x="290" y="36" width="574" height="528" fill="#8D153A" />
+          <ellipse cx="585" cy="315" rx="135" ry="95" fill="#FFBE29" />
+          <circle cx="490" cy="255" r="44" fill="#FFBE29" />
+          <circle cx="330" cy="78" r="22" fill="#FFBE29" />
+          <circle cx="822" cy="78" r="22" fill="#FFBE29" />
+          <circle cx="330" cy="522" r="22" fill="#FFBE29" />
+          <circle cx="822" cy="522" r="22" fill="#FFBE29" />
+        </>
+      );
+    case 'mm':
+      return (
+        <>
+          {HorizontalStripes(['#FECB00', '#34B233', '#EA2839'])}
+          <polygon points={starPoints(450, 315, 165, 64, 5)} fill="#FFFFFF" />
+        </>
+      );
+    case 'kh':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="150" fill="#032EA1" />
+          <rect x="0" y="150" width="900" height="300" fill="#E00025" />
+          <rect x="0" y="450" width="900" height="150" fill="#032EA1" />
+          <rect x="290" y="355" width="320" height="45" fill="#FFFFFF" />
+          <rect x="320" y="295" width="260" height="62" fill="#FFFFFF" />
+          <polygon points="450,195 495,295 405,295" fill="#FFFFFF" />
+          <polygon points="365,225 400,295 330,295" fill="#FFFFFF" />
+          <polygon points="535,225 570,295 500,295" fill="#FFFFFF" />
+        </>
+      );
+    case 'mn':
+      return (
+        <>
+          {VerticalStripes(['#DA2032', '#0066B3', '#DA2032'])}
+          <circle cx="150" cy="215" r="32" fill="#FFD900" />
+          <rect x="112" y="260" width="76" height="115" rx="14" fill="#FFD900" />
+          <polygon points="150,140 175,180 125,180" fill="#FFD900" />
+          <rect x="112" y="395" width="76" height="24" fill="#FFD900" />
+        </>
+      );
+    case 'kp':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="100" fill="#024FA2" />
+          <rect x="0" y="100" width="900" height="25" fill="#FFFFFF" />
+          <rect x="0" y="125" width="900" height="350" fill="#ED1C27" />
+          <rect x="0" y="475" width="900" height="25" fill="#FFFFFF" />
+          <rect x="0" y="500" width="900" height="100" fill="#024FA2" />
+          <circle cx="315" cy="300" r="115" fill="#FFFFFF" />
+          <polygon points={starPoints(315, 300, 100, 38, 5)} fill="#ED1C27" />
+        </>
+      );
+    case 'bt':
+      return (
+        <>
+          <rect width="900" height="600" fill="#FF4E12" />
+          <polygon points="0,0 900,0 0,600" fill="#FFD520" />
+          <path
+            d="M275,425 C340,340 420,315 475,265 C525,215 585,175 635,165 C595,235 550,275 495,320 C445,365 380,410 315,445 Z"
+            fill="#FFFFFF"
+            stroke="#CBD5E1"
+            strokeWidth="8"
+          />
+          <circle cx="375" cy="375" r="18" fill="#FFFFFF" />
+          <circle cx="545" cy="235" r="18" fill="#FFFFFF" />
+        </>
+      );
+    case 'bn':
+      return (
+        <>
+          <rect width="900" height="600" fill="#F7E017" />
+          <polygon points="0,120 900,390 900,480 0,210" fill="#FFFFFF" />
+          <polygon points="0,210 900,480 900,565 0,295" fill="#000000" />
+          <circle cx="450" cy="315" r="76" fill="none" stroke="#CF1126" strokeWidth="18" />
+          <rect x="434" y="210" width="32" height="130" rx="8" fill="#CF1126" />
+          <rect x="375" y="345" width="150" height="24" rx="8" fill="#CF1126" />
+        </>
+      );
+    case 'kg':
+      return (
+        <>
+          <rect width="900" height="600" fill="#E8112D" />
+          <polygon points={starPoints(450, 300, 175, 118, 24)} fill="#FFEF00" />
+          <circle cx="450" cy="300" r="102" fill="#E8112D" stroke="#FFEF00" strokeWidth="14" />
+          <path d="M385,255 Q450,300 515,345 M385,345 Q450,300 515,255" stroke="#FFEF00" strokeWidth="12" fill="none" />
+        </>
+      );
+    case 'tj':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="172" fill="#CC0000" />
+          <rect x="0" y="172" width="900" height="256" fill="#FFFFFF" />
+          <rect x="0" y="428" width="900" height="172" fill="#006600" />
+          <path d="M395,350 L415,295 L450,320 L485,295 L505,350 Z" fill="#F8C300" />
+          {[-3, -2, -1, 0, 1, 2, 3].map((off) => (
+            <polygon
+              key={off}
+              points={starPoints(450 + off * 46, 242 + Math.abs(off) * 14, 15, 6, 5)}
+              fill="#F8C300"
+            />
+          ))}
+        </>
+      );
+    case 'tm':
+      return (
+        <>
+          <rect width="900" height="600" fill="#00843D" />
+          <rect x="90" y="0" width="130" height="600" fill="#A6192E" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <ellipse key={i} cx="155" cy={65 + i * 116} rx="38" ry="26" fill="#F2A900" stroke="#FFFFFF" strokeWidth="5" />
+          ))}
+          <circle cx="340" cy="145" r="52" fill="#FFFFFF" />
+          <circle cx="322" cy="135" r="44" fill="#00843D" />
+          {[
+            [270, 130],
+            [295, 165],
+            [260, 195],
+            [305, 215],
+            [340, 215],
+          ].map(([x, y], i) => (
+            <polygon key={i} points={starPoints(x, y, 16, 6, 5)} fill="#FFFFFF" />
+          ))}
+        </>
+      );
+    case 'af':
+      return (
+        <>
+          {VerticalStripes(['#000000', '#BF0000', '#009900'])}
+          <circle cx="450" cy="300" r="82" fill="none" stroke="#FFFFFF" strokeWidth="12" />
+          <rect x="424" y="275" width="52" height="58" fill="#FFFFFF" />
+          <polygon points="450,235 485,278 415,278" fill="#FFFFFF" />
+        </>
+      );
+    case 'tl':
+      return (
+        <>
+          <rect width="900" height="600" fill="#DC241F" />
+          <polygon points="0,0 480,300 0,600" fill="#FFC726" />
+          <polygon points="0,0 320,300 0,600" fill="#000000" />
+          <polygon points={starPoints(118, 300, 74, 29, 5, -120)} fill="#FFFFFF" />
+        </>
+      );
+    case 'ao':
+      return (
+        <>
+          {HorizontalStripes(['#CC092F', '#000000'])}
+          <circle cx="450" cy="300" r="102" fill="none" stroke="#FFCB00" strokeWidth="22" strokeDasharray="32 14" />
+          <polygon points={starPoints(445, 265, 38, 15, 5)} fill="#FFCB00" />
+          <path d="M360,375 L540,260" stroke="#FFCB00" strokeWidth="20" strokeLinecap="round" />
+        </>
+      );
+    case 'cd':
+      return (
+        <>
+          <rect width="900" height="600" fill="#007FFF" />
+          <polygon points="0,470 760,0 900,0 900,130 140,600 0,600" fill="#F7D618" />
+          <polygon points="0,505 805,0 900,0 900,95 95,600 0,600" fill="#CE1021" />
+          <polygon points={starPoints(155, 145, 86, 33, 5)} fill="#F7D618" />
+        </>
+      );
+    case 'cg':
+      return (
+        <>
+          <rect width="900" height="600" fill="#FBDE4A" />
+          <polygon points="0,0 600,0 0,600" fill="#009543" />
+          <polygon points="900,0 900,600 300,600" fill="#DC241F" />
+        </>
+      );
+    case 'rw':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="300" fill="#00A1DE" />
+          <rect x="0" y="300" width="900" height="150" fill="#FAD201" />
+          <rect x="0" y="450" width="900" height="150" fill="#20603D" />
+          <polygon points={starPoints(735, 130, 74, 42, 20)} fill="#E5BE01" />
+          <circle cx="735" cy="130" r="34" fill="#E5BE01" stroke="#00A1DE" strokeWidth="6" />
+        </>
+      );
+    case 'bi':
+      return (
+        <>
+          <rect width="900" height="600" fill="#1EB53A" />
+          <polygon points="0,0 900,0 450,300" fill="#CE1126" />
+          <polygon points="0,600 900,600 450,300" fill="#CE1126" />
+          <path d="M0,0 L900,600 M900,0 L0,600" stroke="#FFFFFF" strokeWidth="76" />
+          <circle cx="450" cy="300" r="128" fill="#FFFFFF" />
+          <polygon points={starPoints(450, 238, 32, 16, 6)} fill="#CE1126" />
+          <polygon points={starPoints(396, 332, 32, 16, 6)} fill="#CE1126" />
+          <polygon points={starPoints(504, 332, 32, 16, 6)} fill="#CE1126" />
+        </>
+      );
+    case 'zw':
+      return (
+        <>
+          {HorizontalStripes([
+            '#006400',
+            '#FFD200',
+            '#D40000',
+            '#000000',
+            '#D40000',
+            '#FFD200',
+            '#006400',
+          ])}
+          <polygon points="0,0 385,300 0,600" fill="#FFFFFF" stroke="#000000" strokeWidth="14" />
+          <polygon points={starPoints(145, 300, 90, 35, 5)} fill="#D40000" />
+          <circle cx="145" cy="300" r="34" fill="#FFD200" />
+        </>
+      );
+    case 'zm':
+      return (
+        <>
+          <rect width="900" height="600" fill="#198A00" />
+          <rect x="600" y="250" width="100" height="350" fill="#DE2010" />
+          <rect x="700" y="250" width="100" height="350" fill="#000000" />
+          <rect x="800" y="250" width="100" height="350" fill="#EF7D00" />
+          <path d="M620,175 L750,125 L880,175 L825,205 L750,175 L675,205 Z" fill="#EF7D00" />
+        </>
+      );
+    case 'mz':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="190" fill="#007168" />
+          <rect x="0" y="190" width="900" height="22" fill="#FFFFFF" />
+          <rect x="0" y="212" width="900" height="176" fill="#000000" />
+          <rect x="0" y="388" width="900" height="22" fill="#FFFFFF" />
+          <rect x="0" y="410" width="900" height="190" fill="#FCE100" />
+          <polygon points="0,0 410,300 0,600" fill="#D21034" />
+          <polygon points={starPoints(145, 300, 92, 36, 5)} fill="#FCE100" />
+          <rect x="108" y="290" width="74" height="44" rx="4" fill="#FFFFFF" />
+        </>
+      );
+    case 'bf':
+      return (
+        <>
+          {HorizontalStripes(['#EF2B2D', '#009E49'])}
+          <polygon points={starPoints(450, 300, 98, 38, 5)} fill="#FCD116" />
+        </>
+      );
+    case 'bj':
+      return (
+        <>
+          <rect x="0" y="0" width="360" height="600" fill="#008751" />
+          <rect x="360" y="0" width="540" height="300" fill="#FCD116" />
+          <rect x="360" y="300" width="540" height="300" fill="#E8112D" />
+        </>
+      );
+    case 'tg':
+      return (
+        <>
+          {HorizontalStripes(['#006A4E', '#FFCE00', '#006A4E', '#FFCE00', '#006A4E'])}
+          <rect x="0" y="0" width="360" height="360" fill="#D21034" />
+          <polygon points={starPoints(180, 180, 102, 40, 5)} fill="#FFFFFF" />
+        </>
+      );
+    case 'ga':
+      return HorizontalStripes(['#009E60', '#FCD116', '#3A75C4']);
+    case 'sl':
+      return HorizontalStripes(['#1EB53A', '#FFFFFF', '#0072C6']);
+    case 'lr':
+      return (
+        <>
+          {HorizontalStripes([
+            '#BF0A30',
+            '#FFFFFF',
+            '#BF0A30',
+            '#FFFFFF',
+            '#BF0A30',
+            '#FFFFFF',
+            '#BF0A30',
+            '#FFFFFF',
+            '#BF0A30',
+            '#FFFFFF',
+            '#BF0A30',
+          ])}
+          <rect x="0" y="0" width="275" height="275" fill="#002868" />
+          <polygon points={starPoints(138, 138, 84, 33, 5)} fill="#FFFFFF" />
+        </>
+      );
+    case 'gm':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="200" fill="#CE1126" />
+          <rect x="0" y="200" width="900" height="34" fill="#FFFFFF" />
+          <rect x="0" y="234" width="900" height="132" fill="#0C1C8C" />
+          <rect x="0" y="366" width="900" height="34" fill="#FFFFFF" />
+          <rect x="0" y="400" width="900" height="200" fill="#3A7728" />
+        </>
+      );
+    case 'mu':
+      return HorizontalStripes(['#EA2839', '#1A206D', '#FFD500', '#00A551']);
+    case 'sc':
+      return (
+        <>
+          <rect width="900" height="600" fill="#007A3D" />
+          <polygon points="0,600 0,0 300,0" fill="#003D88" />
+          <polygon points="0,600 300,0 600,0" fill="#FCD856" />
+          <polygon points="0,600 600,0 900,0 900,200" fill="#D62828" />
+          <polygon points="0,600 900,200 900,400" fill="#FFFFFF" />
+        </>
+      );
+    case 'er':
+      return (
+        <>
+          <rect width="900" height="600" fill="#4189DD" />
+          <rect width="900" height="300" fill="#12AD2B" />
+          <polygon points="0,0 900,300 0,600" fill="#EA0437" />
+          <circle cx="195" cy="300" r="88" fill="none" stroke="#FFC726" strokeWidth="14" strokeDasharray="18 8" />
+          <rect x="188" y="230" width="14" height="140" fill="#FFC726" rx="6" />
+        </>
+      );
+    case 'ss':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="182" fill="#000000" />
+          <rect x="0" y="182" width="900" height="28" fill="#FFFFFF" />
+          <rect x="0" y="210" width="900" height="180" fill="#DA121A" />
+          <rect x="0" y="390" width="900" height="28" fill="#FFFFFF" />
+          <rect x="0" y="418" width="900" height="182" fill="#078930" />
+          <polygon points="0,0 420,300 0,600" fill="#0F47AF" />
+          <polygon points={starPoints(145, 300, 86, 33, 5, -18)} fill="#FCDD09" />
+        </>
+      );
+    case 'cv':
+      return (
+        <>
+          <rect width="900" height="600" fill="#003893" />
+          <rect x="0" y="325" width="900" height="45" fill="#FFFFFF" />
+          <rect x="0" y="370" width="900" height="45" fill="#CF2027" />
+          <rect x="0" y="415" width="900" height="45" fill="#FFFFFF" />
+          {Array.from({ length: 10 }, (_, idx) => {
+            const ang = (idx * 36 - 90) * (Math.PI / 180);
+            return (
+              <polygon
+                key={idx}
+                points={starPoints(335 + Math.cos(ang) * 145, 392 + Math.sin(ang) * 145, 22, 9, 5)}
+                fill="#F7D116"
+              />
+            );
+          })}
+        </>
+      );
+    case 'cr':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="100" fill="#002B7F" />
+          <rect x="0" y="100" width="900" height="100" fill="#FFFFFF" />
+          <rect x="0" y="200" width="900" height="200" fill="#CE1126" />
+          <rect x="0" y="400" width="900" height="100" fill="#FFFFFF" />
+          <rect x="0" y="500" width="900" height="100" fill="#002B7F" />
+        </>
+      );
+    case 'do':
+      return (
+        <>
+          <rect x="0" y="0" width="450" height="300" fill="#002D62" />
+          <rect x="450" y="0" width="450" height="300" fill="#CE1126" />
+          <rect x="0" y="300" width="450" height="300" fill="#CE1126" />
+          <rect x="450" y="300" width="450" height="300" fill="#002D62" />
+          <rect x="395" y="0" width="110" height="600" fill="#FFFFFF" />
+          <rect x="0" y="245" width="900" height="110" fill="#FFFFFF" />
+          <circle cx="450" cy="300" r="42" fill="#007A3D" stroke="#FCD116" strokeWidth="8" />
+          <rect x="434" y="284" width="32" height="32" fill="#FFFFFF" />
+        </>
+      );
+    case 'gt':
+      return (
+        <>
+          {VerticalStripes(['#4997D0', '#FFFFFF', '#4997D0'])}
+          <circle cx="450" cy="300" r="78" fill="none" stroke="#2D7F3E" strokeWidth="14" strokeDasharray="16 8" />
+          <rect x="422" y="274" width="56" height="52" rx="8" fill="#F2C94C" />
+        </>
+      );
+    case 'hn':
+      return (
+        <>
+          {HorizontalStripes(['#00BCE4', '#FFFFFF', '#00BCE4'])}
+          {[
+            [450, 300],
+            [355, 255],
+            [545, 255],
+            [355, 345],
+            [545, 345],
+          ].map(([x, y], i) => (
+            <polygon key={i} points={starPoints(x, y, 28, 11, 5)} fill="#00BCE4" />
+          ))}
+        </>
+      );
+    case 'ni':
+      return (
+        <>
+          {HorizontalStripes(['#0067C6', '#FFFFFF', '#0067C6'])}
+          <polygon points="450,228 518,348 382,348" fill="#4997D0" stroke="#D4AF37" strokeWidth="10" />
+          <circle cx="450" cy="305" r="78" fill="none" stroke="#D4AF37" strokeWidth="6" />
+        </>
+      );
+    case 'sv':
+      return (
+        <>
+          {HorizontalStripes(['#0F47AF', '#FFFFFF', '#0F47AF'])}
+          <circle cx="450" cy="300" r="72" fill="none" stroke="#2E7D32" strokeWidth="12" />
+          <polygon points="450,248 498,332 402,332" fill="#D4AF37" />
+        </>
+      );
+    case 'py':
+      return (
+        <>
+          {HorizontalStripes(['#D52B1E', '#FFFFFF', '#0038A8'])}
+          <circle cx="450" cy="300" r="68" fill="#FFFFFF" stroke="#0038A8" strokeWidth="8" />
+          <polygon points={starPoints(450, 300, 34, 13, 5)} fill="#FCD116" />
+        </>
+      );
+    case 'sr':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="120" fill="#377E3F" />
+          <rect x="0" y="120" width="900" height="60" fill="#FFFFFF" />
+          <rect x="0" y="180" width="900" height="240" fill="#B40A2D" />
+          <rect x="0" y="420" width="900" height="60" fill="#FFFFFF" />
+          <rect x="0" y="480" width="900" height="120" fill="#377E3F" />
+          <polygon points={starPoints(450, 300, 102, 40, 5)} fill="#ECC81D" />
+        </>
+      );
+    case 'gy':
+      return (
+        <>
+          <rect width="900" height="600" fill="#009E49" />
+          <polygon points="0,0 900,300 0,600" fill="#FFFFFF" />
+          <polygon points="0,35 815,300 0,565" fill="#FCD116" />
+          <polygon points="0,0 450,300 0,600" fill="#000000" />
+          <polygon points="0,42 390,300 0,558" fill="#CE1126" />
+        </>
+      );
+    case 'tt':
+      return (
+        <>
+          <rect width="900" height="600" fill="#DA1A35" />
+          <polygon points="0,0 245,0 900,600 655,600" fill="#FFFFFF" />
+          <polygon points="48,0 198,0 852,600 702,600" fill="#000000" />
+        </>
+      );
+    case 'bs':
+      return (
+        <>
+          {HorizontalStripes(['#00778B', '#FFC72C', '#00778B'])}
+          <polygon points="0,0 420,300 0,600" fill="#000000" />
+        </>
+      );
+    case 'bb':
+      return (
+        <>
+          {VerticalStripes(['#00267F', '#FFC726', '#00267F'])}
+          <path
+            d="M450,190 L450,410 M385,235 Q395,315 450,320 Q505,315 515,235"
+            fill="none"
+            stroke="#000000"
+            strokeWidth="26"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
+      );
+    case 'pw':
+      return (
+        <>
+          <rect width="900" height="600" fill="#0085CA" />
+          <circle cx="395" cy="300" r="165" fill="#FFD100" />
+        </>
+      );
+    case 'fj':
+      return (
+        <>
+          <rect width="900" height="600" fill="#68BFE5" />
+          <UnionJackGroup width={450} height={300} />
+          <path
+            d="M615,175 L765,175 L765,335 C765,405 690,445 690,445 C690,445 615,405 615,335 Z"
+            fill="#FFFFFF"
+            stroke="#D21034"
+            strokeWidth="12"
+          />
+          <rect x="615" y="175" width="150" height="65" fill="#D21034" />
+          <rect x="680" y="240" width="20" height="190" fill="#D21034" />
+          <rect x="620" y="315" width="140" height="20" fill="#D21034" />
+        </>
+      );
+    case 'pg':
+      return (
+        <>
+          <rect width="900" height="600" fill="#CE1126" />
+          <polygon points="0,0 900,600 0,600" fill="#000000" />
+          {[
+            [210, 255, 34],
+            [210, 495, 34],
+            [125, 365, 30],
+            [295, 345, 30],
+            [255, 415, 20],
+          ].map(([x, y, r], i) => (
+            <polygon key={i} points={starPoints(x, y, r, r * 0.4, 5)} fill="#FFFFFF" />
+          ))}
+          <path
+            d="M545,250 C600,190 680,145 765,130 C725,190 715,245 735,310 C675,270 615,260 545,250 Z"
+            fill="#FCD116"
+          />
+        </>
+      );
+    case 'mw':
+      return (
+        <>
+          {HorizontalStripes(['#000000', '#CE1126', '#339E35'])}
+          <path d="M315,185 A135,135 0 0,1 585,185 Z" fill="#CE1126" />
+          {Array.from({ length: 11 }, (_, i) => {
+            const ang = ((-165 + i * 15) * Math.PI) / 180;
+            const x1 = 450 + Math.cos(ang) * 145;
+            const y1 = 185 + Math.sin(ang) * 145;
+            const x2 = 450 + Math.cos(ang) * 172;
+            const y2 = 185 + Math.sin(ang) * 172;
+            return (
+              <line
+                key={i}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
+                stroke="#CE1126"
+                strokeWidth="10"
+                strokeLinecap="round"
+              />
+            );
+          })}
+        </>
+      );
+    case 'sz':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="115" fill="#3E5EB9" />
+          <rect x="0" y="115" width="900" height="35" fill="#FFD900" />
+          <rect x="0" y="150" width="900" height="300" fill="#B10C0C" />
+          <rect x="0" y="450" width="900" height="35" fill="#FFD900" />
+          <rect x="0" y="485" width="900" height="115" fill="#3E5EB9" />
+          <line x1="210" y1="300" x2="690" y2="300" stroke="#FFD900" strokeWidth="14" />
+          <ellipse cx="450" cy="300" rx="145" ry="74" fill="#FFFFFF" stroke="#000000" strokeWidth="8" />
+          <path d="M450,226 A145,74 0 0,0 450,374 Z" fill="#000000" />
+          <circle cx="415" cy="300" r="14" fill="#FFFFFF" />
+          <circle cx="485" cy="300" r="14" fill="#000000" />
+        </>
+      );
+    case 'ls':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="180" fill="#00209F" />
+          <rect x="0" y="180" width="900" height="240" fill="#FFFFFF" />
+          <rect x="0" y="420" width="900" height="180" fill="#009543" />
+          <polygon points="450,220 535,365 365,365" fill="#000000" />
+          <ellipse cx="450" cy="368" rx="96" ry="18" fill="#000000" />
+          <circle cx="450" cy="215" r="22" fill="none" stroke="#000000" strokeWidth="10" />
+        </>
+      );
+    case 'cf':
+      return (
+        <>
+          {HorizontalStripes(['#003082', '#FFFFFF', '#289728', '#FFCE00'])}
+          <rect x="375" y="0" width="150" height="600" fill="#D21034" />
+          <polygon points={starPoints(145, 76, 54, 21, 5)} fill="#FFCE00" />
+        </>
+      );
+    case 'gq':
+      return (
+        <>
+          {HorizontalStripes(['#3E9A00', '#FFFFFF', '#E32118'])}
+          <polygon points="0,0 240,300 0,600" fill="#0073CE" />
+          <rect x="412" y="252" width="76" height="92" rx="14" fill="#E5E7EB" stroke="#1F2937" strokeWidth="6" />
+          <circle cx="450" cy="285" r="22" fill="#3E9A00" />
+          <rect x="444" y="298" width="12" height="32" fill="#78350F" />
+        </>
+      );
+    case 'gw':
+      return (
+        <>
+          <rect x="0" y="0" width="320" height="600" fill="#CE1126" />
+          <rect x="320" y="0" width="580" height="300" fill="#FCD116" />
+          <rect x="320" y="300" width="580" height="300" fill="#009E49" />
+          <polygon points={starPoints(160, 300, 96, 37, 5)} fill="#000000" />
+        </>
+      );
+    case 'st':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="170" fill="#12AD2B" />
+          <rect x="0" y="170" width="900" height="260" fill="#FFCE00" />
+          <rect x="0" y="430" width="900" height="170" fill="#12AD2B" />
+          <polygon points="0,0 280,300 0,600" fill="#D21034" />
+          <polygon points={starPoints(465, 300, 68, 26, 5)} fill="#000000" />
+          <polygon points={starPoints(675, 300, 68, 26, 5)} fill="#000000" />
+        </>
+      );
+    case 'ht':
+      return (
+        <>
+          {HorizontalStripes(['#00209F', '#D21034'])}
+          <rect x="345" y="220" width="210" height="160" fill="#FFFFFF" />
+          <rect x="438" y="245" width="24" height="90" fill="#15803D" />
+          <polygon points="375,355 525,355 450,305" fill="#15803D" />
+          <circle cx="450" cy="248" r="18" fill="#D21034" />
+        </>
+      );
+    case 'bz':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="60" fill="#D90F19" />
+          <rect x="0" y="60" width="900" height="480" fill="#171696" />
+          <rect x="0" y="540" width="900" height="60" fill="#D90F19" />
+          <circle cx="450" cy="300" r="165" fill="#FFFFFF" />
+          <circle cx="450" cy="300" r="138" fill="none" stroke="#16A34A" strokeWidth="18" strokeDasharray="24 10" />
+          <rect x="415" y="255" width="70" height="85" rx="12" fill="#FDE047" stroke="#171696" strokeWidth="8" />
+        </>
+      );
+    case 'lc':
+      return (
+        <>
+          <rect width="900" height="600" fill="#66CCFF" />
+          <polygon points="450,70 645,530 255,530" fill="#FFFFFF" />
+          <polygon points="450,135 610,530 290,530" fill="#000000" />
+          <polygon points="450,310 645,530 255,530" fill="#FCD116" />
+        </>
+      );
+    case 'ag':
+      return (
+        <>
+          <rect width="900" height="600" fill="#CE1126" />
+          <polygon points="0,0 900,0 450,600" fill="#000000" />
+          <polygon points="180,240 720,240 450,600" fill="#0072C6" />
+          <polygon points="285,380 615,380 450,600" fill="#FFFFFF" />
+          <polygon points={starPoints(450, 240, 125, 65, 16)} fill="#FCD116" />
+          <rect x="180" y="240" width="540" height="140" fill="#0072C6" />
+          <polygon points="0,0 0,600 450,600" fill="#CE1126" />
+          <polygon points="900,0 900,600 450,600" fill="#CE1126" />
+        </>
+      );
+    case 'gd':
+      return (
+        <>
+          <rect width="900" height="600" fill="#CE1126" />
+          <rect x="65" y="65" width="770" height="470" fill="#FCD116" />
+          <polygon points="65,65 450,300 65,535" fill="#007A5E" />
+          <polygon points="835,65 450,300 835,535" fill="#007A5E" />
+          <circle cx="450" cy="300" r="82" fill="#CE1126" />
+          <polygon points={starPoints(450, 300, 62, 24, 5)} fill="#FCD116" />
+          {[225, 450, 675].map((x) => (
+            <g key={x}>
+              <polygon points={starPoints(x, 33, 22, 9, 5)} fill="#FCD116" />
+              <polygon points={starPoints(x, 567, 22, 9, 5)} fill="#FCD116" />
+            </g>
+          ))}
+        </>
+      );
+    case 'kn':
+      return (
+        <>
+          <rect width="900" height="600" fill="#CE1126" />
+          <polygon points="0,0 900,0 0,600" fill="#009E49" />
+          <polygon points="0,445 665,0 900,0 900,155 235,600 0,600" fill="#FCD116" />
+          <polygon points="0,485 725,0 900,0 900,115 175,600 0,600" fill="#000000" />
+          <polygon points={starPoints(275, 415, 62, 24, 5)} fill="#FFFFFF" />
+          <polygon points={starPoints(625, 185, 62, 24, 5)} fill="#FFFFFF" />
+        </>
+      );
+    case 'vc':
+      return (
+        <>
+          <rect x="0" y="0" width="225" height="600" fill="#0072C6" />
+          <rect x="225" y="0" width="450" height="600" fill="#FCD116" />
+          <rect x="675" y="0" width="225" height="600" fill="#009E60" />
+          <polygon points="365,200 415,285 365,370 315,285" fill="#009E60" />
+          <polygon points="535,200 585,285 535,370 485,285" fill="#009E60" />
+          <polygon points="450,315 500,400 450,485 400,400" fill="#009E60" />
+        </>
+      );
+    case 'dm':
+      return (
+        <>
+          <rect width="900" height="600" fill="#006B3F" />
+          <rect x="385" y="0" width="44" height="600" fill="#FCD116" />
+          <rect x="429" y="0" width="42" height="600" fill="#000000" />
+          <rect x="471" y="0" width="44" height="600" fill="#FFFFFF" />
+          <rect x="0" y="235" width="900" height="44" fill="#FCD116" />
+          <rect x="0" y="279" width="900" height="42" fill="#000000" />
+          <rect x="0" y="321" width="900" height="44" fill="#FFFFFF" />
+          <circle cx="450" cy="300" r="135" fill="#D41C30" />
+          <ellipse cx="450" cy="305" rx="44" ry="66" fill="#7E22CE" />
+          <circle cx="450" cy="252" r="22" fill="#16A34A" />
+        </>
+      );
+    case 'ws':
+      return (
+        <>
+          <rect width="900" height="600" fill="#CE1126" />
+          <rect x="0" y="0" width="450" height="300" fill="#002B7F" />
+          {[
+            [225, 72, 26],
+            [225, 232, 30],
+            [140, 145, 24],
+            [305, 130, 24],
+            [268, 178, 16],
+          ].map(([x, y, r], i) => (
+            <polygon key={i} points={starPoints(x, y, r, r * 0.4, 5)} fill="#FFFFFF" />
+          ))}
+        </>
+      );
+    case 'to':
+      return (
+        <>
+          <rect width="900" height="600" fill="#C10000" />
+          <rect x="0" y="0" width="405" height="300" fill="#FFFFFF" />
+          <rect x="172" y="55" width="60" height="190" fill="#C10000" />
+          <rect x="108" y="120" width="190" height="60" fill="#C10000" />
+        </>
+      );
+    case 'vu':
+      return (
+        <>
+          <rect x="0" y="0" width="900" height="300" fill="#D21034" />
+          <rect x="0" y="300" width="900" height="300" fill="#009543" />
+          <polygon points="0,0 420,300 0,600" fill="#000000" />
+          <rect x="320" y="255" width="580" height="90" fill="#000000" />
+          <path d="M0,25 L385,300 L0,575" fill="none" stroke="#FDCE12" strokeWidth="26" />
+          <rect x="360" y="287" width="540" height="26" fill="#FDCE12" />
+          <circle cx="135" cy="300" r="62" fill="none" stroke="#FDCE12" strokeWidth="18" />
+        </>
+      );
+    case 'sb':
+      return (
+        <>
+          <rect width="900" height="600" fill="#215B33" />
+          <polygon points="0,0 900,0 0,600" fill="#0051BA" />
+          <polygon points="0,530 795,0 900,0 900,70 105,600 0,600" fill="#FCD116" />
+          {[
+            [110, 95],
+            [250, 95],
+            [180, 155],
+            [110, 215],
+            [250, 215],
+          ].map(([x, y], i) => (
+            <polygon key={i} points={starPoints(x, y, 32, 12, 5)} fill="#FFFFFF" />
+          ))}
+        </>
+      );
+    case 'fm':
+      return (
+        <>
+          <rect width="900" height="600" fill="#75B2DD" />
+          {[
+            [450, 130],
+            [450, 470],
+            [270, 300],
+            [630, 300],
+          ].map(([x, y], i) => (
+            <polygon key={i} points={starPoints(x, y, 56, 22, 5)} fill="#FFFFFF" />
+          ))}
+        </>
+      );
+    case 'nr':
+      return (
+        <>
+          <rect width="900" height="600" fill="#002B7F" />
+          <rect x="0" y="275" width="900" height="50" fill="#FFC61E" />
+          <polygon points={starPoints(225, 435, 96, 46, 12)} fill="#FFFFFF" />
+        </>
+      );
+    case 'mh':
+      return (
+        <>
+          <rect width="900" height="600" fill="#003893" />
+          <polygon points="0,585 900,55 900,190 0,600" fill="#DD7500" />
+          <polygon points="0,595 900,190 900,325 0,600" fill="#FFFFFF" />
+          <polygon points={starPoints(185, 190, 115, 42, 16)} fill="#FFFFFF" />
+        </>
+      );
 
     default:
       return (

@@ -1,4 +1,5 @@
 import { DEFAULT_BARA_SETTINGS, pickBaraWordRound } from '../data/baraWords';
+import { getConnectedOrBotPlayerIds } from './playerPresence';
 import type {
   BaraGameState,
   BaraRoundResult,
@@ -231,7 +232,7 @@ export function haveAllPlayersVoted(
   players: Record<string, Player>,
   votes: Record<string, string>,
 ): boolean {
-  const playerIds = Object.keys(players);
+  const playerIds = getConnectedOrBotPlayerIds(players);
   if (playerIds.length === 0) return false;
   return playerIds.every((id) => Boolean(votes[id]));
 }

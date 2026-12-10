@@ -77,7 +77,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#0B0C10]/88 backdrop-blur-md">
-      <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
         <BrandLogo size="sm" />
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">

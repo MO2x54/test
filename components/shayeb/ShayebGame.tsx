@@ -86,14 +86,42 @@ function MiniFaceDownFan({
               style={{
                 marginInlineStart: idx === 0 ? 0 : -11,
               }}
-              className={`w-5 h-7 rounded-[5px] border shadow-sm block ${
+              className={`relative w-5 h-7 rounded-[5px] border shadow-sm flex items-center justify-center overflow-hidden ${
                 highlightTone === 'donor'
-                  ? 'bg-gradient-to-br from-sky-500/45 via-[#1C2C4D] to-[#0F1117] border-sky-300/75'
+                  ? 'bg-gradient-to-br from-[#2B1522] via-[#17213A] to-[#0B0E16] border-amber-300/75'
                   : highlightTone === 'turn'
-                    ? 'bg-gradient-to-br from-amber-400/40 via-[#202C49] to-[#0F1117] border-amber-300/70'
-                    : 'bg-gradient-to-br from-[#233252] to-[#0F1117] border-white/20'
+                    ? 'bg-gradient-to-br from-[#2D1820] via-[#1B1E32] to-[#0C0F18] border-amber-400/65'
+                    : 'bg-gradient-to-br from-[#231520] via-[#141A2B] to-[#0B0D14] border-white/25'
               }`}
-            />
+            >
+              <span
+                className={`absolute inset-[2px] rounded-[3px] border ${
+                  highlightTone === 'donor'
+                    ? 'border-amber-300/45'
+                    : 'border-amber-400/25'
+                }`}
+              />
+              <svg
+                viewBox="0 0 16 24"
+                className="w-3 h-4 opacity-75"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M8 3.5L12.5 12L8 20.5L3.5 12L8 3.5Z"
+                  stroke={highlightTone === 'donor' ? '#FCD34D' : '#F59E0B'}
+                  strokeWidth="1.1"
+                  strokeOpacity="0.65"
+                />
+                <circle
+                  cx="8"
+                  cy="12"
+                  r="1.7"
+                  fill="#C81E2B"
+                  fillOpacity="0.85"
+                />
+              </svg>
+            </motion.span>
           );
         })}
         {count > visibleCards && (
@@ -103,6 +131,98 @@ function MiniFaceDownFan({
         )}
       </div>
     </div>
+  );
+}
+
+function ShayebCardBackContent({ active }: { active: boolean }) {
+  return (
+    <span className="relative w-full h-full flex items-center justify-center overflow-hidden rounded-[10px]">
+      {/* Subtle geometric lattice & playing-card ornamental filigree */}
+      <svg
+        viewBox="0 0 64 92"
+        className="absolute inset-0 w-full h-full pointer-events-none"
+        fill="none"
+        aria-hidden="true"
+      >
+        {/* Inner double playing-card border */}
+        <rect
+          x="4"
+          y="4"
+          width="56"
+          height="84"
+          rx="6"
+          stroke={active ? '#FCD34D' : '#D4AF37'}
+          strokeOpacity={active ? '0.58' : '0.32'}
+          strokeWidth="1.2"
+        />
+        <rect
+          x="7"
+          y="7"
+          width="50"
+          height="78"
+          rx="4"
+          stroke="#E12D39"
+          strokeOpacity={active ? '0.42' : '0.24'}
+          strokeWidth="0.9"
+          strokeDasharray="2 1.8"
+        />
+
+        {/* Symmetrical center diamond lattice */}
+        <path
+          d="M32 13L51 46L32 79L13 46L32 13Z"
+          stroke={active ? '#FBBF24' : '#94A3B8'}
+          strokeOpacity={active ? '0.34' : '0.18'}
+          strokeWidth="1"
+        />
+        <path
+          d="M32 21L45 46L32 71L19 46L32 21Z"
+          fill="#C81E2B"
+          fillOpacity={active ? '0.18' : '0.1'}
+          stroke="#F59E0B"
+          strokeOpacity={active ? '0.35' : '0.2'}
+          strokeWidth="0.85"
+        />
+
+        {/* Top & bottom ornamental arches */}
+        <path
+          d="M22 15Q32 22 42 15"
+          stroke="#FCD34D"
+          strokeOpacity={active ? '0.42' : '0.22'}
+          strokeWidth="0.9"
+        />
+        <path
+          d="M22 77Q32 70 42 77"
+          stroke="#FCD34D"
+          strokeOpacity={active ? '0.42' : '0.22'}
+          strokeWidth="0.9"
+        />
+
+        {/* 4 corner miniature diamond pips */}
+        <path d="M12 12L14 14.5L12 17L10 14.5Z" fill="#F59E0B" fillOpacity={active ? '0.75' : '0.4'} />
+        <path d="M52 12L54 14.5L52 17L50 14.5Z" fill="#F59E0B" fillOpacity={active ? '0.75' : '0.4'} />
+        <path d="M12 75L14 77.5L12 80L10 77.5Z" fill="#F59E0B" fillOpacity={active ? '0.75' : '0.4'} />
+        <path d="M52 75L54 77.5L52 80L50 77.5Z" fill="#F59E0B" fillOpacity={active ? '0.75' : '0.4'} />
+      </svg>
+
+      {/* Angled Arabic brand ribbon ("لمّتنا") */}
+      <span
+        className={`relative z-10 w-[132%] py-1 -rotate-[22deg] flex items-center justify-center border-y shadow-sm ${
+          active
+            ? 'bg-[#0B0D14]/90 border-amber-400/55 shadow-amber-500/15'
+            : 'bg-[#0B0D14]/82 border-amber-400/30'
+        }`}
+      >
+        <span
+          className={`font-display font-extrabold text-[11px] sm:text-xs leading-none tracking-tight select-none ${
+            active
+              ? 'text-amber-200 drop-shadow-[0_1px_4px_rgba(251,191,36,0.4)]'
+              : 'text-amber-200/80'
+          }`}
+        >
+          لمّتنا
+        </span>
+      </span>
+    </span>
   );
 }
 
@@ -654,15 +774,13 @@ export function ShayebGame({
                               disabled={!canDrawFromDonor || isBusy}
                               onClick={() => handlePickCard(idx)}
                               aria-label={`سحب الورقة رقم ${idx + 1} من ${donorPlayer?.name ?? 'اللاعب'}`}
-                              className={`w-12 h-18 sm:w-14 sm:h-21 rounded-xl border-2 flex items-center justify-center shadow-md select-none ${
+                              className={`relative w-14 h-20 sm:w-16 sm:h-24 rounded-xl border-2 p-0 flex items-center justify-center shadow-lg select-none overflow-hidden transition-colors ${
                                 canDrawFromDonor
-                                  ? 'bg-gradient-to-br from-amber-500/25 via-[#1C2A48] to-[#0F1117] border-amber-400/75 hover:border-amber-300 cursor-pointer'
-                                  : 'bg-gradient-to-br from-[#1B171D] to-[#0F1117] border-white/15 opacity-70 cursor-default'
+                                  ? 'bg-gradient-to-br from-[#2C131E] via-[#151A2C] to-[#0B0D14] border-amber-400/80 hover:border-amber-300 shadow-amber-500/15 cursor-pointer'
+                                  : 'bg-gradient-to-br from-[#1F131B] via-[#121623] to-[#0B0D14] border-white/20 opacity-80 cursor-default'
                               }`}
                             >
-                              <span className="font-display font-extrabold text-base sm:text-lg text-amber-300/85">
-                                ؟
-                              </span>
+                              <ShayebCardBackContent active={canDrawFromDonor} />
                             </motion.button>
                           );
                         })}

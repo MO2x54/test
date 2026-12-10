@@ -8,12 +8,17 @@ import {
   type SharedQuizCategoryMeta,
 } from './quizCategories';
 import { normalizeQuizPromptText } from '../lib/quizDedupe';
+import {
+  filterPoolByQuizDifficulty,
+  normalizeQuizDifficulty,
+} from '../lib/quizDifficulty';
 import { sanitizeTriviaQuestion } from '../lib/quizOptionSanitizer';
 import type {
   BuzzerAnswerDurationOption,
   BuzzerAnswerMode,
   BuzzerRoundsOption,
   BuzzerSettings,
+  QuizDifficulty,
   SharedQuizCategoryId,
   SharedQuizConcreteCategoryId,
   TriviaDurationOption,
@@ -91,6 +96,7 @@ export const DEFAULT_TRIVIA_SETTINGS: TriviaSettings = {
   totalRounds: 10,
   questionDurationSec: 20,
   category: 'mixed',
+  difficulty: 'random',
   speedBonus: true,
   autoAdvanceSec: 0,
 };
@@ -132,6 +138,7 @@ export const DEFAULT_BUZZER_SETTINGS: BuzzerSettings = {
   answerDurationSec: 15,
   category: 'mixed',
   answerMode: 'mixed',
+  difficulty: 'random',
   speedBonus: true,
   autoAdvanceSec: 0,
 };
@@ -2595,33 +2602,38 @@ export function pickGeneralInfoQuestionDeck(
   count: number,
   usedIds: string[] = [],
   excludePrompts: string[] = [],
+  difficulty: QuizDifficulty = 'random',
 ): { deck: TriviaQuestion[]; nextUsedIds: string[]; recycledPrompts: string[] } {
   const rawCategory = typeof category === 'string' ? category.trim() : '';
   const isMixedAlias = MIXED_CATEGORY_ALIASES.has(rawCategory.toLowerCase()) ||
     MIXED_CATEGORY_ALIASES.has(rawCategory);
   const isExactArabicCategory = rawCategory in GENERAL_INFO_CATEGORY_MAP;
+  const normDifficulty = normalizeQuizDifficulty(difficulty);
 
-  let primaryPool: TriviaQuestion[];
-  let deckCategoryForPicker: SharedQuizCategoryId;
+  let categoryPool: TriviaQuestion[];
 
   if (isMixedAlias) {
-    primaryPool = GENERAL_INFO_QUESTIONS;
-    deckCategoryForPicker = 'mixed';
+    categoryPool = GENERAL_INFO_QUESTIONS;
   } else if (isExactArabicCategory) {
     const exactFiltered = GENERAL_INFO_QUESTIONS.filter(
       (item) => item.category === rawCategory,
     );
-    primaryPool = exactFiltered.length > 0 ? exactFiltered : GENERAL_INFO_QUESTIONS;
-    deckCategoryForPicker = 'mixed';
+    categoryPool = exactFiltered.length > 0 ? exactFiltered : GENERAL_INFO_QUESTIONS;
   } else {
     const normCat = normalizeSharedQuizCategoryId(rawCategory);
     const filtered =
       normCat === 'mixed'
         ? GENERAL_INFO_QUESTIONS
         : GENERAL_INFO_QUESTIONS.filter((item) => item.categoryId === normCat);
-    primaryPool = filtered.length > 0 ? filtered : GENERAL_INFO_QUESTIONS;
-    deckCategoryForPicker = normCat;
+    categoryPool = filtered.length > 0 ? filtered : GENERAL_INFO_QUESTIONS;
   }
+
+  const primaryPool = filterPoolByQuizDifficulty(
+    categoryPool,
+    normDifficulty,
+    (item) => item.difficulty,
+    count,
+  );
 
   const usedSet = new Set(usedIds);
   const usedPromptSet = new Set(
@@ -2638,26 +2650,23 @@ export function pickGeneralInfoQuestionDeck(
     ? primaryPool.map((item) => item.question)
     : [];
 
-  // When pulling from exact Arabic category, pass primaryPool directly into pickCategorizedDeck with 'mixed'
-  // so all items in primaryPool are treated as the active pool and Fisher-Yates shuffled.
   const result = pickCategorizedDeck({
-    items: isExactArabicCategory ? primaryPool : GENERAL_INFO_QUESTIONS,
-    category: isExactArabicCategory ? 'mixed' : deckCategoryForPicker,
+    items: primaryPool,
+    category: 'mixed',
     count,
     usedIds,
     excludePrompts,
     getPromptText: (q) => q.question,
   });
 
-  // Preserve IDs from other categories if exact Arabic category recycled
-  const mergedNextUsedIds = isExactArabicCategory
-    ? Array.from(
-        new Set([
-          ...usedIds.filter((id) => !primaryPool.some((p) => p.id === id) || result.nextUsedIds.includes(id)),
-          ...result.nextUsedIds,
-        ]),
-      ).slice(-1500)
-    : result.nextUsedIds;
+  // Preserve IDs from other categories/difficulties if only this slice recycled
+  const poolIdSet = new Set(primaryPool.map((p) => p.id));
+  const mergedNextUsedIds = Array.from(
+    new Set([
+      ...usedIds.filter((id) => !poolIdSet.has(id) || result.nextUsedIds.includes(id)),
+      ...result.nextUsedIds,
+    ]),
+  ).slice(-1500);
 
   return {
     deck: shuffleQuizItems(result.deck).map(shuffleTriviaQuestionOptions),

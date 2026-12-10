@@ -1080,10 +1080,14 @@ export type MeenElaqrabDurationOption = number;
 
 export type MeenElaqrabPhase = 'guessing' | 'round-results' | 'final-results';
 
+export type QuizConcreteDifficulty = 'easy' | 'medium' | 'hard';
+export type QuizDifficulty = 'random' | QuizConcreteDifficulty;
+
 export interface MeenElaqrabSettings {
   totalRounds: MeenElaqrabRoundsOption;
   guessDurationSec: MeenElaqrabDurationOption;
   category: SharedQuizCategoryId;
+  difficulty?: QuizDifficulty;
   speedBonus?: boolean;
   autoAdvanceSec?: number;
 }
@@ -1140,6 +1144,7 @@ export interface MeenElaqrabGameState {
   totalRounds: number;
   guessDurationSec: MeenElaqrabDurationOption;
   category: SharedQuizCategoryId;
+  difficulty?: QuizDifficulty;
   speedBonus?: boolean;
   autoAdvanceSec?: number;
   phase: MeenElaqrabPhase;
@@ -1157,9 +1162,15 @@ export interface MeenElaqrabGameState {
 
 // ---------- Who Am I (من أنا؟) Types ----------
 
-export type WhoAmICategoryId = 'all' | SharedQuizConcreteCategoryId;
+export type WhoAmIConcreteCategoryId =
+  | 'figures'
+  | 'history'
+  | 'science'
+  | 'geography'
+  | 'arts'
+  | 'objects';
 
-export type WhoAmIConcreteCategoryId = SharedQuizConcreteCategoryId;
+export type WhoAmICategoryId = 'all' | WhoAmIConcreteCategoryId;
 
 export type WhoAmIRoundsOption = number;
 
@@ -1169,10 +1180,19 @@ export type WhoAmIPhase = 'playing-turn' | 'turn-summary' | 'final-results';
 
 export type WhoAmIAnswerValue = 'yes' | 'no' | 'maybe';
 
+export interface WhoAmIDataEntry {
+  id: string;
+  category: string;
+  clues: string[];
+  answer: string;
+  acceptedAnswers: string[];
+}
+
 export interface WhoAmISettings {
   roundsPerPlayer: WhoAmIRoundsOption;
   turnDurationSec: WhoAmIDurationOption;
   category: WhoAmICategoryId;
+  difficulty?: QuizDifficulty;
   speedBonus?: boolean;
   autoAdvanceSec?: number;
 }
@@ -1196,7 +1216,8 @@ export interface WhoAmICharacter {
   name: string;
   aliases: string[];
   category: WhoAmIConcreteCategoryId;
-  hints: [string, string, string, string, string];
+  hints: string[];
+  difficulty?: QuizConcreteDifficulty;
   traits?: WhoAmICharacterTraits;
 }
 
@@ -1245,6 +1266,7 @@ export interface WhoAmIGameState {
   roundsPerPlayer: WhoAmIRoundsOption;
   turnDurationSec: WhoAmIDurationOption;
   category: WhoAmICategoryId;
+  difficulty?: QuizDifficulty;
   speedBonus?: boolean;
   autoAdvanceSec?: number;
   turnOrder: string[];
@@ -1366,6 +1388,7 @@ export interface TriviaSettings {
   totalRounds: TriviaRoundsOption;
   questionDurationSec: TriviaDurationOption;
   category: SharedQuizCategoryId;
+  difficulty?: QuizDifficulty;
   speedBonus?: boolean;
   autoAdvanceSec?: number;
 }
@@ -1412,6 +1435,7 @@ export interface TriviaGameState {
   totalRounds: number;
   questionDurationSec: TriviaDurationOption;
   category: SharedQuizCategoryId;
+  difficulty?: QuizDifficulty;
   speedBonus?: boolean;
   autoAdvanceSec?: number;
   timerEnabled?: boolean;
@@ -1463,6 +1487,7 @@ export interface BuzzerQuestion {
   category: string;
   type: BuzzerQuestionType;
   prompt: string;
+  difficulty?: QuizConcreteDifficulty;
   /** Populated only during answering/results for mcq questions; never includes correctIndex */
   options?: [string, string, string, string];
 }
@@ -1474,6 +1499,7 @@ export interface BuzzerSettings {
   answerDurationSec: BuzzerAnswerDurationOption;
   category: SharedQuizCategoryId;
   answerMode?: BuzzerAnswerMode;
+  difficulty?: QuizDifficulty;
   speedBonus?: boolean;
   autoAdvanceSec?: number;
 }
@@ -1511,6 +1537,7 @@ export interface BuzzerGameState {
   answerDurationSec: BuzzerAnswerDurationOption;
   category: SharedQuizCategoryId;
   answerMode?: BuzzerAnswerMode;
+  difficulty?: QuizDifficulty;
   roundModes?: ('choices' | 'typing')[];
   currentRoundMode?: 'choices' | 'typing';
   speedBonus?: boolean;
@@ -1537,7 +1564,16 @@ export interface BuzzerGameState {
 
 // ---------- Flags (أعلام) Types ----------
 
-export type FlagsCategoryId = 'all' | 'arab' | 'world' | 'challenging';
+export type FlagsCategoryId =
+  | 'all'
+  | 'arab'
+  | 'asia'
+  | 'europe'
+  | 'africa'
+  | 'americas_oceania'
+  | 'similar'
+  | 'world'
+  | 'challenging';
 
 export type FlagsAnswerMode = 'choices' | 'typing' | 'mixed';
 
@@ -1548,6 +1584,7 @@ export interface FlagsSettings {
   questionDurationSec: number;
   category: FlagsCategoryId;
   answerMode: FlagsAnswerMode;
+  difficulty?: QuizDifficulty;
   speedBonus?: boolean;
   autoAdvanceSec?: number;
 }
@@ -1565,6 +1602,9 @@ export interface FlagsQuestion {
   options: [string, string, string, string];
   correctIndex: number;
   fact?: string;
+  prompt?: string;
+  categoryLabel?: string;
+  questionType?: 'identify' | 'clue' | 'similar';
 }
 
 export interface FlagsPlayerAnswer {
@@ -1604,6 +1644,7 @@ export interface FlagsGameState {
   questionDurationSec: number;
   category: FlagsCategoryId;
   answerMode: FlagsAnswerMode;
+  difficulty?: QuizDifficulty;
   speedBonus?: boolean;
   autoAdvanceSec?: number;
   phase: FlagsPhase;
@@ -1642,6 +1683,7 @@ export interface ProverbsSettings {
   questionDurationSec: number;
   category: ProverbsCategoryId;
   answerMode: ProverbsAnswerMode;
+  difficulty?: QuizDifficulty;
   speedBonus?: boolean;
   autoAdvanceSec?: number;
 }
@@ -1698,6 +1740,7 @@ export interface ProverbsGameState {
   questionDurationSec: number;
   category: ProverbsCategoryId;
   answerMode: ProverbsAnswerMode;
+  difficulty?: QuizDifficulty;
   speedBonus?: boolean;
   autoAdvanceSec?: number;
   phase: ProverbsPhase;
@@ -1891,6 +1934,8 @@ export interface Player {
   isTemporaryBot?: boolean;
   originalName?: string;
   isOnline?: boolean;
+  isConnected?: boolean;
+  status?: 'connected' | 'disconnected';
   lastSeen?: number;
   disconnectedAt?: number;
   botDifficulty?: BotDifficulty;
@@ -1901,14 +1946,24 @@ export interface HostTransferEvent {
   previousHostName: string;
   newHostId: string;
   newHostName: string;
-  reason: 'left' | 'timeout';
+  reason: 'left' | 'timeout' | 'manual';
   timestamp: number;
+}
+
+export interface RoomChatMessage {
+  id: string;
+  playerId: string;
+  senderName: string;
+  senderAvatarId: string;
+  text: string;
+  createdAt: number;
 }
 
 export interface RoomState {
   code: string;
   hostId: string;
   hostTransferEvent?: HostTransferEvent | null;
+  chatMessages?: RoomChatMessage[];
   selectedGameId: GameId;
   status: RoomStatus;
   createdAt: number;
@@ -2009,11 +2064,15 @@ export interface RoomService {
   createRoom(player: Player): Promise<RoomState>;
   joinRoom(code: string, player: Player): Promise<RoomState>;
   getRoomSnapshot(code: string): Promise<RoomState | null>;
+  getServerNow?(): number;
   reclaimDisconnectedPlayer?(code: string, player: Player): Promise<void>;
   heartbeatPresence?(code: string, playerId: string, sessionId?: string): Promise<void>;
-  sweepDisconnectedPlayers?(code: string): Promise<void>;
+  markDisconnected?(code: string, playerId: string, sessionId?: string): Promise<void>;
+  sweepDisconnectedPlayers?(code: string, callerPlayerId?: string): Promise<void>;
   cancelPresence?(code: string, playerId: string): Promise<void>;
   transferHostIfTimedOut?(code: string): Promise<void>;
+  transferHost(code: string, hostId: string, targetPlayerId: string): Promise<void>;
+  sendChatMessage(code: string, playerId: string, text: string): Promise<void>;
   leaveRoom(code: string, playerId: string): Promise<void>;
   updatePlayerAvatar(code: string, playerId: string, avatarId: string): Promise<void>;
   updateTimerEnabled(code: string, hostId: string, enabled: boolean): Promise<void>;

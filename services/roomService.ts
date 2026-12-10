@@ -16,6 +16,18 @@ import {
   isAvatarTakenInRoom,
   pickUnusedAvatarId,
 } from '../data/avatars';
+import {
+  HOST_DISCONNECT_TIMEOUT_MS,
+  PRESENCE_GRACE_PERIOD_MS,
+  PRESENCE_HEARTBEAT_INTERVAL_MS,
+  PRESENCE_STALE_HEARTBEAT_MS,
+  PRESENCE_TEMP_BOT_TAKEOVER_MS,
+  formatOfflineDurationArabic,
+  getOfflineElapsedSec,
+  getSyncedServerNow,
+  isPlayerOffline,
+  setSyncedServerTimeOffset,
+} from '../lib/playerPresence';
 import { DEFAULT_BARA_SETTINGS } from '../data/baraWords';
 import { DEFAULT_DRAW_SETTINGS, DRAW_WORDS } from '../data/drawWords';
 import { DEFAULT_GAME_ID } from '../data/games';
@@ -223,6 +235,7 @@ import {
   canActorControlWhoAmITurn,
   createWhoAmIGamePatch,
   finalizeWhoAmITurn,
+  WHO_AM_I_MAX_HINTS,
 } from '../lib/whoAmIEngine';
 import {
   applyMazadAnswerSubmission,
@@ -291,12 +304,15 @@ import {
   normalizePlayerName,
   stripTempBotSuffix,
 } from '../lib/playerName';
+import { normalizeQuizDifficulty } from '../lib/quizDifficulty';
 import {
   clearLocalUsedBuzzerForRoom,
   clearLocalUsedClosestForRoom,
+  clearLocalUsedFlagsForRoom,
   clearLocalUsedMeenForRoom,
   clearLocalUsedProverbsForRoom,
   clearLocalUsedTriviaForRoom,
+  clearLocalUsedWhoAmIForRoom,
   clearLocalUsedWyrForRoom,
   normalizeUsedQuizPromptsMap,
   readLocalUsedQuizPrompts,
@@ -361,6 +377,7 @@ import type {
   ProverbsQuestion,
   ProverbsRoundEntry,
   ProverbsSettings,
+  RoomChatMessage,
   RoomService,
   RoomState,
   RoyalRumbleJudgeAction,
@@ -416,28 +433,148 @@ export function normalizeRoomCode(raw: string): string {
     .slice(0, 4);
 }
 
-export const HOST_DISCONNECT_TIMEOUT_MS = 10_000;
-export const PRESENCE_GRACE_PERIOD_MS = 12_000;
-export const PRESENCE_HEARTBEAT_INTERVAL_MS = 10_000;
-export const PRESENCE_STALE_HEARTBEAT_MS = 32_000;
+export {
+  HOST_DISCONNECT_TIMEOUT_MS,
+  PRESENCE_GRACE_PERIOD_MS,
+  PRESENCE_HEARTBEAT_INTERVAL_MS,
+  PRESENCE_STALE_HEARTBEAT_MS,
+  PRESENCE_TEMP_BOT_TAKEOVER_MS,
+  formatOfflineDurationArabic,
+  getOfflineElapsedSec,
+  getSyncedServerNow,
+  isPlayerOffline,
+};
 export const KICK_COOLDOWN_MS = 60_000;
+export const MAX_ROOM_CHAT_MESSAGES = 80;
+export const MAX_ROOM_CHAT_LENGTH = 200;
 
-export function isPlayerOffline(
-  player: Player | undefined,
+/** Games whose turn/team/board structure requires keeping the seat occupied by a bot if a human leaves mid-game */
+const NON_DROPPABLE_MIDGAME_IDS = new Set<GameId>([
+  'bank-alhaz',
+  'ludo',
+  'domino',
+  'shayeb',
+  'spades',
+  'snakes-ladders',
+  'bara-elsalfa',
+  'mafia',
+  'codenames',
+  'telephone',
+  'draw-guess',
+]);
+
+function shouldReplaceLeaverWithBotInActiveGame(room: RoomState): boolean {
+  return room.status === 'playing' && NON_DROPPABLE_MIDGAME_IDS.has(room.selectedGameId);
+}
+
+function buildReplacedMidgameBot(
+  player: Player,
   now = Date.now(),
-): boolean {
-  if (!player) return true;
-  if (player.isBot && !player.isTemporaryBot) return false;
-  if (player.isOnline === false) return true;
-  if (typeof player.disconnectedAt === 'number') return true;
-  if (player.isTemporaryBot) return true;
-  if (
-    typeof player.lastSeen === 'number' &&
-    now - player.lastSeen > PRESENCE_STALE_HEARTBEAT_MS
-  ) {
-    return true;
+  clearDeviceBinding = false,
+): Player {
+  const botRecord = buildTemporaryBotRecord(player, now);
+  if (!clearDeviceBinding) return botRecord;
+  const { deviceId: _deviceId, sessionId: _sessionId, ...detachedBot } = botRecord;
+  return detachedBot;
+}
+
+function filterOnlineLobbyPlayersForMatchStart(
+  room: RoomState,
+  nowMs = Date.now(),
+): {
+  roomForStart: RoomState;
+  excludedIds: string[];
+  activePlayers: Record<string, Player>;
+  activeScores: Record<string, number>;
+} {
+  const activePlayers: Record<string, Player> = {};
+  const excludedIds: string[] = [];
+
+  for (const [id, player] of Object.entries(room.players)) {
+    if (!player) continue;
+    // Strip any stale temporary bots from lobby
+    if (player.isTemporaryBot) {
+      excludedIds.push(id);
+      continue;
+    }
+    // Always keep permanent bots and the host starting the match
+    if (player.isBot || id === room.hostId) {
+      activePlayers[id] = player;
+      continue;
+    }
+    if (isPlayerOffline(player, nowMs)) {
+      excludedIds.push(id);
+      continue;
+    }
+    activePlayers[id] = player;
   }
-  return false;
+
+  if (excludedIds.length === 0) {
+    return {
+      roomForStart: room,
+      excludedIds,
+      activePlayers: room.players,
+      activeScores: room.scores ?? {},
+    };
+  }
+
+  const activeScores: Record<string, number> = {};
+  for (const [id, score] of Object.entries(room.scores ?? {})) {
+    if (activePlayers[id]) {
+      activeScores[id] = score;
+    }
+  }
+  for (const id of Object.keys(activePlayers)) {
+    if (typeof activeScores[id] !== 'number') {
+      activeScores[id] = 0;
+    }
+  }
+
+  return {
+    roomForStart: {
+      ...room,
+      players: activePlayers,
+      scores: activeScores,
+    },
+    excludedIds,
+    activePlayers,
+    activeScores,
+  };
+}
+
+function normalizeChatMessages(raw: unknown): RoomChatMessage[] {
+  const list: unknown[] = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object'
+      ? Object.values(raw as Record<string, unknown>)
+      : [];
+
+  const cleaned: RoomChatMessage[] = [];
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const msg = item as Partial<RoomChatMessage>;
+    const text = typeof msg.text === 'string' ? msg.text.trim().slice(0, MAX_ROOM_CHAT_LENGTH) : '';
+    const playerId = typeof msg.playerId === 'string' ? msg.playerId.trim() : '';
+    const id = typeof msg.id === 'string' ? msg.id.trim() : '';
+    if (!text || !playerId || !id) continue;
+    cleaned.push({
+      id,
+      playerId,
+      senderName:
+        typeof msg.senderName === 'string' && msg.senderName.trim()
+          ? msg.senderName.trim()
+          : 'لاعب',
+      senderAvatarId:
+        typeof msg.senderAvatarId === 'string' && msg.senderAvatarId.trim()
+          ? msg.senderAvatarId.trim()
+          : AVATARS[0]?.id ?? 'av-1',
+      text,
+      createdAt: typeof msg.createdAt === 'number' && Number.isFinite(msg.createdAt) ? msg.createdAt : 0,
+    });
+  }
+
+  cleaned.sort((a, b) => a.createdAt - b.createdAt);
+  return cleaned.slice(-MAX_ROOM_CHAT_MESSAGES);
 }
 
 export function getKickCooldownRemainingSec(
@@ -509,7 +646,7 @@ function buildHostTransferEvent(
   previousHost: Player | undefined,
   newHost: Player | undefined,
   newHostId: string,
-  reason: 'left' | 'timeout',
+  reason: 'left' | 'timeout' | 'manual',
 ): HostTransferEvent {
   const now = Date.now();
   return {
@@ -535,7 +672,9 @@ function buildTemporaryBotRecord(player: Player, now = Date.now()): Player {
     isTemporaryBot: true,
     botDifficulty: 'medium',
     isOnline: false,
-    disconnectedAt: now,
+    isConnected: false,
+    status: 'disconnected',
+    disconnectedAt: player.disconnectedAt ?? now,
   };
 }
 
@@ -557,6 +696,8 @@ function restorePlayerFromTemporaryBot(
     isBot: false,
     isTemporaryBot: false,
     isOnline: true,
+    isConnected: true,
+    status: 'connected',
     lastSeen: now,
   };
 }
@@ -585,14 +726,37 @@ export function isRoomStale(roomRaw: unknown, now = Date.now()): boolean {
   const playerList = Object.values(players);
   if (playerList.length === 0) return true;
 
-  const updatedAt =
+  const baseUpdatedAt =
     typeof r.updatedAt === 'number' && Number.isFinite(r.updatedAt)
       ? r.updatedAt
       : typeof r.createdAt === 'number' && Number.isFinite(r.createdAt)
         ? r.createdAt
         : 0;
-  const ageMs = Math.max(0, now - updatedAt);
-  const hasLiveHuman = playerList.some((p) => p && !isAutomatedPlayer(p));
+
+  // Consider the freshest human heartbeat alongside room.updatedAt so active sessions never look stale
+  let latestHumanActivity = baseUpdatedAt;
+  let hasLiveHuman = false;
+  let hasOnlineHuman = false;
+  for (const p of playerList) {
+    if (!p || isAutomatedPlayer(p)) continue;
+    hasLiveHuman = true;
+    if (typeof p.lastSeen === 'number' && Number.isFinite(p.lastSeen)) {
+      if (p.lastSeen > latestHumanActivity) {
+        latestHumanActivity = p.lastSeen;
+      }
+    }
+    if (
+      p.isOnline !== false &&
+      p.isConnected !== false &&
+      p.status !== 'disconnected' &&
+      typeof p.disconnectedAt !== 'number'
+    ) {
+      hasOnlineHuman = true;
+    }
+  }
+
+  // Tolerate small client/server clock differences (up to 60s)
+  const ageMs = Math.max(0, now - latestHumanActivity - 60_000);
 
   if (!hasLiveHuman) {
     if (r.status !== 'playing' && ageMs > STALE_BOT_ONLY_LOBBY_TTL_MS) {
@@ -601,6 +765,12 @@ export function isRoomStale(roomRaw: unknown, now = Date.now()): boolean {
     if (ageMs > STALE_BOT_ONLY_PLAYING_TTL_MS) {
       return true;
     }
+    return false;
+  }
+
+  // Never expire a room while online humans are actively heartbeating within the last 3 hours
+  if (hasOnlineHuman && ageMs <= 3 * 60 * 60 * 1000) {
+    return false;
   }
 
   if (r.status !== 'playing' && ageMs > STALE_LOBBY_TTL_MS) {
@@ -660,15 +830,18 @@ function validateAndResolveJoinTarget(
     }
   }
 
-  if (!existingSeat && existing.status === 'playing') {
-    const matchingTempBot = Object.values(existing.players).find(
+  if (!existingSeat) {
+    const serverNow = getSyncedServerNow();
+    const matchingOfflineSeat = Object.values(existing.players).find(
       (p) =>
-        p.isTemporaryBot &&
+        !p.isDemo &&
+        (!p.isBot || p.isTemporaryBot) &&
+        isPlayerOffline(p, serverNow) &&
         normalizePlayerName(p.originalName ?? p.name) === normalizedIncoming,
     );
-    if (matchingTempBot) {
-      targetPlayerId = matchingTempBot.id;
-      existingSeat = matchingTempBot;
+    if (matchingOfflineSeat) {
+      targetPlayerId = matchingOfflineSeat.id;
+      existingSeat = matchingOfflineSeat;
     }
   }
 
@@ -1315,25 +1488,45 @@ function normalizeWhoAmIGame(
       replies: q.replies ?? {},
     }));
 
+  const resolvedPhase: WhoAmIGameState['phase'] =
+    game.phase === 'turn-summary' || game.phase === 'final-results'
+      ? game.phase
+      : 'playing-turn';
+  const revealedHintsCount = Math.max(
+    1,
+    Math.min(
+      WHO_AM_I_MAX_HINTS,
+      typeof game.revealedHintsCount === 'number' ? Math.round(game.revealedHintsCount) : 1,
+    ),
+  );
+
   const rawChar = game.currentCharacter;
   const fallbackChar = WHO_AM_I_CHARACTERS[0];
   const currentCharacter: WhoAmICharacter = rawChar
     ? {
-        ...rawChar,
+        id: typeof rawChar.id === 'string' && rawChar.id.trim() ? rawChar.id.trim() : fallbackChar.id,
         category: normalizeWhoAmIConcreteCategoryId(rawChar.category),
-        aliases: normalizeStringArray(rawChar.aliases),
+        // Never leak answer, acceptedAnswers, or unrevealed clues during playing-turn
+        name: resolvedPhase === 'playing-turn' ? '' : (rawChar.name ?? ''),
+        aliases: [],
         hints: (() => {
           const h = normalizeStringArray(rawChar.hints);
-          return [
-            h[0] ?? fallbackChar.hints[0],
-            h[1] ?? fallbackChar.hints[1],
-            h[2] ?? fallbackChar.hints[2],
-            h[3] ?? fallbackChar.hints[3],
-            h[4] ?? fallbackChar.hints[4],
-          ] as [string, string, string, string, string];
+          if (resolvedPhase === 'playing-turn') {
+            return h.slice(0, revealedHintsCount);
+          }
+          return h.slice(0, WHO_AM_I_MAX_HINTS);
         })(),
       }
-    : fallbackChar;
+    : {
+        id: fallbackChar.id,
+        category: fallbackChar.category,
+        name: resolvedPhase === 'playing-turn' ? '' : fallbackChar.name,
+        aliases: [],
+        hints:
+          resolvedPhase === 'playing-turn'
+            ? fallbackChar.hints.slice(0, 1)
+            : fallbackChar.hints.slice(0, WHO_AM_I_MAX_HINTS),
+      };
 
   const rawChatMessages = Array.isArray(game.chatMessages)
     ? game.chatMessages
@@ -1347,10 +1540,7 @@ function normalizeWhoAmIGame(
   return {
     ...game,
     timerEnabled: typeof game.timerEnabled === 'boolean' ? game.timerEnabled : undefined,
-    phase:
-      game.phase === 'turn-summary' || game.phase === 'final-results'
-        ? game.phase
-        : 'playing-turn',
+    phase: resolvedPhase,
     roundsPerPlayer: clampInt(
       game.roundsPerPlayer,
       1,
@@ -1366,12 +1556,12 @@ function normalizeWhoAmIGame(
     speedBonus: typeof game.speedBonus === 'boolean' ? game.speedBonus : true,
     autoAdvanceSec: normalizeAutoAdvanceSec(game.autoAdvanceSec),
     category: normalizeWhoAmICategoryId(game.category),
+    difficulty: normalizeQuizDifficulty(game.difficulty),
     turnOrder,
     turnIndex: typeof game.turnIndex === 'number' ? game.turnIndex : 0,
     activePlayerId: game.activePlayerId ?? '',
     currentCharacter,
-    revealedHintsCount:
-      typeof game.revealedHintsCount === 'number' ? game.revealedHintsCount : 1,
+    revealedHintsCount,
     nextHintAt: typeof game.nextHintAt === 'number' ? game.nextHintAt : null,
     guesses,
     chatMessages,
@@ -1804,24 +1994,32 @@ function normalizeFlagsQuestion(q: Partial<FlagsQuestion> | undefined): FlagsQue
     rawOptions[3] ?? 'الكويت',
   ];
   const correctIndex =
-    typeof q?.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex <= 3
+    typeof q?.correctIndex === 'number' && q.correctIndex >= -1 && q.correctIndex <= 3
       ? q.correctIndex
-      : 0;
+      : -1;
 
   return {
     id: q?.id ?? fb.id,
-    code: q?.code ?? fb.code,
-    nameAr: q?.nameAr ?? fb.nameAr,
+    code: typeof q?.code === 'string' ? q.code : '',
+    nameAr: typeof q?.nameAr === 'string' ? q.nameAr : '',
     acceptedAliases: normalizeStringArray(q?.acceptedAliases),
     region: q?.region === 'arab' ? 'arab' : 'world',
-    continent: q?.continent ?? fb.continent,
-    capital: q?.capital ?? fb.capital,
+    continent: typeof q?.continent === 'string' ? q.continent : '',
+    capital: typeof q?.capital === 'string' ? q.capital : '',
     difficulty:
       q?.difficulty === 'easy' || q?.difficulty === 'hard' ? q.difficulty : 'medium',
     roundMode: q?.roundMode === 'typing' ? 'typing' : 'choices',
     options,
     correctIndex,
-    fact: q?.fact,
+    fact: typeof q?.fact === 'string' ? q.fact : undefined,
+    prompt: typeof q?.prompt === 'string' ? q.prompt : undefined,
+    categoryLabel: typeof q?.categoryLabel === 'string' ? q.categoryLabel : undefined,
+    questionType:
+      q?.questionType === 'identify' ||
+      q?.questionType === 'clue' ||
+      q?.questionType === 'similar'
+        ? q.questionType
+        : undefined,
   };
 }
 
@@ -2866,6 +3064,9 @@ function normalizeRoom(data: RoomState): RoomState {
       category: normalizeSharedQuizCategoryId(
         data.meenElaqrabSettings?.category ?? DEFAULT_MEEN_ELAQRAB_SETTINGS.category,
       ),
+      difficulty: normalizeQuizDifficulty(
+        data.meenElaqrabSettings?.difficulty ?? DEFAULT_MEEN_ELAQRAB_SETTINGS.difficulty,
+      ),
       autoAdvanceSec: normalizeAutoAdvanceSec(data.meenElaqrabSettings?.autoAdvanceSec),
     },
     meenElaqrabGame: normalizeMeenElaqrabGame(data.meenElaqrabGame),
@@ -2890,6 +3091,9 @@ function normalizeRoom(data: RoomState): RoomState {
           : true,
       category: normalizeWhoAmICategoryId(
         data.whoAmISettings?.category ?? DEFAULT_WHO_AM_I_SETTINGS.category,
+      ),
+      difficulty: normalizeQuizDifficulty(
+        data.whoAmISettings?.difficulty ?? DEFAULT_WHO_AM_I_SETTINGS.difficulty,
       ),
       autoAdvanceSec: normalizeAutoAdvanceSec(data.whoAmISettings?.autoAdvanceSec),
     },
@@ -2941,6 +3145,9 @@ function normalizeRoom(data: RoomState): RoomState {
       category: normalizeSharedQuizCategoryId(
         data.triviaSettings?.category ?? DEFAULT_TRIVIA_SETTINGS.category,
       ),
+      difficulty: normalizeQuizDifficulty(
+        data.triviaSettings?.difficulty ?? DEFAULT_TRIVIA_SETTINGS.difficulty,
+      ),
       autoAdvanceSec: normalizeAutoAdvanceSec(data.triviaSettings?.autoAdvanceSec),
     },
     triviaGame: normalizeTriviaGame(data.triviaGame),
@@ -2965,6 +3172,9 @@ function normalizeRoom(data: RoomState): RoomState {
           : true,
       category: normalizeSharedQuizCategoryId(
         data.buzzerSettings?.category ?? DEFAULT_BUZZER_SETTINGS.category,
+      ),
+      difficulty: normalizeQuizDifficulty(
+        data.buzzerSettings?.difficulty ?? DEFAULT_BUZZER_SETTINGS.difficulty,
       ),
       answerMode:
         data.buzzerSettings?.answerMode === 'choices' ||
@@ -2997,6 +3207,9 @@ function normalizeRoom(data: RoomState): RoomState {
       category: normalizeFlagsCategoryId(
         data.flagsSettings?.category ?? DEFAULT_FLAGS_SETTINGS.category,
       ),
+      difficulty: normalizeQuizDifficulty(
+        data.flagsSettings?.difficulty ?? DEFAULT_FLAGS_SETTINGS.difficulty,
+      ),
       answerMode: normalizeFlagsAnswerMode(
         data.flagsSettings?.answerMode ?? DEFAULT_FLAGS_SETTINGS.answerMode,
       ),
@@ -3025,6 +3238,9 @@ function normalizeRoom(data: RoomState): RoomState {
       category: normalizeProverbsCategoryId(
         data.proverbsSettings?.category ?? DEFAULT_PROVERBS_SETTINGS.category,
       ),
+      difficulty: normalizeQuizDifficulty(
+        data.proverbsSettings?.difficulty ?? DEFAULT_PROVERBS_SETTINGS.difficulty,
+      ),
       answerMode: normalizeProverbsAnswerMode(
         data.proverbsSettings?.answerMode ?? DEFAULT_PROVERBS_SETTINGS.answerMode,
       ),
@@ -3036,6 +3252,7 @@ function normalizeRoom(data: RoomState): RoomState {
     wordRushSettings: normalizeWordRushSettings(data.wordRushSettings),
     wordRushGame: normalizeWordRushGame(data.wordRushGame),
     scores: data.scores ?? {},
+    chatMessages: normalizeChatMessages(data.chatMessages),
     usedBaraWords: data.usedBaraWords ?? [],
     usedMeenQuestionIds: data.usedMeenQuestionIds ?? [],
     usedCodenamesWords: data.usedCodenamesWords ?? [],
@@ -3120,6 +3337,7 @@ class FirebaseRoomService implements RoomService {
     }
   >();
   private lastSyncedStrokes = new Map<string, { count: number; lastId: string | null }>();
+  private lastRoomTouchAt = new Map<string, number>();
   private lastCleanupAt = 0;
   private serverTimeOffsetMs = 0;
 
@@ -3130,6 +3348,7 @@ class FirebaseRoomService implements RoomService {
         const val = snap.val();
         if (typeof val === 'number' && Number.isFinite(val)) {
           this.serverTimeOffsetMs = val;
+          setSyncedServerTimeOffset(val);
         }
       });
     } catch {
@@ -3137,8 +3356,12 @@ class FirebaseRoomService implements RoomService {
     }
   }
 
+  getServerNow(): number {
+    return Date.now() + this.serverTimeOffsetMs;
+  }
+
   private async cleanupStaleRooms(skipCode?: string): Promise<void> {
-    const now = Date.now();
+    const now = this.getServerNow();
     if (now - this.lastCleanupAt < STALE_CLEANUP_THROTTLE_MS) return;
     this.lastCleanupAt = now;
 
@@ -3188,11 +3411,13 @@ class FirebaseRoomService implements RoomService {
         const latest = this.presenceMeta.get(key);
         if (!latest || latest !== meta) return;
         // Mark player immediately offline with server disconnect timestamp in both lobby & playing.
-        // Grace period (12s) lets players seamlessly reload/reconnect before automatic removal;
+        // Seat & score are preserved so the player can seamlessly rejoin via the room link before being kicked;
         // explicit departures via leaveRoom/kickPlayer/banPlayer cancel onDisconnect immediately.
         void onDisconnect(pRef).update(
           stripUndefined({
             isOnline: false,
+            isConnected: false,
+            status: 'disconnected',
             disconnectedAt: serverTimestamp(),
           }),
         );
@@ -3224,6 +3449,10 @@ class FirebaseRoomService implements RoomService {
     const unsub = onValue(connectedRef, (snap) => {
       if (snap.val() === true) {
         this.armOnDisconnectForKey(key);
+        const latest = this.presenceMeta.get(key);
+        if (latest) {
+          void this.heartbeatPresence(latest.code, latest.playerId, latest.sessionId);
+        }
       }
     });
 
@@ -3283,7 +3512,7 @@ class FirebaseRoomService implements RoomService {
 
   async createRoom(player: Player): Promise<RoomState> {
     try {
-      const now = Date.now();
+      const now = this.getServerNow();
       let code = generateRoomCode();
 
       for (let attempt = 0; attempt < 6; attempt++) {
@@ -3307,6 +3536,8 @@ class FirebaseRoomService implements RoomService {
             ...player,
             joinedAt: now,
             isOnline: true,
+            isConnected: true,
+            status: 'connected',
             lastSeen: now,
           },
         },
@@ -3387,6 +3618,8 @@ class FirebaseRoomService implements RoomService {
           clearLocalUsedProverbsForRoom(code);
           clearLocalUsedMeenForRoom(code);
           clearLocalUsedWyrForRoom(code);
+          clearLocalUsedWhoAmIForRoom(code);
+          clearLocalUsedFlagsForRoom(code);
           const initial = { ...readLocalUsedQuizPrompts() };
           delete initial.trivia;
           delete initial.buzzer;
@@ -3394,6 +3627,8 @@ class FirebaseRoomService implements RoomService {
           delete initial.proverbs;
           delete initial['meen-feena'];
           delete initial['would-you-rather'];
+          delete initial['who-am-i'];
+          delete initial.flags;
           return initial;
         })(),
       };
@@ -3421,7 +3656,7 @@ class FirebaseRoomService implements RoomService {
 
       const existing = normalizeRoom(snap.val() as RoomState);
       const activePlayerCount = Object.keys(existing.players).length;
-      if (activePlayerCount === 0 || isRoomStale(existing, Date.now())) {
+      if (activePlayerCount === 0 || isRoomStale(existing, this.getServerNow())) {
         await remove(this.roomRef(code));
         throw new Error('انتهت صلاحية هذه الغرفة أو غادرها جميع اللاعبين.');
       }
@@ -3437,7 +3672,7 @@ class FirebaseRoomService implements RoomService {
         throw new Error('الغرفة ممتلئة حالياً (الحد الأقصى ١٦ لاعباً).');
       }
 
-      const now = Date.now();
+      const now = this.getServerNow();
       const resolvedAvatarId = pickUnusedAvatarId(
         existing.players,
         player.avatarId || existingSeat?.avatarId,
@@ -3459,6 +3694,8 @@ class FirebaseRoomService implements RoomService {
             name: cleanName,
             joinedAt: now,
             isOnline: true,
+            isConnected: true,
+            status: 'connected',
             lastSeen: now,
           };
 
@@ -3517,8 +3754,8 @@ class FirebaseRoomService implements RoomService {
       const snap = await get(this.roomRef(code));
       if (!snap.exists()) return null;
       const room = normalizeRoom(snap.val() as RoomState);
-      if (Object.keys(room.players).length === 0 || isRoomStale(room, Date.now())) {
-        await remove(this.roomRef(code));
+      // Read-only check: never delete rooms from a snapshot read (prevents transient-state room nukes)
+      if (Object.keys(room.players).length === 0 || isRoomStale(room, this.getServerNow())) {
         return null;
       }
       return room;
@@ -3558,6 +3795,8 @@ class FirebaseRoomService implements RoomService {
         const now = Date.now() + this.serverTimeOffsetMs;
         const needsOnlineRestore =
           seat.isOnline === false ||
+          seat.isConnected === false ||
+          seat.status === 'disconnected' ||
           typeof seat.disconnectedAt === 'number' ||
           Boolean(seat.isTemporaryBot);
         const needsSessionSync = Boolean(
@@ -3602,183 +3841,236 @@ class FirebaseRoomService implements RoomService {
     sessionId?: string,
   ): Promise<void> {
     try {
-      const nowServerMs = Date.now() + this.serverTimeOffsetMs;
+      const nowServerMs = this.getServerNow();
+      let heartbeatApplied = false;
       await runTransaction(this.playerRef(code, playerId), (cur: Player | null) => {
         // Never resurrect a deleted/kicked/left seat
         if (!cur || typeof cur !== 'object' || !cur.id || !cur.name) return cur;
         if (sessionId && cur.sessionId && cur.sessionId !== sessionId) return cur;
+        heartbeatApplied = true;
         const { disconnectedAt: _drop, ...rest } = cur;
         return stripUndefined({
           ...rest,
           isOnline: true,
+          isConnected: true,
+          status: 'connected',
           lastSeen: nowServerMs,
         });
       });
+
+      // Keep room.updatedAt fresh during active play/lobby (throttled to once per 60s per room)
+      if (heartbeatApplied) {
+        const lastTouch = this.lastRoomTouchAt.get(code) ?? 0;
+        if (nowServerMs - lastTouch >= 60_000) {
+          this.lastRoomTouchAt.set(code, nowServerMs);
+          void update(this.roomRef(code), { updatedAt: nowServerMs }).catch(() => {});
+        }
+      }
     } catch {
       // Best-effort lightweight heartbeat
     }
   }
 
-  async sweepDisconnectedPlayers(code: string): Promise<void> {
+  async markDisconnected(
+    code: string,
+    playerId: string,
+    sessionId?: string,
+  ): Promise<void> {
+    try {
+      const nowServerMs = this.getServerNow();
+      await runTransaction(this.playerRef(code, playerId), (cur: Player | null) => {
+        if (!cur || typeof cur !== 'object' || !cur.id || !cur.name) return cur;
+        if (sessionId && cur.sessionId && cur.sessionId !== sessionId) return cur;
+        return stripUndefined({
+          ...cur,
+          isOnline: false,
+          isConnected: false,
+          status: 'disconnected',
+          disconnectedAt: cur.disconnectedAt ?? nowServerMs,
+        });
+      });
+    } catch {
+      // Best-effort immediate disconnect hint on mobile pagehide
+    }
+  }
+
+  async sweepDisconnectedPlayers(code: string, callerPlayerId?: string): Promise<void> {
     try {
       await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
         if (!currentRaw) return currentRaw;
         const room = normalizeRoom(currentRaw);
         const players = room.players;
-        const nowServerMs = Date.now() + this.serverTimeOffsetMs;
+        const nowServerMs = this.getServerNow();
+        const replaceWithBotInMatch = shouldReplaceLeaverWithBotInActiveGame(room);
 
-        const expiredIds: string[] = [];
+        let mutated = false;
+        const updatedPlayers: Record<string, Player> = { ...players };
+
         for (const p of Object.values(players)) {
+          // Never touch permanent bots or the active caller running the sweep
           if (p.isBot && !p.isTemporaryBot) continue;
-          const offlineByDisconnect =
-            typeof p.disconnectedAt === 'number' &&
-            nowServerMs - p.disconnectedAt >= PRESENCE_GRACE_PERIOD_MS - 250;
-          const offlineByFlagNoTs =
-            p.isOnline === false && typeof p.disconnectedAt !== 'number';
-          const offlineByStaleHeartbeat =
+          if (callerPlayerId && p.id === callerPlayerId) continue;
+
+          const isStaleHeartbeat =
             typeof p.lastSeen === 'number' &&
             nowServerMs - p.lastSeen >= PRESENCE_STALE_HEARTBEAT_MS;
+          const alreadyMarkedOffline =
+            p.isOnline === false ||
+            p.isConnected === false ||
+            p.status === 'disconnected' ||
+            typeof p.disconnectedAt === 'number';
 
-          if (offlineByDisconnect || offlineByFlagNoTs || offlineByStaleHeartbeat) {
-            expiredIds.push(p.id);
+          // 1) Persist offline status when mobile TCP lagged and heartbeat went stale (>18s)
+          if (
+            (isStaleHeartbeat || alreadyMarkedOffline) &&
+            (p.isOnline !== false ||
+              p.isConnected !== false ||
+              p.status !== 'disconnected' ||
+              typeof p.disconnectedAt !== 'number')
+          ) {
+            const inferredDisconnectedAt =
+              typeof p.disconnectedAt === 'number'
+                ? p.disconnectedAt
+                : typeof p.lastSeen === 'number'
+                  ? Math.min(nowServerMs, p.lastSeen + PRESENCE_STALE_HEARTBEAT_MS)
+                  : nowServerMs;
+            updatedPlayers[p.id] = {
+              ...p,
+              isOnline: false,
+              isConnected: false,
+              status: 'disconnected',
+              disconnectedAt: inferredDisconnectedAt,
+            };
+            mutated = true;
+          }
+
+          // 2) In turn-based / board games, convert offline human to temporary bot after grace delay
+          // so turns NEVER hang, while preserving their exact seat, id, deviceId & scores for rejoin!
+          const curEntry = updatedPlayers[p.id];
+          if (
+            replaceWithBotInMatch &&
+            curEntry &&
+            !curEntry.isTemporaryBot &&
+            typeof curEntry.disconnectedAt === 'number' &&
+            nowServerMs - curEntry.disconnectedAt >= PRESENCE_TEMP_BOT_TAKEOVER_MS - 250
+          ) {
+            updatedPlayers[p.id] = buildReplacedMidgameBot(
+              curEntry,
+              curEntry.disconnectedAt,
+              false,
+            );
+            mutated = true;
           }
         }
 
-        if (expiredIds.length === 0) return currentRaw;
-
-        const remainingPlayers: Record<string, Player> = { ...players };
-        for (const id of expiredIds) {
-          delete remainingPlayers[id];
-        }
-
-        const nextHostIdCandidate =
-          remainingPlayers[room.hostId] && !isAutomatedPlayer(remainingPlayers[room.hostId])
-            ? room.hostId
-            : getNextConnectedHostId(remainingPlayers, '', nowServerMs) ??
-              getNextHostId(remainingPlayers, '', nowServerMs);
-
-        if (!nextHostIdCandidate) {
-          // No human players left — clean up empty room
-          return null;
-        }
-
-        let workingRoom: RoomState = {
-          ...room,
-          players: remainingPlayers,
-          hostId: nextHostIdCandidate,
-          ...(nextHostIdCandidate !== room.hostId
-            ? {
-                hostTransferEvent: buildHostTransferEvent(
-                  players[room.hostId],
-                  remainingPlayers[nextHostIdCandidate],
-                  nextHostIdCandidate,
-                  'timeout',
-                ),
-              }
-            : {}),
-        };
-
-        const nextScores: Record<string, number> = { ...(room.scores ?? {}) };
-        for (const removedId of expiredIds) {
-          delete nextScores[removedId];
-          const recoveryPatch = sanitizeActiveGamesAfterPlayerRemoval(
-            workingRoom,
-            removedId,
-          );
-          if (recoveryPatch.scores) {
-            for (const [sid, val] of Object.entries(recoveryPatch.scores)) {
-              if (remainingPlayers[sid]) nextScores[sid] = val;
-            }
-          }
-          const { scores: _ignored, ...otherPatch } = recoveryPatch;
-          workingRoom = {
-            ...workingRoom,
-            ...otherPatch,
-          };
-        }
+        if (!mutated) return currentRaw;
 
         return stripUndefined({
-          ...workingRoom,
-          scores: nextScores,
-          updatedAt: Date.now(),
+          ...room,
+          players: updatedPlayers,
+          updatedAt: nowServerMs,
         });
       });
     } catch {
-      // Best-effort atomic sweep
+      // Best-effort atomic presence sync
     }
   }
 
   async leaveRoom(code: string, playerId: string): Promise<void> {
     this.cleanupPresence(code, playerId);
     this.lastSyncedStrokes.delete(code);
+    this.lastRoomTouchAt.delete(code);
 
     const pRef = this.playerRef(code, playerId);
-    const cancelDisconnectPromise = onDisconnect(pRef)
+    // Cancel this player's onDisconnect handler BEFORE mutating room state so a stale
+    // disconnect callback from the departing host/player can never touch the room later.
+    await onDisconnect(pRef)
       .cancel()
       .catch(() => {});
 
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) {
-      await cancelDisconnectPromise;
-      return;
-    }
+    // Atomic transaction: transfers host ownership cleanly if other humans remain,
+    // and ONLY deletes the room when the LAST human player leaves.
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const players = room.players;
+      if (!players[playerId]) {
+        return currentRaw;
+      }
 
-    const room = normalizeRoom(snap.val() as RoomState);
-    const players = room.players;
+      const nowServerMs = this.getServerNow();
+      const replaceWithBotInMatch = shouldReplaceLeaverWithBotInActiveGame(room);
+      const nextHost = replaceWithBotInMatch
+        ? getNextConnectedHostId(players, playerId, nowServerMs) ??
+          Object.values(players)
+            .filter((p) => p.id !== playerId && !isAutomatedPlayer(p))
+            .sort((a, b) => a.joinedAt - b.joinedAt)[0]?.id ??
+          null
+        : getNextHostId(players, playerId, nowServerMs);
 
-    const nextHost = getNextHostId(players, playerId);
-    if (!nextHost) {
-      await cancelDisconnectPromise;
-      await remove(this.roomRef(code));
-      return;
-    }
+      if (!nextHost) {
+        // Truly the last human player leaving — close the room cleanly
+        return null;
+      }
 
-    const remainingPlayers = { ...players };
-    delete remainingPlayers[playerId];
-    const nextHostId = room.hostId === playerId ? nextHost : room.hostId;
-    const recoveryPatch = sanitizeActiveGamesAfterPlayerRemoval(
-      { ...room, hostId: nextHostId, players: remainingPlayers },
-      playerId,
-    );
-    const { scores: recoveryScores, ...otherRecoveryPatch } = recoveryPatch;
-    let cleanedRecoveryScores: Record<string, number> | undefined;
-    if (recoveryScores) {
-      cleanedRecoveryScores = { ...recoveryScores };
-      delete cleanedRecoveryScores[playerId];
-    }
-
-    const hostTransferEvent =
-      room.hostId === playerId
-        ? buildHostTransferEvent(players[playerId], players[nextHost], nextHost, 'left')
-        : undefined;
-
-    await cancelDisconnectPromise;
-    await this.safeUpdate(code, {
-      [`players/${playerId}`]: null,
-      ...(room.hostId === playerId
-        ? { hostId: nextHost, hostTransferEvent }
-        : {}),
-      ...otherRecoveryPatch,
-      ...(cleanedRecoveryScores
-        ? { scores: cleanedRecoveryScores }
-        : { [`scores/${playerId}`]: null }),
-      updatedAt: Date.now(),
-    });
-
-    // Guard against concurrent departures leaving an empty/bot-only room
-    try {
-      const remainingSnap = await get(ref(this.db, `rooms/${code}/players`));
-      if (!remainingSnap.exists()) {
-        await remove(this.roomRef(code));
+      const remainingPlayers: Record<string, Player> = { ...players };
+      if (replaceWithBotInMatch) {
+        remainingPlayers[playerId] = buildReplacedMidgameBot(
+          players[playerId],
+          nowServerMs,
+          true,
+        );
       } else {
-        const remPlayers = remainingSnap.val() as Record<string, Player>;
-        if (!getNextHostId(remPlayers, '')) {
-          await remove(this.roomRef(code));
+        delete remainingPlayers[playerId];
+      }
+
+      const isHostLeaving = room.hostId === playerId;
+      const nextHostId = isHostLeaving ? nextHost : room.hostId;
+
+      // Protect the newly promoted host's heartbeat timestamp so they are never swept right after transfer
+      if (isHostLeaving && remainingPlayers[nextHostId]) {
+        const promoted = remainingPlayers[nextHostId];
+        remainingPlayers[nextHostId] = {
+          ...promoted,
+          lastSeen: Math.max(promoted.lastSeen ?? 0, nowServerMs),
+        };
+      }
+
+      const hostTransferEvent = isHostLeaving
+        ? buildHostTransferEvent(players[playerId], remainingPlayers[nextHostId], nextHostId, 'left')
+        : room.hostTransferEvent;
+
+      const baseNextRoom: RoomState = {
+        ...room,
+        players: remainingPlayers,
+        hostId: nextHostId,
+        ...(hostTransferEvent ? { hostTransferEvent } : {}),
+      };
+
+      if (replaceWithBotInMatch) {
+        return stripUndefined({
+          ...baseNextRoom,
+          updatedAt: nowServerMs,
+        });
+      }
+
+      const recoveryPatch = sanitizeActiveGamesAfterPlayerRemoval(baseNextRoom, playerId);
+      const { scores: recoveryScores, ...otherRecoveryPatch } = recoveryPatch;
+      const nextScores: Record<string, number> = { ...(room.scores ?? {}) };
+      if (recoveryScores) {
+        for (const [sid, val] of Object.entries(recoveryScores)) {
+          if (remainingPlayers[sid]) nextScores[sid] = val;
         }
       }
-    } catch {
-      // Best-effort orphan room cleanup
-    }
+      delete nextScores[playerId];
+
+      return stripUndefined({
+        ...baseNextRoom,
+        ...otherRecoveryPatch,
+        scores: nextScores,
+        updatedAt: nowServerMs,
+      });
+    });
   }
 
   async transferHostIfTimedOut(code: string): Promise<void> {
@@ -3787,7 +4079,7 @@ class FirebaseRoomService implements RoomService {
         if (!currentRaw) return currentRaw;
         const room = normalizeRoom(currentRaw);
         const players = room.players;
-        const nowServerMs = Date.now() + this.serverTimeOffsetMs;
+        const nowServerMs = this.getServerNow();
         const curHost = room.hostId ? players[room.hostId] : undefined;
 
         const hostMissingOrPermanentBot =
@@ -3818,21 +4110,102 @@ class FirebaseRoomService implements RoomService {
         }
 
         const reason: 'left' | 'timeout' = hostMissingOrPermanentBot ? 'left' : 'timeout';
+        const updatedPlayers: Record<string, Player> = { ...players };
+        if (updatedPlayers[nextHostId]) {
+          updatedPlayers[nextHostId] = {
+            ...updatedPlayers[nextHostId],
+            lastSeen: Math.max(updatedPlayers[nextHostId].lastSeen ?? 0, nowServerMs),
+          };
+        }
+
         return stripUndefined({
           ...room,
+          players: updatedPlayers,
           hostId: nextHostId,
           hostTransferEvent: buildHostTransferEvent(
             curHost,
-            players[nextHostId],
+            updatedPlayers[nextHostId],
             nextHostId,
             reason,
           ),
-          updatedAt: Date.now(),
+          updatedAt: nowServerMs,
         });
       });
     } catch {
       // Best-effort atomic host failover
     }
+  }
+
+  async transferHost(
+    code: string,
+    hostId: string,
+    targetPlayerId: string,
+  ): Promise<void> {
+    if (!targetPlayerId || targetPlayerId === hostId) return;
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      if (room.hostId !== hostId) return currentRaw;
+
+      const nowServerMs = this.getServerNow();
+      const target = room.players[targetPlayerId];
+      if (!target || isAutomatedPlayer(target) || isPlayerOffline(target, nowServerMs)) {
+        return currentRaw;
+      }
+
+      const updatedPlayers: Record<string, Player> = {
+        ...room.players,
+        [targetPlayerId]: {
+          ...target,
+          lastSeen: Math.max(target.lastSeen ?? 0, nowServerMs),
+        },
+      };
+
+      return stripUndefined({
+        ...room,
+        players: updatedPlayers,
+        hostId: targetPlayerId,
+        hostTransferEvent: buildHostTransferEvent(
+          room.players[hostId],
+          updatedPlayers[targetPlayerId],
+          targetPlayerId,
+          'manual',
+        ),
+        updatedAt: nowServerMs,
+      });
+    });
+  }
+
+  async sendChatMessage(code: string, playerId: string, text: string): Promise<void> {
+    const cleanText = text.trim().slice(0, MAX_ROOM_CHAT_LENGTH);
+    if (!cleanText) return;
+
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const sender = room.players[playerId];
+      if (!sender) return currentRaw;
+
+      const nowServerMs = this.getServerNow();
+      const nextMessage: RoomChatMessage = {
+        id: `chat_${nowServerMs}_${Math.random().toString(36).slice(2, 6)}`,
+        playerId,
+        senderName:
+          stripTempBotSuffix(sender.originalName || sender.name) || 'لاعب',
+        senderAvatarId: sender.avatarId,
+        text: cleanText,
+        createdAt: nowServerMs,
+      };
+      const nextMessages = [...(room.chatMessages ?? []), nextMessage].slice(
+        -MAX_ROOM_CHAT_MESSAGES,
+      );
+
+      return stripUndefined({
+        ...room,
+        chatMessages: nextMessages,
+        updatedAt: nowServerMs,
+      });
+    });
   }
 
   async selectGame(code: string, hostId: string, gameId: GameId): Promise<void> {
@@ -4279,10 +4652,19 @@ class FirebaseRoomService implements RoomService {
   async startGame(code: string, hostId: string): Promise<void> {
     const snap = await get(this.roomRef(code));
     if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    if (room.hostId !== hostId) return;
+    const rawRoom = normalizeRoom(snap.val() as RoomState);
+    if (rawRoom.hostId !== hostId) return;
+
+    const startPrep = filterOnlineLobbyPlayersForMatchStart(
+      rawRoom,
+      this.getServerNow(),
+    );
+    const room = startPrep.roomForStart;
 
     const resetAllGames = {
+      ...(startPrep.excludedIds.length > 0
+        ? { players: startPrep.activePlayers, scores: startPrep.activeScores }
+        : {}),
       baraGame: null,
       meenGame: null,
       codenamesGame: null,
@@ -4843,16 +5225,18 @@ class FirebaseRoomService implements RoomService {
   }
 
   async nextMeenRound(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.meenGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'round-results') return;
-
-    const nextGame = advanceMeenRoundState(game);
-    await this.safeUpdate(code, {
-      meenGame: nextGame,
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.meenGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'round-results') {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        meenGame: advanceMeenRoundState(game),
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -5192,44 +5576,59 @@ class FirebaseRoomService implements RoomService {
   }
 
   async endDrawTurn(code: string, actorId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.drawGame;
-    if (!game || game.phase !== 'drawing') return;
-    const activeGuessers = Object.keys(room.players).filter((id) => id !== game.drawerId);
-    const allGuessersGuessed =
-      activeGuessers.length > 0 &&
-      activeGuessers.every((id) => Boolean(game.guessedPlayerIds?.[id]));
-    const drawerMissing = !room.players[game.drawerId];
-    const timedOut = typeof game.turnEndsAt === 'number' && Date.now() >= game.turnEndsAt;
-    const untimed = game.turnEndsAt === null || room.timerEnabled === false;
-    if (
-      actorId !== game.drawerId &&
-      !(actorId === room.hostId && (drawerMissing || timedOut || allGuessersGuessed || untimed))
-    ) {
-      return;
-    }
+    let ended = false;
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      ended = false;
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.drawGame;
+      if (!game || game.phase !== 'drawing') return currentRaw;
+      const activeGuessers = Object.keys(room.players).filter((id) => id !== game.drawerId);
+      const allGuessersGuessed =
+        activeGuessers.length > 0 &&
+        activeGuessers.every((id) => Boolean(game.guessedPlayerIds?.[id]));
+      const drawerMissing = !room.players[game.drawerId];
+      const timedOut = typeof game.turnEndsAt === 'number' && Date.now() >= game.turnEndsAt;
+      const untimed = game.turnEndsAt === null || room.timerEnabled === false;
+      if (
+        actorId !== game.drawerId &&
+        !(actorId === room.hostId && (drawerMissing || timedOut || allGuessersGuessed || untimed))
+      ) {
+        return currentRaw;
+      }
 
-    this.lastSyncedStrokes.delete(code);
-    await this.safeUpdate(code, {
-      drawGame: applyEndDrawTurn(game),
-      updatedAt: Date.now(),
+      ended = true;
+      return stripUndefined({
+        ...room,
+        drawGame: applyEndDrawTurn(game),
+        updatedAt: Date.now(),
+      });
     });
+    if (ended) {
+      this.lastSyncedStrokes.delete(code);
+    }
   }
 
   async nextDrawTurn(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.drawGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'turn-summary') return;
-
-    this.lastSyncedStrokes.delete(code);
-    await this.safeUpdate(code, {
-      drawGame: applyNextDrawTurn(room, game),
-      updatedAt: Date.now(),
+    let advanced = false;
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      advanced = false;
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.drawGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'turn-summary') {
+        return currentRaw;
+      }
+      advanced = true;
+      return stripUndefined({
+        ...room,
+        drawGame: applyNextDrawTurn(room, game),
+        updatedAt: Date.now(),
+      });
     });
+    if (advanced) {
+      this.lastSyncedStrokes.delete(code);
+    }
   }
 
   async restartDrawGame(code: string, hostId: string): Promise<void> {
@@ -5484,16 +5883,18 @@ class FirebaseRoomService implements RoomService {
   }
 
   async nextWyrRound(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.wyrGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'round-results') return;
-
-    const nextGame = advanceWyrRoundState(game);
-    await this.safeUpdate(code, {
-      wyrGame: nextGame,
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.wyrGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'round-results') {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        wyrGame: advanceWyrRoundState(game),
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -6482,15 +6883,18 @@ class FirebaseRoomService implements RoomService {
   }
 
   async nextIkhdaahomRound(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.ikhdaahomGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'round-results') return;
-
-    await this.safeUpdate(code, {
-      ikhdaahomGame: advanceIkhdaahomRound(game),
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.ikhdaahomGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'round-results') {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        ikhdaahomGame: advanceIkhdaahomRound(game),
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -6609,15 +7013,18 @@ class FirebaseRoomService implements RoomService {
   }
 
   async advanceMafiaToNextNight(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.mafiaGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'day-results') return;
-
-    await this.safeUpdate(code, {
-      mafiaGame: transitionMafiaToNextNight(game),
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.mafiaGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'day-results') {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        mafiaGame: transitionMafiaToNextNight(game),
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -6688,15 +7095,18 @@ class FirebaseRoomService implements RoomService {
   }
 
   async nextMeenElaqrabRound(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.meenElaqrabGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'round-results') return;
-
-    await this.safeUpdate(code, {
-      meenElaqrabGame: advanceMeenElaqrabRound(game),
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.meenElaqrabGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'round-results') {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        meenElaqrabGame: advanceMeenElaqrabRound(game),
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -6864,18 +7274,21 @@ class FirebaseRoomService implements RoomService {
   }
 
   async nextWhoAmITurn(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.whoAmIGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'turn-summary') return;
-
-    const next = advanceWhoAmITurn(room, game);
-    await this.safeUpdate(code, {
-      whoAmIGame: next.whoAmIGame,
-      usedWhoAmICharacterIds: next.usedWhoAmICharacterIds,
-      usedQuizPrompts: next.usedQuizPrompts,
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.whoAmIGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'turn-summary') {
+        return currentRaw;
+      }
+      const next = advanceWhoAmITurn(room, game);
+      return stripUndefined({
+        ...room,
+        whoAmIGame: next.whoAmIGame,
+        usedWhoAmICharacterIds: next.usedWhoAmICharacterIds,
+        usedQuizPrompts: next.usedQuizPrompts,
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -7039,16 +7452,18 @@ class FirebaseRoomService implements RoomService {
   }
 
   async nextMazadRound(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.mazadGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'round-results') return;
-
-    const nextGame = applyNextMazadRound(room, game);
-    await this.safeUpdate(code, {
-      mazadGame: nextGame,
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.mazadGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'round-results') {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        mazadGame: applyNextMazadRound(room, game),
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -7112,16 +7527,18 @@ class FirebaseRoomService implements RoomService {
   }
 
   async nextTriviaRound(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.triviaGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'round-results') return;
-
-    const nextGame = applyNextTriviaRound(game);
-    await this.safeUpdate(code, {
-      triviaGame: nextGame,
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.triviaGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'round-results') {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        triviaGame: applyNextTriviaRound(game),
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -7245,16 +7662,18 @@ class FirebaseRoomService implements RoomService {
   }
 
   async nextBuzzerRound(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.buzzerGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'round-results') return;
-
-    const nextGame = applyNextBuzzerRound(game);
-    await this.safeUpdate(code, {
-      buzzerGame: nextGame,
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.buzzerGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'round-results') {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        buzzerGame: applyNextBuzzerRound(game),
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -7348,16 +7767,18 @@ class FirebaseRoomService implements RoomService {
   }
 
   async nextFlagsRound(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.flagsGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'round-results') return;
-
-    const nextGame = applyNextFlagsRound(game);
-    await this.safeUpdate(code, {
-      flagsGame: nextGame,
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.flagsGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'round-results') {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        flagsGame: applyNextFlagsRound(game),
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -7451,16 +7872,18 @@ class FirebaseRoomService implements RoomService {
   }
 
   async nextProverbsRound(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.proverbsGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'round-results') return;
-
-    const nextGame = applyNextProverbsRound(game);
-    await this.safeUpdate(code, {
-      proverbsGame: nextGame,
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.proverbsGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'round-results') {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        proverbsGame: applyNextProverbsRound(game),
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -7547,16 +7970,18 @@ class FirebaseRoomService implements RoomService {
   }
 
   async nextRoyalRumbleRound(code: string, hostId: string): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.royalRumbleGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'review') return;
-
-    const nextGame = applyNextRoyalRumbleRound(room, game);
-    await this.safeUpdate(code, {
-      royalRumbleGame: nextGame,
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.royalRumbleGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'review') {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        royalRumbleGame: applyNextRoyalRumbleRound(room, game),
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -7743,20 +8168,23 @@ class FirebaseRoomService implements RoomService {
     hostId: string,
     options?: { nextDurationSec?: number; nextLetter?: string },
   ): Promise<void> {
-    const snap = await get(this.roomRef(code));
-    if (!snap.exists()) return;
-    const room = normalizeRoom(snap.val() as RoomState);
-    const game = room.wordRushGame;
-    if (room.hostId !== hostId || !game || game.phase !== 'round-results') return;
-
-    const nextGame = applyNextWordRushRound(room, game, options);
-    await this.safeUpdate(code, {
-      wordRushSettings: normalizeWordRushSettings({
-        ...(room.wordRushSettings ?? DEFAULT_WORD_RUSH_SETTINGS),
-        roundDurationSec: nextGame.roundDurationSec,
-      }),
-      wordRushGame: nextGame,
-      updatedAt: Date.now(),
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.wordRushGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'round-results') {
+        return currentRaw;
+      }
+      const nextGame = applyNextWordRushRound(room, game, options);
+      return stripUndefined({
+        ...room,
+        wordRushSettings: normalizeWordRushSettings({
+          ...(room.wordRushSettings ?? DEFAULT_WORD_RUSH_SETTINGS),
+          roundDurationSec: nextGame.roundDurationSec,
+        }),
+        wordRushGame: nextGame,
+        updatedAt: Date.now(),
+      });
     });
   }
 
@@ -8022,7 +8450,7 @@ class FirebaseRoomService implements RoomService {
         const playerCount = Object.keys(players).length;
 
         if (playerCount === 0) {
-          void remove(this.roomRef(code));
+          // Never call remove() from a read listener — transient snapshots must not destroy a live room
           onUpdate(null);
           return;
         }
@@ -8030,25 +8458,20 @@ class FirebaseRoomService implements RoomService {
         this.syncPresenceModeForRoom(data);
 
         // Atomic host failover: immediately if host is completely gone/permanent-bot,
-        // or after HOST_DISCONNECT_TIMEOUT_MS (10s) if host disconnected unexpectedly.
+        // or after HOST_DISCONNECT_TIMEOUT_MS if host disconnected unexpectedly.
         const currentHost = data.hostId ? players[data.hostId] : undefined;
         const hostMissingOrPermanentBot =
           !currentHost || (Boolean(currentHost.isBot) && !currentHost.isTemporaryBot);
+        const nowServerMs = this.getServerNow();
 
         if (hostMissingOrPermanentBot) {
-          const fallbackHost = getNextHostId(players, '');
+          const fallbackHost = getNextHostId(players, '', nowServerMs);
           if (fallbackHost) {
             void this.transferHostIfTimedOut(code);
             onUpdate({ ...data, hostId: fallbackHost });
             return;
           }
-          if (data.status === 'lobby') {
-            void remove(this.roomRef(code));
-            onUpdate(null);
-            return;
-          }
         } else if (currentHost) {
-          const nowServerMs = Date.now() + this.serverTimeOffsetMs;
           if (isPlayerOffline(currentHost, nowServerMs)) {
             const elapsedMs =
               typeof currentHost.disconnectedAt === 'number'
@@ -8214,6 +8637,8 @@ class LocalRoomService implements RoomService {
           ...player,
           joinedAt: now,
           isOnline: true,
+          isConnected: true,
+          status: 'connected',
           lastSeen: now,
         },
       },
@@ -8294,6 +8719,8 @@ class LocalRoomService implements RoomService {
         clearLocalUsedProverbsForRoom(code);
         clearLocalUsedMeenForRoom(code);
         clearLocalUsedWyrForRoom(code);
+        clearLocalUsedWhoAmIForRoom(code);
+        clearLocalUsedFlagsForRoom(code);
         const initial = { ...readLocalUsedQuizPrompts() };
         delete initial.trivia;
         delete initial.buzzer;
@@ -8301,6 +8728,8 @@ class LocalRoomService implements RoomService {
         delete initial.proverbs;
         delete initial['meen-feena'];
         delete initial['would-you-rather'];
+        delete initial['who-am-i'];
+        delete initial.flags;
         return initial;
       })(),
     };
@@ -8363,6 +8792,8 @@ class LocalRoomService implements RoomService {
           name: cleanName,
           joinedAt: now,
           isOnline: true,
+          isConnected: true,
+          status: 'connected',
           lastSeen: now,
         };
 
@@ -8432,6 +8863,8 @@ class LocalRoomService implements RoomService {
     if (!seat) return;
     const needsOnlineRestore =
       seat.isOnline === false ||
+      seat.isConnected === false ||
+      seat.status === 'disconnected' ||
       typeof seat.disconnectedAt === 'number' ||
       Boolean(seat.isTemporaryBot);
     const needsSessionSync = Boolean(
@@ -8455,6 +8888,10 @@ class LocalRoomService implements RoomService {
     this.writeAllRooms(rooms, code);
   }
 
+  getServerNow(): number {
+    return Date.now();
+  }
+
   async heartbeatPresence(
     code: string,
     playerId: string,
@@ -8467,99 +8904,123 @@ class LocalRoomService implements RoomService {
     const seat = existing.players?.[playerId];
     if (!seat) return;
     if (sessionId && seat.sessionId && seat.sessionId !== sessionId) return;
+    const now = Date.now();
     const { disconnectedAt: _drop, ...rest } = seat;
     rooms[code] = {
       ...existing,
+      updatedAt: Math.max(existing.updatedAt ?? 0, now),
       players: {
         ...existing.players,
         [playerId]: {
           ...rest,
           isOnline: true,
-          lastSeen: Date.now(),
+          isConnected: true,
+          status: 'connected',
+          lastSeen: now,
         },
       },
     };
     this.writeAllRooms(rooms, code);
   }
 
-  async sweepDisconnectedPlayers(code: string): Promise<void> {
+  async markDisconnected(
+    code: string,
+    playerId: string,
+    sessionId?: string,
+  ): Promise<void> {
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    const seat = existing.players?.[playerId];
+    if (!seat) return;
+    if (sessionId && seat.sessionId && seat.sessionId !== sessionId) return;
+    const now = Date.now();
+    rooms[code] = {
+      ...existing,
+      players: {
+        ...existing.players,
+        [playerId]: {
+          ...seat,
+          isOnline: false,
+          isConnected: false,
+          status: 'disconnected',
+          disconnectedAt: seat.disconnectedAt ?? now,
+        },
+      },
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
+  async sweepDisconnectedPlayers(code: string, callerPlayerId?: string): Promise<void> {
     const rooms = this.readAllRooms();
     const existingRaw = rooms[code];
     if (!existingRaw) return;
     const existing = normalizeRoom(existingRaw);
     const now = Date.now();
-    const expiredIds = Object.values(existing.players)
-      .filter((p) => {
-        if (p.isBot && !p.isTemporaryBot) return false;
-        const offlineByDisconnect =
-          typeof p.disconnectedAt === 'number' &&
-          now - p.disconnectedAt >= PRESENCE_GRACE_PERIOD_MS - 250;
-        const offlineByFlagNoTs =
-          p.isOnline === false && typeof p.disconnectedAt !== 'number';
-        const offlineByStale =
-          typeof p.lastSeen === 'number' &&
-          now - p.lastSeen >= PRESENCE_STALE_HEARTBEAT_MS;
-        return offlineByDisconnect || offlineByFlagNoTs || offlineByStale;
-      })
-      .map((p) => p.id);
+    const replaceWithBotInMatch = shouldReplaceLeaverWithBotInActiveGame(existing);
 
-    if (expiredIds.length === 0) return;
+    let mutated = false;
+    const updatedPlayers: Record<string, Player> = { ...existing.players };
 
-    const remainingPlayers: Record<string, Player> = { ...existing.players };
-    for (const id of expiredIds) {
-      delete remainingPlayers[id];
-    }
+    for (const p of Object.values(existing.players)) {
+      if (p.isBot && !p.isTemporaryBot) continue;
+      if (callerPlayerId && p.id === callerPlayerId) continue;
 
-    const nextHostId =
-      remainingPlayers[existing.hostId] &&
-      !isAutomatedPlayer(remainingPlayers[existing.hostId])
-        ? existing.hostId
-        : getNextConnectedHostId(remainingPlayers, '', now) ??
-          getNextHostId(remainingPlayers, '', now);
+      const isStaleHeartbeat =
+        typeof p.lastSeen === 'number' &&
+        now - p.lastSeen >= PRESENCE_STALE_HEARTBEAT_MS;
+      const alreadyMarkedOffline =
+        p.isOnline === false ||
+        p.isConnected === false ||
+        p.status === 'disconnected' ||
+        typeof p.disconnectedAt === 'number';
 
-    if (!nextHostId) {
-      delete rooms[code];
-      this.writeAllRooms(rooms, code);
-      return;
-    }
-
-    let workingRoom: RoomState = {
-      ...existing,
-      players: remainingPlayers,
-      hostId: nextHostId,
-      ...(nextHostId !== existing.hostId
-        ? {
-            hostTransferEvent: buildHostTransferEvent(
-              existing.players[existing.hostId],
-              remainingPlayers[nextHostId],
-              nextHostId,
-              'timeout',
-            ),
-          }
-        : {}),
-    };
-    const nextScores: Record<string, number> = { ...(existing.scores ?? {}) };
-    for (const removedId of expiredIds) {
-      delete nextScores[removedId];
-      const recoveryPatch = sanitizeActiveGamesAfterPlayerRemoval(
-        workingRoom,
-        removedId,
-      );
-      if (recoveryPatch.scores) {
-        for (const [sid, val] of Object.entries(recoveryPatch.scores)) {
-          if (remainingPlayers[sid]) nextScores[sid] = val;
-        }
+      if (
+        (isStaleHeartbeat || alreadyMarkedOffline) &&
+        (p.isOnline !== false ||
+          p.isConnected !== false ||
+          p.status !== 'disconnected' ||
+          typeof p.disconnectedAt !== 'number')
+      ) {
+        const inferredDisconnectedAt =
+          typeof p.disconnectedAt === 'number'
+            ? p.disconnectedAt
+            : typeof p.lastSeen === 'number'
+              ? Math.min(now, p.lastSeen + PRESENCE_STALE_HEARTBEAT_MS)
+              : now;
+        updatedPlayers[p.id] = {
+          ...p,
+          isOnline: false,
+          isConnected: false,
+          status: 'disconnected',
+          disconnectedAt: inferredDisconnectedAt,
+        };
+        mutated = true;
       }
-      const { scores: _ignored, ...otherPatch } = recoveryPatch;
-      workingRoom = {
-        ...workingRoom,
-        ...otherPatch,
-      };
+
+      const curEntry = updatedPlayers[p.id];
+      if (
+        replaceWithBotInMatch &&
+        curEntry &&
+        !curEntry.isTemporaryBot &&
+        typeof curEntry.disconnectedAt === 'number' &&
+        now - curEntry.disconnectedAt >= PRESENCE_TEMP_BOT_TAKEOVER_MS - 250
+      ) {
+        updatedPlayers[p.id] = buildReplacedMidgameBot(
+          curEntry,
+          curEntry.disconnectedAt,
+          false,
+        );
+        mutated = true;
+      }
     }
+
+    if (!mutated) return;
 
     rooms[code] = {
-      ...workingRoom,
-      scores: nextScores,
+      ...existing,
+      players: updatedPlayers,
       updatedAt: now,
     };
     this.writeAllRooms(rooms, code);
@@ -8570,8 +9031,17 @@ class LocalRoomService implements RoomService {
     const existingRaw = rooms[code];
     if (!existingRaw) return;
     const existing = normalizeRoom(existingRaw);
+    const now = Date.now();
 
-    const nextHost = getNextHostId(existing.players, playerId);
+    const replaceWithBotInMatch = shouldReplaceLeaverWithBotInActiveGame(existing);
+    const nextHost = replaceWithBotInMatch
+      ? getNextConnectedHostId(existing.players, playerId, now) ??
+        Object.values(existing.players)
+          .filter((p) => p.id !== playerId && !isAutomatedPlayer(p))
+          .sort((a, b) => a.joinedAt - b.joinedAt)[0]?.id ??
+        null
+      : getNextHostId(existing.players, playerId, now);
+
     if (!nextHost) {
       delete rooms[code];
       this.writeAllRooms(rooms, code);
@@ -8579,25 +9049,54 @@ class LocalRoomService implements RoomService {
     }
 
     const updatedPlayers = { ...existing.players };
-    delete updatedPlayers[playerId];
+    if (replaceWithBotInMatch && updatedPlayers[playerId]) {
+      updatedPlayers[playerId] = buildReplacedMidgameBot(
+        updatedPlayers[playerId],
+        now,
+        true,
+      );
+    } else {
+      delete updatedPlayers[playerId];
+    }
+
+    const isHostLeaving = existing.hostId === playerId;
+    const nextHostId = isHostLeaving ? nextHost : existing.hostId;
+    if (isHostLeaving && updatedPlayers[nextHostId]) {
+      updatedPlayers[nextHostId] = {
+        ...updatedPlayers[nextHostId],
+        lastSeen: Math.max(updatedPlayers[nextHostId].lastSeen ?? 0, now),
+      };
+    }
+
+    const hostTransferEvent = isHostLeaving
+      ? buildHostTransferEvent(
+          existing.players[playerId],
+          updatedPlayers[nextHostId],
+          nextHostId,
+          'left',
+        )
+      : existing.hostTransferEvent;
+
+    if (replaceWithBotInMatch) {
+      rooms[code] = {
+        ...existing,
+        hostId: nextHostId,
+        hostTransferEvent,
+        updatedAt: now,
+        players: updatedPlayers,
+      };
+      this.writeAllRooms(rooms, code);
+      return;
+    }
+
     const updatedScores = { ...(existing.scores ?? {}) };
     delete updatedScores[playerId];
 
-    const hostTransferEvent =
-      existing.hostId === playerId
-        ? buildHostTransferEvent(
-            existing.players[playerId],
-            existing.players[nextHost],
-            nextHost,
-            'left',
-          )
-        : existing.hostTransferEvent;
-
     const nextRoomBase: RoomState = {
       ...existing,
-      hostId: existing.hostId === playerId ? nextHost : existing.hostId,
+      hostId: nextHostId,
       hostTransferEvent,
-      updatedAt: Date.now(),
+      updatedAt: now,
       players: updatedPlayers,
       scores: updatedScores,
     };
@@ -8622,38 +9121,120 @@ class LocalRoomService implements RoomService {
     if (!existingRaw) return;
     const existing = normalizeRoom(existingRaw);
     const players = existing.players;
+    const now = Date.now();
     const curHost = existing.hostId ? players[existing.hostId] : undefined;
 
     const hostMissingOrPermanentBot =
       !curHost || (Boolean(curHost.isBot) && !curHost.isTemporaryBot);
     const hostDisconnected = Boolean(
-      curHost && (typeof curHost.disconnectedAt === 'number' || curHost.isTemporaryBot),
+      curHost && isPlayerOffline(curHost, now),
     );
     if (!hostMissingOrPermanentBot && !hostDisconnected) return;
 
     if (!hostMissingOrPermanentBot && curHost) {
       const elapsedMs =
         typeof curHost.disconnectedAt === 'number'
-          ? Math.max(0, Date.now() - curHost.disconnectedAt)
+          ? Math.max(0, now - curHost.disconnectedAt)
           : HOST_DISCONNECT_TIMEOUT_MS;
       if (elapsedMs < HOST_DISCONNECT_TIMEOUT_MS - 300) return;
     }
 
     const nextHostId =
-      getNextConnectedHostId(players, existing.hostId) ??
-      (hostMissingOrPermanentBot ? getNextHostId(players, existing.hostId) : null);
+      getNextConnectedHostId(players, existing.hostId, now) ??
+      (hostMissingOrPermanentBot ? getNextHostId(players, existing.hostId, now) : null);
     if (!nextHostId || nextHostId === existing.hostId) return;
+
+    const updatedPlayers = { ...players };
+    if (updatedPlayers[nextHostId]) {
+      updatedPlayers[nextHostId] = {
+        ...updatedPlayers[nextHostId],
+        lastSeen: Math.max(updatedPlayers[nextHostId].lastSeen ?? 0, now),
+      };
+    }
 
     rooms[code] = {
       ...existing,
+      players: updatedPlayers,
       hostId: nextHostId,
       hostTransferEvent: buildHostTransferEvent(
         curHost,
-        players[nextHostId],
+        updatedPlayers[nextHostId],
         nextHostId,
         hostMissingOrPermanentBot ? 'left' : 'timeout',
       ),
-      updatedAt: Date.now(),
+      updatedAt: now,
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
+  async transferHost(
+    code: string,
+    hostId: string,
+    targetPlayerId: string,
+  ): Promise<void> {
+    if (!targetPlayerId || targetPlayerId === hostId) return;
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    if (existing.hostId !== hostId) return;
+
+    const now = Date.now();
+    const target = existing.players[targetPlayerId];
+    if (!target || isAutomatedPlayer(target) || isPlayerOffline(target, now)) {
+      return;
+    }
+
+    const updatedPlayers: Record<string, Player> = {
+      ...existing.players,
+      [targetPlayerId]: {
+        ...target,
+        lastSeen: Math.max(target.lastSeen ?? 0, now),
+      },
+    };
+
+    rooms[code] = {
+      ...existing,
+      players: updatedPlayers,
+      hostId: targetPlayerId,
+      hostTransferEvent: buildHostTransferEvent(
+        existing.players[hostId],
+        updatedPlayers[targetPlayerId],
+        targetPlayerId,
+        'manual',
+      ),
+      updatedAt: now,
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
+  async sendChatMessage(code: string, playerId: string, text: string): Promise<void> {
+    const cleanText = text.trim().slice(0, MAX_ROOM_CHAT_LENGTH);
+    if (!cleanText) return;
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    const sender = existing.players[playerId];
+    if (!sender) return;
+
+    const now = Date.now();
+    const nextMessage: RoomChatMessage = {
+      id: `chat_${now}_${Math.random().toString(36).slice(2, 6)}`,
+      playerId,
+      senderName:
+        stripTempBotSuffix(sender.originalName || sender.name) || 'لاعب',
+      senderAvatarId: sender.avatarId,
+      text: cleanText,
+      createdAt: now,
+    };
+
+    rooms[code] = {
+      ...existing,
+      chatMessages: [...(existing.chatMessages ?? []), nextMessage].slice(
+        -MAX_ROOM_CHAT_MESSAGES,
+      ),
+      updatedAt: now,
     };
     this.writeAllRooms(rooms, code);
   }
@@ -9168,8 +9749,11 @@ class LocalRoomService implements RoomService {
     const rooms = this.readAllRooms();
     const existingRaw = rooms[code];
     if (!existingRaw) return;
-    const existing = normalizeRoom(existingRaw);
-    if (existing.hostId !== hostId) return;
+    const rawExisting = normalizeRoom(existingRaw);
+    if (rawExisting.hostId !== hostId) return;
+
+    const startPrep = filterOnlineLobbyPlayersForMatchStart(rawExisting, Date.now());
+    const existing = startPrep.roomForStart;
 
     const resetAllGames = {
       baraGame: null,

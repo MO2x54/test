@@ -1,12 +1,24 @@
 import {
   DEFAULT_FLAGS_SETTINGS,
-  FLAGS_BANK,
+  FLAGS_QUESTIONS_BANK,
+  getFlagQuestionRecordById,
   normalizeFlagsAnswerMode,
   normalizeFlagsCategoryId,
   pickFlagsQuestionDeck,
+  recordToFlagsQuestion,
 } from '../data/flagsData';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { mergeUsedQuizPromptsMap } from './quizDedupe';
+import { getConnectedOrBotPlayerIds } from './playerPresence';
+import { normalizeQuizDifficulty } from './quizDifficulty';
+import {
+  mergeQuizPromptHistory,
+  mergeUsedQuizPromptsMap,
+  normalizeQuizPromptText,
+  readLocalUsedFlagsIdsForRoom,
+  readLocalUsedFlagsPromptsForRoom,
+  writeLocalUsedFlagsIdsForRoom,
+  writeLocalUsedFlagsPromptsForRoom,
+} from './quizDedupe';
 import type {
   BotDifficulty,
   FlagsGameState,
@@ -14,6 +26,7 @@ import type {
   FlagsQuestion,
   FlagsRoundEntry,
   FlagsSettings,
+  GameId,
   Player,
   RoomState,
 } from '../types/game';
@@ -72,15 +85,53 @@ function editDistance(a: string, b: string): number {
   return dp[n];
 }
 
+/**
+ * Resolves the authoritative flag question fields from local data/flags.json by ID.
+ * Falls back to the passed object only for legacy rooms created before the local JSON bank.
+ */
+export function resolveSecretFlagsQuestion(question: FlagsQuestion): FlagsQuestion {
+  const fromBank = getFlagQuestionRecordById(question.id);
+  if (fromBank) {
+    return recordToFlagsQuestion(fromBank, question.roundMode);
+  }
+  return question;
+}
+
+/**
+ * Builds a leak-safe public payload for active question rounds:
+ * Strips answer, aliases, correctIndex, ISO code, capital, continent, and fact
+ * so players cannot inspect room state to see the country before reveal.
+ */
+export function buildMaskedFlagsQuestion(question: FlagsQuestion): FlagsQuestion {
+  return {
+    id: question.id,
+    code: '',
+    nameAr: '',
+    acceptedAliases: [],
+    region: question.region,
+    continent: '',
+    capital: '',
+    difficulty: question.difficulty,
+    roundMode: question.roundMode,
+    options: question.options,
+    correctIndex: -1,
+    fact: '',
+    prompt: question.prompt,
+    categoryLabel: question.categoryLabel,
+    questionType: question.questionType,
+  };
+}
+
 export function isFlagsTextCorrect(
   rawText: string,
   question: FlagsQuestion,
 ): boolean {
+  const secret = resolveSecretFlagsQuestion(question);
   const normalizedInput = normalizeArabicFlagText(rawText);
   if (!normalizedInput) return false;
   const inputNoAl = stripDefiniteArticle(normalizedInput);
 
-  const rawCandidates = [question.nameAr, ...(question.acceptedAliases ?? [])];
+  const rawCandidates = [secret.nameAr, ...(secret.acceptedAliases ?? [])];
   const expanded = new Set<string>();
   for (const cand of rawCandidates) {
     if (!cand) continue;
@@ -143,16 +194,67 @@ export function haveAllActiveFlagsPlayersAnswered(
   answers: Record<string, FlagsPlayerAnswer>,
   roundMode: 'choices' | 'typing',
 ): boolean {
-  const activeIds = Object.keys(players);
+  const activeIds = getConnectedOrBotPlayerIds(players);
   if (activeIds.length === 0) return false;
   return activeIds.every((id) => isValidPlayerAnswer(answers[id], roundMode));
+}
+
+function resolveRoomFlagsAntiRepeat(room: RoomState): {
+  combinedUsedIds: string[];
+  combinedUsedPrompts: string[];
+} {
+  const localIds = readLocalUsedFlagsIdsForRoom(room.code);
+  const combinedUsedIds = Array.from(
+    new Set([...(room.usedFlagIds ?? []), ...localIds]),
+  );
+
+  const localPrompts = readLocalUsedFlagsPromptsForRoom(room.code);
+  const combinedUsedPrompts = mergeQuizPromptHistory(
+    room.usedQuizPrompts?.flags ?? [],
+    localPrompts,
+  );
+
+  return { combinedUsedIds, combinedUsedPrompts };
+}
+
+function persistRoomFlagsAntiRepeat(
+  room: RoomState,
+  nextUsedIds: string[],
+  newPrompts: string[],
+  recycledPrompts: string[],
+): Partial<Record<GameId, string[]>> {
+  const updatedPromptsMap = mergeUsedQuizPromptsMap(
+    room.usedQuizPrompts,
+    'flags',
+    newPrompts,
+    1500,
+    recycledPrompts,
+  );
+
+  const pruneSet = new Set(
+    recycledPrompts.map(normalizeQuizPromptText).filter(Boolean),
+  );
+  const roomLocalPrompts = mergeQuizPromptHistory(
+    readLocalUsedFlagsPromptsForRoom(room.code).filter(
+      (p) => !pruneSet.has(normalizeQuizPromptText(p)),
+    ),
+    [...(updatedPromptsMap.flags ?? []), ...newPrompts],
+  );
+
+  writeLocalUsedFlagsIdsForRoom(room.code, nextUsedIds);
+  writeLocalUsedFlagsPromptsForRoom(room.code, roomLocalPrompts);
+
+  return {
+    ...updatedPromptsMap,
+    flags: roomLocalPrompts,
+  };
 }
 
 export function createFlagsGamePatch(room: RoomState): {
   flagsSettings: FlagsSettings;
   flagsGame: FlagsGameState;
   usedFlagIds: string[];
-  usedQuizPrompts: Partial<Record<import('../types/game').GameId, string[]>>;
+  usedQuizPrompts: Partial<Record<GameId, string[]>>;
   scores: Record<string, number>;
 } {
   const players = room.players ?? {};
@@ -175,49 +277,47 @@ export function createFlagsGamePatch(room: RoomState): {
   const autoAdvanceSec = normalizeAutoAdvanceSec(raw.autoAdvanceSec);
   const category = normalizeFlagsCategoryId(raw.category);
   const answerMode = normalizeFlagsAnswerMode(raw.answerMode);
+  const difficulty = normalizeQuizDifficulty(raw.difficulty);
 
   const settings: FlagsSettings = {
     totalRounds,
     questionDurationSec,
     category,
     answerMode,
+    difficulty,
     speedBonus,
     autoAdvanceSec,
   };
 
-  const priorPrompts = room.usedQuizPrompts?.flags ?? [];
+  const { combinedUsedIds, combinedUsedPrompts } = resolveRoomFlagsAntiRepeat(room);
   const picked = pickFlagsQuestionDeck(
     category,
     totalRounds,
     answerMode,
-    room.usedFlagIds ?? [],
-    priorPrompts,
+    combinedUsedIds,
+    combinedUsedPrompts,
+    difficulty,
   );
-  const deck = picked.deck;
+  const fullDeck = picked.deck;
   const nextUsedIds = picked.nextUsedIds;
 
-  const fallbackFlag = FLAGS_BANK[0];
-  const safeDeck: FlagsQuestion[] =
-    deck.length > 0
-      ? deck
-      : [
-          {
-            id: fallbackFlag.id,
-            code: fallbackFlag.code,
-            nameAr: fallbackFlag.nameAr,
-            acceptedAliases: fallbackFlag.acceptedAliases,
-            region: fallbackFlag.region,
-            continent: fallbackFlag.continent,
-            capital: fallbackFlag.capital,
-            difficulty: fallbackFlag.difficulty,
-            roundMode: 'choices',
-            options: [fallbackFlag.nameAr, 'مصر', 'الإمارات', 'الكويت'],
-            correctIndex: 0,
-            fact: fallbackFlag.fact,
-          },
-        ];
+  const fallbackRecord = FLAGS_QUESTIONS_BANK[0];
+  const safeFullDeck: FlagsQuestion[] =
+    fullDeck.length > 0
+      ? fullDeck
+      : [recordToFlagsQuestion(fallbackRecord, 'choices')];
 
-  const firstQuestion = safeDeck[0];
+  // Store masked leak-safe questions in room state during active gameplay
+  const maskedDeck: FlagsQuestion[] = safeFullDeck.map(buildMaskedFlagsQuestion);
+  const firstQuestion = maskedDeck[0];
+
+  const nextUsedQuizPrompts = persistRoomFlagsAntiRepeat(
+    room,
+    nextUsedIds,
+    safeFullDeck.flatMap((q) => [q.prompt ?? '', q.id]).filter(Boolean),
+    picked.recycledPrompts,
+  );
+
   const now = Date.now();
   const matchScores: Record<string, number> = {};
   const correctCounts: Record<string, number> = {};
@@ -239,7 +339,7 @@ export function createFlagsGamePatch(room: RoomState): {
     flagsSettings: settings,
     flagsGame: {
       roundNumber: 1,
-      totalRounds: safeDeck.length,
+      totalRounds: maskedDeck.length,
       questionDurationSec,
       timerEnabled,
       category,
@@ -247,7 +347,7 @@ export function createFlagsGamePatch(room: RoomState): {
       speedBonus,
       autoAdvanceSec,
       phase: 'question',
-      questionDeck: safeDeck,
+      questionDeck: maskedDeck,
       currentQuestion: firstQuestion,
       questionStartedAt: now,
       questionEndsAt: timerEnabled ? now + questionDurationSec * 1000 : null,
@@ -260,11 +360,7 @@ export function createFlagsGamePatch(room: RoomState): {
       startedAt: now,
     },
     usedFlagIds: nextUsedIds,
-    usedQuizPrompts: mergeUsedQuizPromptsMap(
-      room.usedQuizPrompts,
-      'flags',
-      safeDeck.flatMap((f) => [f.nameAr, f.code]),
-    ),
+    usedQuizPrompts: nextUsedQuizPrompts,
     scores,
   };
 }
@@ -279,7 +375,7 @@ export function resolveFlagsRound(
 
   const players = room.players ?? {};
   const activeIds = getActiveFlagsPlayerIds(players);
-  const question = game.currentQuestion;
+  const secretQuestion = resolveSecretFlagsQuestion(game.currentQuestion);
   const startedAt = game.questionStartedAt ?? game.startedAt;
   const durationMs = Math.max(1000, game.questionDurationSec * 1000);
 
@@ -296,7 +392,7 @@ export function resolveFlagsRound(
 
   for (const pid of activeIds) {
     const answer = game.answers?.[pid];
-    const hasAnswered = isValidPlayerAnswer(answer, question.roundMode);
+    const hasAnswered = isValidPlayerAnswer(answer, secretQuestion.roundMode);
     const optionIndex =
       hasAnswered && typeof answer?.optionIndex === 'number'
         ? answer.optionIndex
@@ -306,15 +402,16 @@ export function resolveFlagsRound(
 
     const isCorrect =
       hasAnswered &&
-      (question.roundMode === 'typing'
+      (secretQuestion.roundMode === 'typing'
         ? typeof answer?.isCorrect === 'boolean'
           ? answer.isCorrect
-          : isFlagsTextCorrect(text ?? '', question)
-        : optionIndex === question.correctIndex);
+          : isFlagsTextCorrect(text ?? '', secretQuestion)
+        : optionIndex === secretQuestion.correctIndex);
 
-    const responseMs = hasAnswered && answer
-      ? Math.max(250, Math.min(durationMs, answer.answeredAt - startedAt))
-      : null;
+    const responseMs =
+      hasAnswered && answer
+        ? Math.max(250, Math.min(durationMs, answer.answeredAt - startedAt))
+        : null;
 
     let pointsEarned = 0;
     let streakAfter = 0;
@@ -375,16 +472,17 @@ export function resolveFlagsRound(
     flagsGame: {
       ...game,
       phase: 'round-results',
+      currentQuestion: secretQuestion,
       questionEndsAt: null,
       roundSummary: {
         roundNumber: game.roundNumber,
-        correctName: question.nameAr,
-        correctCode: question.code,
-        correctIndex: question.correctIndex,
-        capital: question.capital,
-        continent: question.continent,
-        fact: question.fact,
-        roundMode: question.roundMode,
+        correctName: secretQuestion.nameAr,
+        correctCode: secretQuestion.code,
+        correctIndex: secretQuestion.correctIndex,
+        capital: secretQuestion.capital,
+        continent: secretQuestion.continent,
+        fact: secretQuestion.fact,
+        roundMode: secretQuestion.roundMode,
         entries,
         fastestCorrectId,
         correctCount,
@@ -409,16 +507,16 @@ export function applyFlagsAnswer(
   if (!players[playerId]) return { flagsGame: game };
   if (game.answers?.[playerId]) return { flagsGame: game };
 
-  const question = game.currentQuestion;
+  const secretQuestion = resolveSecretFlagsQuestion(game.currentQuestion);
   let answerRecord: FlagsPlayerAnswer;
 
-  if (question.roundMode === 'typing') {
+  if (secretQuestion.roundMode === 'typing') {
     const cleanText = (payload.text ?? '').trim();
     if (!cleanText) return { flagsGame: game };
     answerRecord = {
       optionIndex: null,
       text: cleanText,
-      isCorrect: isFlagsTextCorrect(cleanText, question),
+      isCorrect: isFlagsTextCorrect(cleanText, secretQuestion),
       answeredAt: Date.now(),
     };
   } else {
@@ -428,7 +526,7 @@ export function applyFlagsAnswer(
     }
     answerRecord = {
       optionIndex: idx,
-      isCorrect: idx === question.correctIndex,
+      isCorrect: idx === secretQuestion.correctIndex,
       answeredAt: Date.now(),
     };
   }
@@ -443,7 +541,7 @@ export function applyFlagsAnswer(
     answers: nextAnswers,
   };
 
-  if (haveAllActiveFlagsPlayersAnswered(players, nextAnswers, question.roundMode)) {
+  if (haveAllActiveFlagsPlayersAnswered(players, nextAnswers, secretQuestion.roundMode)) {
     return resolveFlagsRound(room, updatedGame);
   }
 
@@ -462,7 +560,7 @@ export function applyNextFlagsRound(game: FlagsGameState): FlagsGameState {
     };
   }
 
-  const nextQuestion = game.questionDeck[nextRoundNum - 1];
+  const nextQuestion = buildMaskedFlagsQuestion(game.questionDeck[nextRoundNum - 1]);
   const now = Date.now();
   const timerEnabled = game.timerEnabled !== false;
 
@@ -502,23 +600,24 @@ export function chooseFlagsBotAnswer(
   question: FlagsQuestion,
   difficulty: BotDifficulty,
 ): { optionIndex?: number | null; text?: string } {
+  const secret = resolveSecretFlagsQuestion(question);
   const baseAccuracy =
     difficulty === 'hard' ? 0.9 : difficulty === 'medium' ? 0.68 : 0.42;
   const diffMod =
-    question.difficulty === 'easy'
+    secret.difficulty === 'easy'
       ? 0.06
-      : question.difficulty === 'hard'
+      : secret.difficulty === 'hard'
         ? -0.1
         : 0;
   const accuracy = Math.max(0.2, Math.min(0.95, baseAccuracy + diffMod));
   const willAnswerCorrectly = Math.random() < accuracy;
 
-  if (question.roundMode === 'typing') {
+  if (secret.roundMode === 'typing') {
     if (willAnswerCorrectly) {
-      return { text: question.nameAr };
+      return { text: secret.nameAr };
     }
-    const wrongOptions = question.options.filter(
-      (_, idx) => idx !== question.correctIndex,
+    const wrongOptions = secret.options.filter(
+      (_, idx) => idx !== secret.correctIndex,
     );
     const wrongText =
       wrongOptions[Math.floor(Math.random() * wrongOptions.length)] ?? 'دولة أخرى';
@@ -526,9 +625,9 @@ export function chooseFlagsBotAnswer(
   }
 
   if (willAnswerCorrectly) {
-    return { optionIndex: question.correctIndex };
+    return { optionIndex: secret.correctIndex };
   }
-  const wrongIndices = [0, 1, 2, 3].filter((idx) => idx !== question.correctIndex);
+  const wrongIndices = [0, 1, 2, 3].filter((idx) => idx !== secret.correctIndex);
   return {
     optionIndex: wrongIndices[Math.floor(Math.random() * wrongIndices.length)] ?? 0,
   };
@@ -631,6 +730,14 @@ export function applyFlagsHostAdjustEntry(
   );
 
   const nextCorrectCount = nextEntries.filter((e) => e.isCorrect).length;
+  const fastestCorrectEntry =
+    nextEntries
+      .filter((e) => e.isCorrect)
+      .sort(
+        (a, b) =>
+          (a.responseMs ?? Number.MAX_SAFE_INTEGER) -
+          (b.responseMs ?? Number.MAX_SAFE_INTEGER),
+      )[0] ?? null;
 
   return {
     flagsGame: {
@@ -639,6 +746,7 @@ export function applyFlagsHostAdjustEntry(
         ...summary,
         entries: nextEntries,
         correctCount: nextCorrectCount,
+        fastestCorrectId: fastestCorrectEntry?.playerId ?? null,
       },
       matchScores: nextMatchScores,
       correctCounts: nextCorrectCounts,

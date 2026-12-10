@@ -248,7 +248,7 @@ export function CodenamesBoard({
     (myAssignment?.role === 'operative' || activeTeamOperatives.length === 0);
 
   const canEndTurn =
-    game.turnStage === 'guessing' && (canGuess || isHost);
+    game.turnStage === 'guessing' && (canGuess || (isHost && !settings.timerEnabled));
 
   // Close number picker popover on outside click
   useEffect(() => {

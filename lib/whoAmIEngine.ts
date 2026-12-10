@@ -1,13 +1,26 @@
 import {
   DEFAULT_WHO_AM_I_SETTINGS,
+  getWhoAmICharacterById,
   getWhoAmICharacterPool,
   normalizeWhoAmICategoryId,
   WHO_AM_I_CHARACTERS,
 } from '../data/whoAmICharacters';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
-import { filterFreshQuizItems, mergeUsedQuizPromptsMap } from './quizDedupe';
+import { getConnectedOrBotPlayerIds } from './playerPresence';
+import { normalizeQuizDifficulty } from './quizDifficulty';
+import {
+  filterFreshQuizItems,
+  mergeQuizPromptHistory,
+  mergeUsedQuizPromptsMap,
+  normalizeQuizPromptText,
+  readLocalUsedWhoAmIIdsForRoom,
+  readLocalUsedWhoAmIPromptsForRoom,
+  writeLocalUsedWhoAmIIdsForRoom,
+  writeLocalUsedWhoAmIPromptsForRoom,
+} from './quizDedupe';
 import type {
   BotDifficulty,
+  GameId,
   RoomState,
   WhoAmIAnswerValue,
   WhoAmICategoryId,
@@ -22,11 +35,34 @@ import type {
 
 export const WHO_AM_I_MIN_PLAYERS = 2;
 export const WHO_AM_I_MAX_PLAYERS = 16;
-export const WHO_AM_I_MAX_HINTS = 5;
+export const WHO_AM_I_MAX_HINTS = 4;
 export const WHO_AM_I_MAX_GUESSES = 3;
-export const WHO_AM_I_HINT_POINTS = [500, 400, 300, 200, 100] as const;
+export const WHO_AM_I_HINT_POINTS = [400, 300, 200, 100] as const;
 
 const ARABIC_DIACRITICS_RE = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+
+const ARABIC_DIGIT_MAP: Record<string, string> = {
+  '٠': '0',
+  '١': '1',
+  '٢': '2',
+  '٣': '3',
+  '٤': '4',
+  '٥': '5',
+  '٦': '6',
+  '٧': '7',
+  '٨': '8',
+  '٩': '9',
+  '۰': '0',
+  '۱': '1',
+  '۲': '2',
+  '۳': '3',
+  '۴': '4',
+  '۵': '5',
+  '۶': '6',
+  '۷': '7',
+  '۸': '8',
+  '۹': '9',
+};
 
 const GENERIC_TITLE_TOKENS = new Set([
   'ابو',
@@ -44,6 +80,29 @@ const GENERIC_TITLE_TOKENS = new Set([
   'سيد',
   'السيد',
   'كابتن',
+  'كوكب',
+  'مدينه',
+  'نهر',
+  'جبل',
+  'برج',
+  'قصر',
+  'مسجد',
+  'جامع',
+  'قلعه',
+  'مضيق',
+  'بحر',
+  'محيط',
+  'صحراء',
+  'غابه',
+  'جزيره',
+  'امبراطوريه',
+  'حضاره',
+  'دوله',
+  'مملكه',
+  'معركه',
+  'غزوه',
+  'اله',
+  'جهاز',
 ]);
 
 function clampInt(
@@ -65,9 +124,19 @@ function shuffleArray<T>(items: T[]): T[] {
   return arr;
 }
 
+/**
+ * Smart Arabic normalization:
+ * - Unifies أ / إ / آ / ٱ -> ا
+ * - Unifies ة -> ه
+ * - Unifies ى / ئ -> ي, ؤ -> و
+ * - Strips Arabic diacritics & tatweel
+ * - Converts Eastern Arabic numerals -> Western digits
+ * - Trims punctuation & collapses repeated spaces
+ */
 export function normalizeWhoAmIGuessText(raw: string): string {
   return raw
     .trim()
+    .replace(/[٠-٩۰-۹]/g, (ch) => ARABIC_DIGIT_MAP[ch] ?? ch)
     .toLowerCase()
     .replace(ARABIC_DIACRITICS_RE, '')
     .replace(/[أإآٱ]/g, 'ا')
@@ -114,8 +183,43 @@ function levenshteinDistance(a: string, b: string): number {
   return prev[b.length];
 }
 
+/**
+ * Resolves the full authoritative item from the local minAna.json bank by ID,
+ * falling back to the passed object only for legacy/custom entries.
+ */
+export function resolveSecretWhoAmICharacter(
+  character: WhoAmICharacter,
+): WhoAmICharacter {
+  const fromBank = getWhoAmICharacterById(character.id);
+  if (fromBank) return fromBank;
+  return character;
+}
+
+/**
+ * Builds a leak-safe public payload for `playing-turn`:
+ * - Strips `name` (answer) and `aliases` (acceptedAnswers) completely
+ * - Includes ONLY clues revealed so far (1..WHO_AM_I_MAX_HINTS)
+ */
+export function buildMaskedWhoAmICharacter(
+  fullCharacter: WhoAmICharacter,
+  revealedHintsCount: number,
+): WhoAmICharacter {
+  const safeCount = Math.max(
+    1,
+    Math.min(WHO_AM_I_MAX_HINTS, Math.round(revealedHintsCount)),
+  );
+  return {
+    id: fullCharacter.id,
+    category: fullCharacter.category,
+    name: '',
+    aliases: [],
+    hints: fullCharacter.hints.slice(0, safeCount),
+  };
+}
+
 export function calculateWhoAmIHintPoints(revealedHintsCount: number): number {
-  const clampedIdx = Math.max(1, Math.min(WHO_AM_I_MAX_HINTS, Math.round(revealedHintsCount))) - 1;
+  const clampedIdx =
+    Math.max(1, Math.min(WHO_AM_I_MAX_HINTS, Math.round(revealedHintsCount))) - 1;
   return WHO_AM_I_HINT_POINTS[clampedIdx] ?? 100;
 }
 
@@ -127,15 +231,24 @@ export function evaluateWhoAmIGuess(
   rawGuess: string,
   character: WhoAmICharacter,
 ): 'correct' | 'close' | 'wrong' {
+  const secret = resolveSecretWhoAmICharacter(character);
   const guessNorm = normalizeWhoAmIGuessText(rawGuess);
   if (!guessNorm) return 'wrong';
   const guessClean = stripAlFromTokens(guessNorm);
-  const candidates = [character.name, ...(character.aliases ?? [])]
+  const guessCompact = guessClean.replace(/\s+/g, '');
+
+  const candidates = [secret.name, ...(secret.aliases ?? [])]
     .map(normalizeWhoAmIGuessText)
     .filter(Boolean);
 
   for (const cand of candidates) {
-    if (guessNorm === cand || guessClean === stripAlFromTokens(cand)) {
+    const candClean = stripAlFromTokens(cand);
+    const candCompact = candClean.replace(/\s+/g, '');
+    if (
+      guessNorm === cand ||
+      guessClean === candClean ||
+      (guessCompact.length >= 4 && guessCompact === candCompact)
+    ) {
       return 'correct';
     }
   }
@@ -156,12 +269,12 @@ export function evaluateWhoAmIGuess(
     if (guessClean.length >= 3 && maxLen >= 4) {
       const dist = levenshteinDistance(guessClean, candClean);
       const similarity = 1 - dist / maxLen;
-      if (dist <= 2 || similarity >= 0.62) {
+      if (dist <= 2 || similarity >= 0.65) {
         return 'close';
       }
     }
 
-    // Meaningful token overlap (e.g. "ميسي" for "ليونيل ميسي" if not already alias, or typo on surname)
+    // Meaningful token overlap (e.g., surname or close typo)
     for (const gt of guessTokens) {
       for (const ct of candTokens) {
         if (gt === ct) return 'close';
@@ -187,14 +300,15 @@ export function isWhoAmISpoilerText(
   rawText: string,
   character: WhoAmICharacter,
 ): boolean {
+  const secret = resolveSecretWhoAmICharacter(character);
   const cleanText = stripAlFromTokens(normalizeWhoAmIGuessText(rawText));
   if (!cleanText || cleanText.length < 2) return false;
 
-  if (evaluateWhoAmIGuess(rawText, character) !== 'wrong') {
+  if (evaluateWhoAmIGuess(rawText, secret) !== 'wrong') {
     return true;
   }
 
-  const candidates = [character.name, ...(character.aliases ?? [])]
+  const candidates = [secret.name, ...(secret.aliases ?? [])]
     .map((v) => stripAlFromTokens(normalizeWhoAmIGuessText(v)))
     .filter(Boolean);
 
@@ -222,8 +336,14 @@ export function pickRandomWhoAmICharacter(
   category: WhoAmICategoryId,
   usedIds: string[],
   excludePrompts?: string[],
-): { character: WhoAmICharacter; nextUsedIds: string[] } {
-  const pool = getWhoAmICharacterPool(category);
+  difficulty: import('../types/game').QuizDifficulty = 'random',
+): {
+  character: WhoAmICharacter;
+  nextUsedIds: string[];
+  recycledPool: boolean;
+  recycledPrompts: string[];
+} {
+  const pool = getWhoAmICharacterPool(category, difficulty);
   const safePool = pool.length > 0 ? pool : WHO_AM_I_CHARACTERS;
   const usedSet = new Set(usedIds);
   const unusedById = safePool.filter((c) => !usedSet.has(c.id));
@@ -232,19 +352,39 @@ export function pickRandomWhoAmICharacter(
     freshByBoth.length > 0
       ? freshByBoth
       : filterFreshQuizItems(safePool, excludePrompts, (c) => c.name);
-  const candidates =
-    freshByPrompt.length > 0
-      ? freshByPrompt
-      : unusedById.length > 0
-        ? unusedById
-        : safePool;
+
+  let candidates: WhoAmICharacter[];
+  let recycledPool = false;
+
+  if (freshByBoth.length > 0) {
+    candidates = freshByBoth;
+  } else if (unusedById.length > 0) {
+    candidates = unusedById;
+  } else if (freshByPrompt.length > 0) {
+    candidates = freshByPrompt;
+    recycledPool = true;
+  } else {
+    candidates = safePool;
+    recycledPool = true;
+  }
+
   const chosen =
     candidates[Math.floor(Math.random() * candidates.length)] ?? safePool[0];
-  const baseUsed = unusedById.length > 0 ? usedIds : [];
+
+  const poolIdSet = new Set(safePool.map((c) => c.id));
+  const baseUsed = recycledPool
+    ? usedIds.filter((id) => !poolIdSet.has(id))
+    : usedIds;
+
   const nextUsedIds = Array.from(new Set([...baseUsed, chosen.id])).slice(
-    -WHO_AM_I_CHARACTERS.length,
+    -Math.max(WHO_AM_I_CHARACTERS.length, 500),
   );
-  return { character: chosen, nextUsedIds };
+
+  const recycledPrompts = recycledPool
+    ? safePool.map((c) => c.name)
+    : [];
+
+  return { character: chosen, nextUsedIds, recycledPool, recycledPrompts };
 }
 
 export function canActorControlWhoAmITurn(
@@ -255,6 +395,64 @@ export function canActorControlWhoAmITurn(
   return room.hostId === actorId;
 }
 
+function resolveRoomWhoAmIAntiRepeat(
+  room: RoomState,
+  extraUsedIds: string[] = [],
+): {
+  combinedUsedIds: string[];
+  combinedUsedPrompts: string[];
+} {
+  const localIds = readLocalUsedWhoAmIIdsForRoom(room.code);
+  const combinedUsedIds = Array.from(
+    new Set([
+      ...(room.usedWhoAmICharacterIds ?? []),
+      ...extraUsedIds,
+      ...localIds,
+    ]),
+  );
+
+  const localPrompts = readLocalUsedWhoAmIPromptsForRoom(room.code);
+  const combinedUsedPrompts = mergeQuizPromptHistory(
+    room.usedQuizPrompts?.['who-am-i'] ?? [],
+    localPrompts,
+  );
+
+  return { combinedUsedIds, combinedUsedPrompts };
+}
+
+function persistRoomWhoAmIAntiRepeat(
+  room: RoomState,
+  nextUsedIds: string[],
+  newPrompt: string,
+  recycledPrompts: string[],
+): Partial<Record<GameId, string[]>> {
+  const updatedPromptsMap = mergeUsedQuizPromptsMap(
+    room.usedQuizPrompts,
+    'who-am-i',
+    [newPrompt],
+    1500,
+    recycledPrompts,
+  );
+
+  const pruneSet = new Set(
+    recycledPrompts.map(normalizeQuizPromptText).filter(Boolean),
+  );
+  const roomLocalPrompts = mergeQuizPromptHistory(
+    readLocalUsedWhoAmIPromptsForRoom(room.code).filter(
+      (p) => !pruneSet.has(normalizeQuizPromptText(p)),
+    ),
+    [...(updatedPromptsMap['who-am-i'] ?? []), newPrompt],
+  );
+
+  writeLocalUsedWhoAmIIdsForRoom(room.code, nextUsedIds);
+  writeLocalUsedWhoAmIPromptsForRoom(room.code, roomLocalPrompts);
+
+  return {
+    ...updatedPromptsMap,
+    'who-am-i': roomLocalPrompts,
+  };
+}
+
 export function createWhoAmIGamePatch(
   room: RoomState,
   overrideSettings?: WhoAmISettings,
@@ -262,7 +460,7 @@ export function createWhoAmIGamePatch(
   whoAmISettings: WhoAmISettings;
   whoAmIGame: WhoAmIGameState;
   usedWhoAmICharacterIds: string[];
-  usedQuizPrompts: Partial<Record<import('../types/game').GameId, string[]>>;
+  usedQuizPrompts: Partial<Record<GameId, string[]>>;
   scores: Record<string, number>;
 } {
   const playerIds = Object.keys(room.players ?? {});
@@ -288,6 +486,7 @@ export function createWhoAmIGamePatch(
       DEFAULT_WHO_AM_I_SETTINGS.turnDurationSec,
     ),
     category: normalizeWhoAmICategoryId(rawSettings.category),
+    difficulty: normalizeQuizDifficulty(rawSettings.difficulty),
     speedBonus:
       typeof rawSettings.speedBonus === 'boolean' ? rawSettings.speedBonus : true,
     autoAdvanceSec: normalizeAutoAdvanceSec(rawSettings.autoAdvanceSec),
@@ -300,9 +499,19 @@ export function createWhoAmIGamePatch(
     (_, i) => orderedIds[i % orderedIds.length],
   );
 
-  const usedRoomIds = room.usedWhoAmICharacterIds ?? [];
-  const priorPrompts = room.usedQuizPrompts?.['who-am-i'] ?? [];
-  const picked = pickRandomWhoAmICharacter(settings.category, usedRoomIds, priorPrompts);
+  const { combinedUsedIds, combinedUsedPrompts } = resolveRoomWhoAmIAntiRepeat(room);
+  const picked = pickRandomWhoAmICharacter(
+    settings.category,
+    combinedUsedIds,
+    combinedUsedPrompts,
+    settings.difficulty,
+  );
+  const nextUsedQuizPrompts = persistRoomWhoAmIAntiRepeat(
+    room,
+    picked.nextUsedIds,
+    picked.character.name,
+    picked.recycledPrompts,
+  );
 
   const matchScores: Record<string, number> = {};
   const solvedCountByPlayer: Record<string, number> = {};
@@ -322,12 +531,13 @@ export function createWhoAmIGamePatch(
     roundsPerPlayer: settings.roundsPerPlayer,
     turnDurationSec: settings.turnDurationSec,
     category: settings.category,
+    difficulty: settings.difficulty,
     speedBonus: settings.speedBonus,
     autoAdvanceSec: settings.autoAdvanceSec,
     turnOrder,
     turnIndex: 0,
     activePlayerId: '',
-    currentCharacter: picked.character,
+    currentCharacter: buildMaskedWhoAmICharacter(picked.character, 1),
     revealedHintsCount: 1,
     nextHintAt: timerEnabled ? now + intervalSec * 1000 : null,
     guesses: [],
@@ -347,9 +557,7 @@ export function createWhoAmIGamePatch(
     whoAmISettings: settings,
     whoAmIGame: game,
     usedWhoAmICharacterIds: picked.nextUsedIds,
-    usedQuizPrompts: mergeUsedQuizPromptsMap(room.usedQuizPrompts, 'who-am-i', [
-      picked.character.name,
-    ]),
+    usedQuizPrompts: nextUsedQuizPrompts,
     scores: nextRoomScores,
   };
 }
@@ -366,25 +574,32 @@ export function applyWhoAmIRevealHint(
 
   const now = Date.now();
   const isHost = room.hostId === actorId;
+  const timerActive = game.turnEndsAt !== null && room.timerEnabled !== false;
   const dueAuto =
     typeof game.nextHintAt === 'number' && now >= game.nextHintAt;
 
   if (forceManual) {
-    if (!isHost) return game;
-  } else if (!dueAuto && !isHost) {
+    // Only permit manual hint reveal when timer is off (no mid-timer host advantage)
+    if (!isHost || timerActive) return game;
+  } else if (!dueAuto && (!isHost || timerActive)) {
     return game;
   }
 
-  const nextCount = Math.min(WHO_AM_I_MAX_HINTS, Math.max(1, game.revealedHintsCount) + 1);
+  const nextCount = Math.min(
+    WHO_AM_I_MAX_HINTS,
+    Math.max(1, game.revealedHintsCount) + 1,
+  );
   const intervalSec = computeWhoAmIHintIntervalSec(game.turnDurationSec);
-  const timerActive = game.turnEndsAt !== null && room.timerEnabled !== false;
   const nextHintAt =
     nextCount < WHO_AM_I_MAX_HINTS && timerActive
       ? now + intervalSec * 1000
       : null;
 
+  const secretChar = resolveSecretWhoAmICharacter(game.currentCharacter);
+
   return {
     ...game,
+    currentCharacter: buildMaskedWhoAmICharacter(secretChar, nextCount),
     revealedHintsCount: nextCount,
     nextHintAt,
   };
@@ -394,7 +609,7 @@ export function haveAllActiveWhoAmIPlayersExhaustedGuesses(
   room: RoomState,
   game: WhoAmIGameState,
 ): boolean {
-  const activeIds = Object.keys(room.players ?? {});
+  const activeIds = getConnectedOrBotPlayerIds(room.players ?? {});
   if (activeIds.length === 0) return false;
   return activeIds.every(
     (pid) =>
@@ -411,11 +626,15 @@ export function finalizeWhoAmITurn(
   whoAmIGame: WhoAmIGameState;
   scores: Record<string, number>;
 } {
+  const secretChar = resolveSecretWhoAmICharacter(game.currentCharacter);
   const resolvedWinnerId = reason === 'guessed' && winnerId ? winnerId : null;
   const solved = Boolean(resolvedWinnerId);
   const now = Date.now();
   const elapsedSec = game.turnStartedAt
-    ? Math.max(1, Math.min(game.turnDurationSec, Math.round((now - game.turnStartedAt) / 1000)))
+    ? Math.max(
+        1,
+        Math.min(game.turnDurationSec, Math.round((now - game.turnStartedAt) / 1000)),
+      )
     : game.turnDurationSec;
 
   const hintsUsed = Math.max(1, Math.min(WHO_AM_I_MAX_HINTS, game.revealedHintsCount));
@@ -442,9 +661,9 @@ export function finalizeWhoAmITurn(
     turnNumber: game.turnIndex + 1,
     playerId: resolvedWinnerId ?? '',
     winnerId: resolvedWinnerId,
-    characterId: game.currentCharacter.id,
-    characterName: game.currentCharacter.name,
-    category: game.currentCharacter.category,
+    characterId: secretChar.id,
+    characterName: secretChar.name,
+    category: secretChar.category,
     solved,
     reason,
     hintsUsed,
@@ -453,10 +672,20 @@ export function finalizeWhoAmITurn(
     pointsEarned,
   };
 
+  // Reveal answer & all 4 clues ONLY when transitioning to turn-summary
+  const revealedCharacter: WhoAmICharacter = {
+    id: secretChar.id,
+    category: secretChar.category,
+    name: secretChar.name,
+    aliases: [],
+    hints: secretChar.hints.slice(0, WHO_AM_I_MAX_HINTS),
+  };
+
   return {
     whoAmIGame: {
       ...game,
       phase: 'turn-summary',
+      currentCharacter: revealedCharacter,
       nextHintAt: null,
       turnSummary: summary,
       matchScores: nextMatchScores,
@@ -493,7 +722,8 @@ export function applyWhoAmIGuess(
     return { whoAmIGame: game, scores: room.scores ?? {}, outcome: 'ignored' };
   }
 
-  const evalResult = evaluateWhoAmIGuess(clean, game.currentCharacter);
+  const secretChar = resolveSecretWhoAmICharacter(game.currentCharacter);
+  const evalResult = evaluateWhoAmIGuess(clean, secretChar);
   const entry: WhoAmIGuessEntry = {
     id: `wg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     playerId: actorId,
@@ -551,9 +781,10 @@ export function applyWhoAmIChatMessage(
     return { whoAmIGame: game, outcome: 'ignored' };
   }
 
+  const secretChar = resolveSecretWhoAmICharacter(game.currentCharacter);
   if (
     game.phase === 'playing-turn' &&
-    isWhoAmISpoilerText(clean, game.currentCharacter)
+    isWhoAmISpoilerText(clean, secretChar)
   ) {
     return { whoAmIGame: game, outcome: 'blocked-spoiler' };
   }
@@ -609,7 +840,7 @@ export function advanceWhoAmITurn(
 ): {
   whoAmIGame: WhoAmIGameState;
   usedWhoAmICharacterIds: string[];
-  usedQuizPrompts: Partial<Record<import('../types/game').GameId, string[]>>;
+  usedQuizPrompts: Partial<Record<GameId, string[]>>;
 } {
   const nextIndex = game.turnIndex + 1;
   if (nextIndex >= game.turnOrder.length) {
@@ -625,23 +856,24 @@ export function advanceWhoAmITurn(
     };
   }
 
-  const combinedUsed = Array.from(
-    new Set([
-      ...(room.usedWhoAmICharacterIds ?? []),
-      ...(game.usedCharacterIds ?? []),
-    ]),
+  const { combinedUsedIds, combinedUsedPrompts } = resolveRoomWhoAmIAntiRepeat(
+    room,
+    game.usedCharacterIds ?? [],
   );
-  const priorPrompts = room.usedQuizPrompts?.['who-am-i'] ?? [];
-  const rawCustomChar = game.customCharacters?.[nextIndex];
-  const validCustomChar = rawCustomChar
-    ? filterFreshQuizItems([rawCustomChar], priorPrompts, (c) => c.name)[0]
-    : undefined;
-  const picked = validCustomChar
-    ? {
-        character: validCustomChar,
-        nextUsedIds: room.usedWhoAmICharacterIds ?? combinedUsed,
-      }
-    : pickRandomWhoAmICharacter(game.category, combinedUsed, priorPrompts);
+
+  const picked = pickRandomWhoAmICharacter(
+    game.category,
+    combinedUsedIds,
+    combinedUsedPrompts,
+    game.difficulty,
+  );
+  const nextUsedQuizPrompts = persistRoomWhoAmIAntiRepeat(
+    room,
+    picked.nextUsedIds,
+    picked.character.name,
+    picked.recycledPrompts,
+  );
+
   const now = Date.now();
   const timerEnabled = room.timerEnabled !== false;
   const intervalSec = computeWhoAmIHintIntervalSec(game.turnDurationSec);
@@ -651,7 +883,7 @@ export function advanceWhoAmITurn(
     phase: 'playing-turn',
     turnIndex: nextIndex,
     activePlayerId: '',
-    currentCharacter: picked.character,
+    currentCharacter: buildMaskedWhoAmICharacter(picked.character, 1),
     revealedHintsCount: 1,
     nextHintAt: timerEnabled ? now + intervalSec * 1000 : null,
     guesses: [],
@@ -667,9 +899,7 @@ export function advanceWhoAmITurn(
   return {
     whoAmIGame: nextGame,
     usedWhoAmICharacterIds: picked.nextUsedIds,
-    usedQuizPrompts: mergeUsedQuizPromptsMap(room.usedQuizPrompts, 'who-am-i', [
-      picked.character.name,
-    ]),
+    usedQuizPrompts: nextUsedQuizPrompts,
   };
 }
 
@@ -685,6 +915,8 @@ export function chooseWhoAmIBotGuess(
   if (attemptsUsed >= WHO_AM_I_MAX_GUESSES) {
     return { shouldGuessNow: false, text: '' };
   }
+
+  const secret = resolveSecretWhoAmICharacter(character);
 
   // Deterministic per-bot stagger so bots don't guess instantly on frame 0
   let hash = 0;
@@ -705,8 +937,8 @@ export function chooseWhoAmIBotGuess(
     difficulty === 'hard'
       ? Math.min(2, attemptsUsed + 1)
       : difficulty === 'medium'
-        ? Math.min(4, attemptsUsed + 2)
-        : Math.min(5, attemptsUsed + 3);
+        ? Math.min(3, attemptsUsed + 2)
+        : Math.min(WHO_AM_I_MAX_HINTS, attemptsUsed + 3);
 
   if (elapsedMs < targetElapsed && revealedHintsCount < minHints) {
     return { shouldGuessNow: false, text: '' };
@@ -726,19 +958,19 @@ export function chooseWhoAmIBotGuess(
           : 0.08;
 
   if (Math.random() < solveProb) {
-    return { shouldGuessNow: true, text: character.name };
+    return { shouldGuessNow: true, text: secret.name };
   }
 
   const usedNorm = new Set(usedGuessTexts.map(normalizeWhoAmIGuessText));
-  const decoys = getWhoAmICharacterPool(character.category).filter(
+  const decoys = getWhoAmICharacterPool(secret.category).filter(
     (c) =>
-      c.id !== character.id &&
+      c.id !== secret.id &&
       !usedNorm.has(normalizeWhoAmIGuessText(c.name)),
   );
   const pick =
     decoys[Math.floor(Math.random() * decoys.length)] ??
-    WHO_AM_I_CHARACTERS.find((c) => c.id !== character.id) ??
-    character;
+    WHO_AM_I_CHARACTERS.find((c) => c.id !== secret.id) ??
+    secret;
 
   return { shouldGuessNow: true, text: pick.name };
 }
@@ -747,8 +979,9 @@ export function chooseWhoAmIBotStep(
   game: WhoAmIGameState,
   difficulty: BotDifficulty,
 ): { type: 'reveal-hint' | 'guess'; text?: string } {
+  const secret = resolveSecretWhoAmICharacter(game.currentCharacter);
   const res = chooseWhoAmIBotGuess(
-    game.currentCharacter,
+    secret,
     difficulty,
     game.revealedHintsCount,
     0,
@@ -756,7 +989,7 @@ export function chooseWhoAmIBotStep(
     game.guesses.map((g) => g.text),
     'bot',
   );
-  return { type: 'guess', text: res.text || game.currentCharacter.name };
+  return { type: 'guess', text: res.text || secret.name };
 }
 
 // Keep unused type reference clean if caller inspects Q types

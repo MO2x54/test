@@ -1,3 +1,4 @@
+import { isPlayerOffline } from './playerPresence';
 import type {
   BotDifficulty,
   MafiaDayDurationOption,
@@ -140,11 +141,23 @@ export function checkMafiaWinCondition(
   return null;
 }
 
+function getAliveOnlineOrBotPlayers(
+  roomPlayers: Record<string, Player>,
+  game: MafiaGameState,
+): string[] {
+  const alive = getAliveConnectedPlayers(roomPlayers, game);
+  const online = alive.filter((id) => {
+    const p = roomPlayers[id];
+    return Boolean(p && (p.isBot || !isPlayerOffline(p)));
+  });
+  return online.length > 0 ? online : alive;
+}
+
 export function haveAllActiveNightRolesActed(
   roomPlayers: Record<string, Player>,
   game: MafiaGameState,
 ): boolean {
-  const alive = getAliveConnectedPlayers(roomPlayers, game);
+  const alive = getAliveOnlineOrBotPlayers(roomPlayers, game);
   const aliveMafia = alive.filter((id) => game.roles[id] === 'mafia');
   const aliveDoctor = alive.find((id) => game.roles[id] === 'doctor');
   const aliveDetective = alive.find((id) => game.roles[id] === 'detective');
@@ -171,7 +184,7 @@ export function haveAllAliveDayPlayersVoted(
   roomPlayers: Record<string, Player>,
   game: MafiaGameState,
 ): boolean {
-  const alive = getAliveConnectedPlayers(roomPlayers, game);
+  const alive = getAliveOnlineOrBotPlayers(roomPlayers, game);
   if (alive.length === 0) return true;
   return alive.every((id) => {
     const vote = game.dayVotes[id];

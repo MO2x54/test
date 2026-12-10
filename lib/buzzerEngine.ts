@@ -7,6 +7,7 @@ import {
 } from '../data/bellQuestions';
 import { DEFAULT_BUZZER_SETTINGS } from '../data/triviaQuestions';
 import { normalizeAutoAdvanceSec } from './autoAdvance';
+import { normalizeQuizDifficulty } from './quizDifficulty';
 import {
   mergeQuizPromptHistory,
   normalizeQuizPromptText,
@@ -332,11 +333,13 @@ export function createBuzzerGamePatch(room: RoomState): {
   const autoAdvanceSec = normalizeAutoAdvanceSec(raw.autoAdvanceSec);
   const category = normalizeSharedQuizCategoryId(raw.category);
   const answerMode = normalizeBuzzerAnswerMode(raw.answerMode);
+  const difficulty = normalizeQuizDifficulty(raw.difficulty);
   const settings: BuzzerSettings = {
     totalRounds,
     answerDurationSec,
     category,
     answerMode,
+    difficulty,
     speedBonus,
     autoAdvanceSec,
   };
@@ -360,6 +363,7 @@ export function createBuzzerGamePatch(room: RoomState): {
     totalRounds,
     combinedUsedIds,
     priorPrompts,
+    difficulty,
   );
   const nextUsedIds = picked.nextUsedIds;
   writeLocalUsedBuzzerIdsForRoom(room.code, nextUsedIds);
@@ -935,8 +939,8 @@ export function applyBuzzerHostJudgeAttempt(
     return { buzzerGame: game, scores: room.scores ?? {} };
   }
 
-  const attempts = [...(game.attempts ?? [])];
-  const idx = attempts.findIndex((a) => a.id === attemptId);
+  const prevAttempts = [...(game.attempts ?? [])];
+  const idx = prevAttempts.findIndex((a) => a.id === attemptId);
   if (idx === -1) {
     return { buzzerGame: game, scores: room.scores ?? {} };
   }
@@ -946,12 +950,27 @@ export function applyBuzzerHostJudgeAttempt(
     return { buzzerGame: game, scores: room.scores ?? {} };
   }
 
-  const target = attempts[idx];
+  const target = prevAttempts[idx];
   if (target.outcome === 'left' || !target.submittedText?.trim()) {
     return { buzzerGame: game, scores: room.scores ?? {} };
   }
 
-  const pid = target.playerId;
+  // No-op guards
+  if (
+    decision === 'accept' &&
+    target.outcome === 'correct' &&
+    (target.hostOverride === 'accepted' || !target.hostOverride)
+  ) {
+    return { buzzerGame: game, scores: room.scores ?? {} };
+  }
+  if (
+    decision === 'reject' &&
+    target.outcome === 'wrong' &&
+    target.hostOverride === 'rejected'
+  ) {
+    return { buzzerGame: game, scores: room.scores ?? {} };
+  }
+
   const nextMatchScores: Record<string, number> = { ...(game.matchScores ?? {}) };
   const nextCorrectBuzzes: Record<string, number> = { ...(game.correctBuzzes ?? {}) };
   const nextStealsCount: Record<string, number> = { ...(game.stealsCount ?? {}) };
@@ -963,96 +982,94 @@ export function applyBuzzerHostJudgeAttempt(
   );
   const prevSummary = game.roundSummary;
 
-  if (decision === 'accept') {
-    if (
-      (target.outcome === 'correct' && target.hostOverride === 'accepted') ||
-      (target.outcome === 'correct' && !target.hostOverride)
-    ) {
-      return { buzzerGame: game, scores: nextRoomScores };
-    }
-
-    const baseAward = target.isSteal
-      ? BUZZER_STEAL_BASE_POINTS
-      : BUZZER_CORRECT_BASE_POINTS;
-    const oldDelta = target.pointsDelta ?? 0;
-    const scoreDiff = baseAward - oldDelta;
-
-    nextMatchScores[pid] = (nextMatchScores[pid] ?? 0) + scoreDiff;
-    nextRoomScores[pid] = Math.max(0, (nextRoomScores[pid] ?? 0) + scoreDiff);
-    nextCorrectBuzzes[pid] = (nextCorrectBuzzes[pid] ?? 0) + 1;
-    if (target.isSteal) {
-      nextStealsCount[pid] = (nextStealsCount[pid] ?? 0) + 1;
-    }
-
-    attempts[idx] = {
-      ...target,
-      outcome: 'correct',
-      pointsDelta: baseAward,
-      hostOverride: 'accepted',
+  // Step 1: Apply host decision to target attempt outcome & hostOverride
+  const updatedAttempts = prevAttempts.map((att, i) => {
+    if (i !== idx) return { ...att };
+    return {
+      ...att,
+      outcome: decision === 'accept' ? ('correct' as const) : ('wrong' as const),
+      hostOverride: decision === 'accept' ? ('accepted' as const) : ('rejected' as const),
     };
+  });
+
+  // Step 2: Determine the fastest (earliest) correct attempt among all attempts
+  const correctAttemptsSorted = updatedAttempts
+    .filter((a) => a.outcome === 'correct')
+    .sort((a, b) => a.createdAt - b.createdAt);
+  const fastestCorrect = correctAttemptsSorted[0] ?? null;
+
+  // Step 3: Reconcile each attempt's pointsDelta, correctBuzzes, and stealsCount accurately & reversibly
+  const finalAttempts = updatedAttempts.map((att, i) => {
+    const prev = prevAttempts[i];
+    const prevDelta = prev.pointsDelta ?? 0;
+    const wasPrevAwardedWinner = prev.outcome === 'correct' && prevDelta > 0;
+
+    let desiredDelta = prevDelta;
+    let isNowAwardedWinner = false;
+
+    if (att.outcome === 'left') {
+      desiredDelta = 0;
+    } else if (att.outcome === 'timeout' || att.outcome === 'wrong') {
+      desiredDelta = -BUZZER_WRONG_PENALTY;
+    } else if (att.outcome === 'correct') {
+      if (fastestCorrect && att.id === fastestCorrect.id) {
+        isNowAwardedWinner = true;
+        // Preserve originally earned speed-bonused points if this attempt already won; otherwise award base points
+        if (wasPrevAwardedWinner && prevDelta > 0) {
+          desiredDelta = prevDelta;
+        } else {
+          const isTrueSteal = att.isSteal && i > 0;
+          desiredDelta = isTrueSteal
+            ? BUZZER_STEAL_BASE_POINTS
+            : BUZZER_CORRECT_BASE_POINTS;
+        }
+      } else {
+        // Valid answer, but a faster player already answered correctly — no penalty and no duplicate round win
+        desiredDelta = 0;
+      }
+    }
+
+    const scoreDiff = desiredDelta - prevDelta;
+    if (scoreDiff !== 0) {
+      nextMatchScores[att.playerId] = (nextMatchScores[att.playerId] ?? 0) + scoreDiff;
+      nextRoomScores[att.playerId] = Math.max(
+        0,
+        (nextRoomScores[att.playerId] ?? 0) + scoreDiff,
+      );
+    }
+
+    if (isNowAwardedWinner && !wasPrevAwardedWinner) {
+      nextCorrectBuzzes[att.playerId] = (nextCorrectBuzzes[att.playerId] ?? 0) + 1;
+      if (att.isSteal && i > 0) {
+        nextStealsCount[att.playerId] = (nextStealsCount[att.playerId] ?? 0) + 1;
+      }
+    } else if (!isNowAwardedWinner && wasPrevAwardedWinner) {
+      nextCorrectBuzzes[att.playerId] = Math.max(
+        0,
+        (nextCorrectBuzzes[att.playerId] ?? 0) - 1,
+      );
+      if (prev.isSteal) {
+        nextStealsCount[att.playerId] = Math.max(
+          0,
+          (nextStealsCount[att.playerId] ?? 0) - 1,
+        );
+      }
+    }
 
     return {
-      buzzerGame: {
-        ...game,
-        attempts,
-        matchScores: nextMatchScores,
-        correctBuzzes: nextCorrectBuzzes,
-        stealsCount: nextStealsCount,
-        roundSummary: {
-          roundNumber: game.roundNumber,
-          questionType: reveal.questionType,
-          correctIndex: prevSummary?.correctIndex ?? reveal.correctIndex,
-          correctOptionText:
-            prevSummary?.correctOptionText ?? reveal.correctOptionText,
-          ...(reveal.acceptedAnswers
-            ? { acceptedAnswers: reveal.acceptedAnswers }
-            : {}),
-          explanation: prevSummary?.explanation ?? '',
-          winnerId: prevSummary?.winnerId ?? pid,
-          wasSteal: prevSummary?.winnerId ? prevSummary.wasSteal : target.isSteal,
-          reason: 'answered',
-          attempts,
-          pointsDelta: aggregateRoundPointsDelta(attempts),
-        },
-      },
-      scores: nextRoomScores,
+      ...att,
+      pointsDelta: desiredDelta,
     };
-  }
+  });
 
-  // decision === 'reject'
-  if (target.outcome === 'wrong' && target.hostOverride === 'rejected') {
-    return { buzzerGame: game, scores: nextRoomScores };
-  }
-
-  const newDelta = -BUZZER_WRONG_PENALTY;
-  const oldDelta = target.pointsDelta ?? 0;
-  const scoreDiff = newDelta - oldDelta;
-
-  if (target.outcome === 'correct') {
-    nextCorrectBuzzes[pid] = Math.max(0, (nextCorrectBuzzes[pid] ?? 0) - 1);
-    if (target.isSteal) {
-      nextStealsCount[pid] = Math.max(0, (nextStealsCount[pid] ?? 0) - 1);
-    }
-  }
-
-  if (scoreDiff !== 0) {
-    nextMatchScores[pid] = (nextMatchScores[pid] ?? 0) + scoreDiff;
-    nextRoomScores[pid] = Math.max(0, (nextRoomScores[pid] ?? 0) + scoreDiff);
-  }
-
-  attempts[idx] = {
-    ...target,
-    outcome: 'wrong',
-    pointsDelta: newDelta,
-    hostOverride: 'rejected',
-  };
-
-  const remainingCorrect = attempts.find((a) => a.outcome === 'correct') ?? null;
+  const fastestIndex = fastestCorrect
+    ? finalAttempts.findIndex((a) => a.id === fastestCorrect.id)
+    : -1;
 
   return {
     buzzerGame: {
       ...game,
-      attempts,
+      attempts: finalAttempts,
       matchScores: nextMatchScores,
       correctBuzzes: nextCorrectBuzzes,
       stealsCount: nextStealsCount,
@@ -1066,11 +1083,11 @@ export function applyBuzzerHostJudgeAttempt(
           ? { acceptedAnswers: reveal.acceptedAnswers }
           : {}),
         explanation: prevSummary?.explanation ?? '',
-        winnerId: remainingCorrect ? remainingCorrect.playerId : null,
-        wasSteal: remainingCorrect ? remainingCorrect.isSteal : false,
-        reason: remainingCorrect ? 'answered' : 'all-missed',
-        attempts,
-        pointsDelta: aggregateRoundPointsDelta(attempts),
+        winnerId: fastestCorrect ? fastestCorrect.playerId : null,
+        wasSteal: fastestCorrect ? fastestCorrect.isSteal && fastestIndex > 0 : false,
+        reason: fastestCorrect ? 'answered' : 'all-missed',
+        attempts: finalAttempts,
+        pointsDelta: aggregateRoundPointsDelta(finalAttempts),
       },
     },
     scores: nextRoomScores,
