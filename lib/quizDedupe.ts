@@ -69,6 +69,11 @@ export const LOCAL_USED_WHO_AM_I_PROMPTS_BY_ROOM_KEY =
 export const LOCAL_USED_FLAGS_IDS_KEY = 'lametna_used_flags_ids_v1';
 export const LOCAL_USED_FLAGS_IDS_BY_ROOM_KEY = 'lametna_used_flags_ids_by_room_v1';
 export const LOCAL_USED_FLAGS_PROMPTS_BY_ROOM_KEY = 'lametna_used_flags_prompts_by_room_v1';
+export const LOCAL_USED_REVERSED_WORDS_IDS_KEY = 'lametna_used_reversed_words_ids_v1';
+export const LOCAL_USED_REVERSED_WORDS_IDS_BY_ROOM_KEY =
+  'lametna_used_reversed_words_ids_by_room_v1';
+export const LOCAL_USED_REVERSED_WORDS_PROMPTS_BY_ROOM_KEY =
+  'lametna_used_reversed_words_prompts_by_room_v1';
 
 const MAX_TRACKED_TRIVIA_ROOMS = 25;
 const MAX_TRACKED_QUIZ_ENTRIES = 1500;
@@ -784,6 +789,93 @@ export function clearLocalUsedFlagsForRoom(roomCode?: string): void {
   if (code in promptMap) {
     delete promptMap[code];
     writeRoomScopedMap(LOCAL_USED_FLAGS_PROMPTS_BY_ROOM_KEY, promptMap);
+  }
+}
+
+export function readLocalUsedReversedWordsIds(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(LOCAL_USED_REVERSED_WORDS_IDS_KEY);
+    if (!raw) return [];
+    return sanitizeIdList(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+}
+
+export function writeLocalUsedReversedWordsIds(ids: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      LOCAL_USED_REVERSED_WORDS_IDS_KEY,
+      JSON.stringify(sanitizeIdList(ids)),
+    );
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+export function readLocalUsedReversedWordsIdsForRoom(roomCode?: string): string[] {
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code) return readLocalUsedReversedWordsIds();
+  const map = readRoomScopedMap(LOCAL_USED_REVERSED_WORDS_IDS_BY_ROOM_KEY);
+  return map[code] ?? [];
+}
+
+export function writeLocalUsedReversedWordsIdsForRoom(
+  roomCode: string | undefined,
+  ids: string[],
+): void {
+  const clean = sanitizeIdList(ids);
+  writeLocalUsedReversedWordsIds(clean);
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code) return;
+  const map = readRoomScopedMap(LOCAL_USED_REVERSED_WORDS_IDS_BY_ROOM_KEY);
+  delete map[code];
+  if (clean.length > 0) {
+    map[code] = clean;
+  }
+  writeRoomScopedMap(LOCAL_USED_REVERSED_WORDS_IDS_BY_ROOM_KEY, map);
+}
+
+export function readLocalUsedReversedWordsPromptsForRoom(
+  roomCode?: string,
+): string[] {
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code) return readLocalUsedQuizPrompts()['reversed-words'] ?? [];
+  const map = readRoomScopedMap(LOCAL_USED_REVERSED_WORDS_PROMPTS_BY_ROOM_KEY);
+  return map[code] ?? [];
+}
+
+export function writeLocalUsedReversedWordsPromptsForRoom(
+  roomCode: string | undefined,
+  prompts: string[],
+): void {
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code) return;
+  const clean = mergeQuizPromptHistory([], prompts, MAX_TRACKED_QUIZ_ENTRIES);
+  const map = readRoomScopedMap(LOCAL_USED_REVERSED_WORDS_PROMPTS_BY_ROOM_KEY);
+  delete map[code];
+  if (clean.length > 0) {
+    map[code] = clean;
+  }
+  writeRoomScopedMap(LOCAL_USED_REVERSED_WORDS_PROMPTS_BY_ROOM_KEY, map);
+}
+
+export function clearLocalUsedReversedWordsForRoom(roomCode?: string): void {
+  const code = normalizeRoomStorageKey(roomCode);
+  if (!code || typeof window === 'undefined') return;
+  const idMap = readRoomScopedMap(LOCAL_USED_REVERSED_WORDS_IDS_BY_ROOM_KEY);
+  if (code in idMap) {
+    delete idMap[code];
+    writeRoomScopedMap(LOCAL_USED_REVERSED_WORDS_IDS_BY_ROOM_KEY, idMap);
+  }
+  const promptMap = readRoomScopedMap(
+    LOCAL_USED_REVERSED_WORDS_PROMPTS_BY_ROOM_KEY,
+  );
+  if (code in promptMap) {
+    delete promptMap[code];
+    writeRoomScopedMap(LOCAL_USED_REVERSED_WORDS_PROMPTS_BY_ROOM_KEY, promptMap);
   }
 }
 

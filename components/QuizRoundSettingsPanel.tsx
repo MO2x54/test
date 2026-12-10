@@ -273,10 +273,11 @@ export interface QuizRoundSettingsPanelProps {
     onChange: (nextSec: number) => void;
   };
   /** Speed bonus toggle switch */
-  speedBonus: boolean;
+  speedBonus?: boolean;
   speedBonusLabel?: string;
   speedBonusDescription?: string;
-  onSpeedBonusChange: (enabled: boolean) => void;
+  onSpeedBonusChange?: (enabled: boolean) => void;
+  hideSpeedBonus?: boolean;
   /** Auto-advance to next question/round selector */
   autoAdvance?: {
     value?: number;
@@ -311,15 +312,16 @@ export function QuizRoundSettingsPanel({
   durationShortUnit = 'ث',
   onDurationChange,
   secondaryDuration,
-  speedBonus,
+  speedBonus = false,
   speedBonusLabel = 'نقاط إضافية للأسرع',
   speedBonusDescription = 'نقاط أعلى للإجابات الأسرع',
   onSpeedBonusChange,
+  hideSpeedBonus = false,
   autoAdvance,
   difficulty,
 }: QuizRoundSettingsPanelProps) {
   const handleToggleSpeedBonus = () => {
-    if (!isHost) return;
+    if (!isHost || !onSpeedBonusChange) return;
     sound.click();
     onSpeedBonusChange(!speedBonus);
   };
@@ -422,54 +424,56 @@ export function QuizRoundSettingsPanel({
       )}
 
       {/* Speed Bonus Toggle Row */}
-      <div className="rounded-2xl bg-[#0F1117] border border-white/[0.08] px-3.5 py-3 flex items-center justify-between gap-3.5">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-8 h-8 rounded-xl bg-[#C81E2B]/14 border border-[#E12D39]/25 flex items-center justify-center shrink-0">
-            <Zap
-              className={`w-4 h-4 transition-colors ${
-                speedBonus ? 'text-red-400' : 'text-zinc-500'
-              }`}
-            />
-          </div>
-          <div className="min-w-0 space-y-0.5">
-            <p className="text-xs font-bold text-white leading-snug">{speedBonusLabel}</p>
-            <p className="text-[11px] text-zinc-400 leading-snug">{speedBonusDescription}</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5 shrink-0">
-          <span
-            className={`text-[11px] font-bold whitespace-nowrap ${
-              speedBonus ? 'text-red-300' : 'text-zinc-400'
-            }`}
-          >
-            {speedBonus ? 'مفعّل' : 'مغلق'}
-          </span>
-
-          {isHost && (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={speedBonus}
-              aria-label={speedBonusLabel}
-              onClick={handleToggleSpeedBonus}
-              dir="ltr"
-              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
-                speedBonus
-                  ? 'bg-[#C81E2B] border-[#E12D39]'
-                  : 'bg-zinc-700/80 border-white/[0.12]'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-150 ${
-                  speedBonus ? 'translate-x-5.5' : 'translate-x-1'
+      {!hideSpeedBonus && onSpeedBonusChange && (
+        <div className="rounded-2xl bg-[#0F1117] border border-white/[0.08] px-3.5 py-3 flex items-center justify-between gap-3.5">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-xl bg-[#C81E2B]/14 border border-[#E12D39]/25 flex items-center justify-center shrink-0">
+              <Zap
+                className={`w-4 h-4 transition-colors ${
+                  speedBonus ? 'text-red-400' : 'text-zinc-500'
                 }`}
               />
-            </button>
-          )}
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-xs font-bold text-white leading-snug">{speedBonusLabel}</p>
+              <p className="text-[11px] text-zinc-400 leading-snug">{speedBonusDescription}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span
+              className={`text-[11px] font-bold whitespace-nowrap ${
+                speedBonus ? 'text-red-300' : 'text-zinc-400'
+              }`}
+            >
+              {speedBonus ? 'مفعّل' : 'مغلق'}
+            </span>
+
+            {isHost && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={speedBonus}
+                aria-label={speedBonusLabel}
+                onClick={handleToggleSpeedBonus}
+                dir="ltr"
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                  speedBonus
+                    ? 'bg-[#C81E2B] border-[#E12D39]'
+                    : 'bg-zinc-700/80 border-white/[0.12]'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-150 ${
+                    speedBonus ? 'translate-x-5.5' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Auto Advance Selector Card */}
       {autoAdvance && (

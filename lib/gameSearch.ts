@@ -25,6 +25,8 @@ const GAME_SEARCH_KEYWORDS: Record<GameId, string> = {
   proverbs: 'اكمل المثل امثال شعبية حكم اقوال تراث شعر proverbs',
   'royal-rumble': 'الرويال رامبل رويال رامبل royal rumble تصنيفات اجابات فريدة جيمرز كورة تحدي',
   'word-rush': 'لعبة الكلمات كلمات حرف حروف سرعة كتابة سباق عربي word rush',
+  'reversed-words': 'الكلمات المعكوسة كلمات معكوسة مقلوبة عكس حروف سرعة بديهة تحدي reversed words',
+  billiards: 'بلياردو سنوكر بليارد 8 ball 9 ball speed pool عصا طاولة تصويب كرات لوح',
 };
 
 export function normalizeArabicSearch(text: string): string {

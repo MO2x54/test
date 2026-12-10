@@ -166,8 +166,22 @@ import {
   WORD_RUSH_MIN_PLAYERS,
   WORD_RUSH_TIE_RULES,
 } from '../data/wordRushData';
+import {
+  DEFAULT_REVERSED_WORDS_SETTINGS,
+  getReversedWordsCategoryLabel,
+  getReversedWordsLetterSpeedConfig,
+  REVERSED_WORDS_CATEGORIES,
+  REVERSED_WORDS_LETTER_SPEEDS,
+} from '../data/reversedWordsData';
 import { FLAGS_MIN_PLAYERS } from '../lib/flagsEngine';
 import { PROVERBS_MIN_PLAYERS } from '../lib/proverbsEngine';
+import { REVERSED_WORDS_MIN_PLAYERS } from '../lib/reversedWordsEngine';
+import {
+  BILLIARDS_MODES,
+  BILLIARDS_SPEED_DURATIONS,
+  DEFAULT_BILLIARDS_SETTINGS,
+  getBilliardsMinPlayers,
+} from '../lib/billiardsEngine';
 import { BUZZER_MIN_PLAYERS } from '../lib/buzzerEngine';
 import { MAZAD_MIN_PLAYERS, MAZAD_PROOF_DURATION_SEC } from '../lib/mazadEngine';
 import { TRIVIA_MIN_PLAYERS } from '../lib/triviaEngine';
@@ -195,6 +209,9 @@ import type {
   BaraCategoryId,
   BaraDurationMinutes,
   BaraSettings,
+  BilliardsMode,
+  BilliardsSettings,
+  BilliardsSpeedDuration,
   BotDifficulty,
   BuzzerAnswerDurationOption,
   BuzzerAnswerMode,
@@ -235,6 +252,9 @@ import type {
   ProverbsAnswerMode,
   ProverbsCategoryId,
   ProverbsSettings,
+  ReversedWordsCategoryId,
+  ReversedWordsLetterSpeed,
+  ReversedWordsSettings,
   RoomState,
   RoyalRumbleCategoryId,
   RoyalRumbleSettings,
@@ -294,12 +314,14 @@ const GAME_LOBBY_CATEGORY: Record<GameId, Exclude<LobbyCategoryFilter, 'all'>> =
   proverbs: 'quiz',
   'royal-rumble': 'party',
   'word-rush': 'quiz',
+  'reversed-words': 'quiz',
   'snakes-ladders': 'board',
   'bank-alhaz': 'board',
   ludo: 'board',
   domino: 'board',
   shayeb: 'board',
   spades: 'board',
+  billiards: 'board',
 };
 
 interface LobbyScreenProps {
@@ -331,6 +353,8 @@ interface LobbyScreenProps {
   onUpdateProverbsSettings: (settings: ProverbsSettings) => void;
   onUpdateRoyalRumbleSettings: (settings: RoyalRumbleSettings) => void;
   onUpdateWordRushSettings: (settings: WordRushSettings) => void;
+  onUpdateReversedWordsSettings: (settings: ReversedWordsSettings) => void;
+  onUpdateBilliardsSettings: (settings: BilliardsSettings) => void;
   onAddCustomWyrQuestion: (optionA: string, optionB: string) => Promise<boolean>;
   onStartGame: () => void;
   onKickPlayer: (targetPlayerId: string) => void;
@@ -396,6 +420,8 @@ export function LobbyScreen({
   onUpdateProverbsSettings,
   onUpdateRoyalRumbleSettings,
   onUpdateWordRushSettings,
+  onUpdateReversedWordsSettings,
+  onUpdateBilliardsSettings,
   onAddCustomWyrQuestion,
   onStartGame,
   onKickPlayer,
@@ -515,6 +541,10 @@ export function LobbyScreen({
     room.royalRumbleSettings ?? DEFAULT_ROYAL_RUMBLE_SETTINGS;
   const wordRushSettings: WordRushSettings =
     room.wordRushSettings ?? DEFAULT_WORD_RUSH_SETTINGS;
+  const reversedWordsSettings: ReversedWordsSettings =
+    room.reversedWordsSettings ?? DEFAULT_REVERSED_WORDS_SETTINGS;
+  const billiardsSettings: BilliardsSettings =
+    room.billiardsSettings ?? DEFAULT_BILLIARDS_SETTINGS;
   const isBaraSelected = room.selectedGameId === 'bara-elsalfa';
   const isMeenSelected = room.selectedGameId === 'meen-feena';
   const isCodenamesSelected = room.selectedGameId === 'codenames';
@@ -539,6 +569,8 @@ export function LobbyScreen({
   const isProverbsSelected = room.selectedGameId === 'proverbs';
   const isRoyalRumbleSelected = room.selectedGameId === 'royal-rumble';
   const isWordRushSelected = room.selectedGameId === 'word-rush';
+  const isReversedWordsSelected = room.selectedGameId === 'reversed-words';
+  const isBilliardsSelected = room.selectedGameId === 'billiards';
   const requiredMinPlayers = isBaraSelected
     ? BARA_MIN_PLAYERS
     : isMeenSelected
@@ -587,7 +619,11 @@ export function LobbyScreen({
                                                 ? 2
                                                 : isWordRushSelected
                                                   ? WORD_RUSH_MIN_PLAYERS
-                                                  : 1;
+                                                  : isReversedWordsSelected
+                                                    ? REVERSED_WORDS_MIN_PLAYERS
+                                                    : isBilliardsSelected
+                                                      ? getBilliardsMinPlayers(billiardsSettings)
+                                                      : 1;
   const readyPlayersCount = Math.max(0, players.length - offlineHumanCount);
   const needsMorePlayers =
     (isBaraSelected ||
@@ -613,7 +649,9 @@ export function LobbyScreen({
       isFlagsSelected ||
       isProverbsSelected ||
       isRoyalRumbleSelected ||
-      isWordRushSelected) &&
+      isWordRushSelected ||
+      isReversedWordsSelected ||
+      isBilliardsSelected) &&
     readyPlayersCount < requiredMinPlayers;
 
   const handleCopyCode = async () => {
@@ -1175,6 +1213,53 @@ export function LobbyScreen({
     });
   };
 
+  const handleReversedWordsCategoryChange = (category: ReversedWordsCategoryId) => {
+    if (!isHost) return;
+    onUpdateReversedWordsSettings({ ...reversedWordsSettings, category });
+  };
+
+  const handleReversedWordsDifficultyChange = (difficulty: QuizDifficulty) => {
+    if (!isHost) return;
+    onUpdateReversedWordsSettings({ ...reversedWordsSettings, difficulty });
+  };
+
+  const handleReversedWordsLetterSpeedChange = (
+    letterSpeed: ReversedWordsLetterSpeed,
+  ) => {
+    if (!isHost) return;
+    onUpdateReversedWordsSettings({ ...reversedWordsSettings, letterSpeed });
+  };
+
+  const handleReversedWordsRoundsChange = (totalRounds: number) => {
+    if (!isHost) return;
+    onUpdateReversedWordsSettings({ ...reversedWordsSettings, totalRounds });
+  };
+
+  const handleReversedWordsDurationChange = (questionDurationSec: number) => {
+    if (!isHost) return;
+    onUpdateReversedWordsSettings({ ...reversedWordsSettings, questionDurationSec });
+  };
+
+  const handleReversedWordsAutoAdvanceChange = (autoAdvanceSec: number) => {
+    if (!isHost) return;
+    onUpdateReversedWordsSettings({
+      ...reversedWordsSettings,
+      autoAdvanceSec: normalizeAutoAdvanceSec(autoAdvanceSec),
+    });
+  };
+
+  const handleBilliardsModeChange = (mode: BilliardsMode) => {
+    if (!isHost) return;
+    onUpdateBilliardsSettings({ ...billiardsSettings, mode });
+  };
+
+  const handleBilliardsSpeedDurationChange = (
+    speedDurationSec: BilliardsSpeedDuration,
+  ) => {
+    if (!isHost) return;
+    onUpdateBilliardsSettings({ ...billiardsSettings, speedDurationSec });
+  };
+
   const handleWhoAmIDurationChange = (turnDurationSec: WhoAmIDurationOption) => {
     if (!isHost) return;
     onUpdateWhoAmISettings({ ...whoAmISettings, turnDurationSec });
@@ -1234,7 +1319,7 @@ export function LobbyScreen({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="max-w-[1440px] mx-auto px-3 sm:px-6 pt-3 pb-24 sm:py-6 md:pb-6 space-y-3 sm:space-y-5"
+      className="max-w-[1440px] mx-auto px-3 sm:px-6 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pt-6 md:pb-6 space-y-3 sm:space-y-5"
     >
       {/* Compact Top Room Code & Invite Strip */}
       <section
@@ -4879,6 +4964,263 @@ export function LobbyScreen({
                 </p>
               </motion.div>
             )}
+
+            {isReversedWordsSelected && (
+              <motion.div
+                key="reversed-words-settings"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                className="space-y-3"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <h3 className="font-display font-bold text-base sm:text-lg text-white flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-red-400" />
+                    <span>إعدادات الكلمات المعكوسة (٢ إلى ١٦ لاعباً)</span>
+                  </h3>
+                  {!isHost && (
+                    <span className="text-xs text-slate-400">
+                      يحددها صاحب الغرفة قبل البدء
+                    </span>
+                  )}
+                </div>
+
+                {/* Category Selector */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+                    <Layers className="w-4 h-4 text-red-400" />
+                    <span>فئة الكلمات</span>
+                  </div>
+                  {isHost ? (
+                    <div
+                      className="grid grid-cols-2 gap-2"
+                      role="radiogroup"
+                      aria-label="فئة لعبة الكلمات المعكوسة"
+                    >
+                      {REVERSED_WORDS_CATEGORIES.map((cat) => {
+                        const active = reversedWordsSettings.category === cat.id;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => handleReversedWordsCategoryChange(cat.id)}
+                            className={`w-full min-w-0 min-h-[38px] px-3 py-2 rounded-xl text-[13px] font-semibold transition-colors flex items-center justify-between gap-2 text-right cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                              cat.id === 'mixed' ? 'col-span-2' : ''
+                            } ${
+                              active
+                                ? 'bg-[#C81E2B]/20 border border-[#E12D39] text-red-200 font-bold shadow-sm shadow-amber-500/10'
+                                : 'bg-[#0F1117] border border-white/[0.08] text-slate-200 hover:border-white/25'
+                            }`}
+                          >
+                            <span className="leading-snug">{cat.label}</span>
+                            {active && <Check className="w-3.5 h-3.5 text-red-300 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-red-300 font-semibold">
+                      {getReversedWordsCategoryLabel(reversedWordsSettings.category)}
+                    </p>
+                  )}
+                </div>
+
+                {/* Letter Flash Speed Selector */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-sm font-semibold text-slate-200">
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-red-400" />
+                      <span>سرعة ظهور الحروف</span>
+                    </div>
+                    <span className="text-xs font-bold text-amber-300 tabular-nums">
+                      {
+                        getReversedWordsLetterSpeedConfig(
+                          reversedWordsSettings.letterSpeed,
+                        ).hint
+                      }
+                    </span>
+                  </div>
+                  {isHost ? (
+                    <div
+                      className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2"
+                      role="radiogroup"
+                      aria-label="سرعة ظهور الحروف في الكلمات المعكوسة"
+                    >
+                      {REVERSED_WORDS_LETTER_SPEEDS.map((opt) => {
+                        const active =
+                          (reversedWordsSettings.letterSpeed ?? 'medium') ===
+                          opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() =>
+                              handleReversedWordsLetterSpeedChange(opt.id)
+                            }
+                            className={`min-h-[48px] px-2.5 py-2 rounded-xl transition-colors flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                              active
+                                ? 'bg-[#C81E2B]/20 border border-[#E12D39] text-red-200 font-bold shadow-sm shadow-amber-500/10'
+                                : 'bg-[#0F1117] border border-white/[0.08] text-slate-200 hover:border-white/25 font-semibold'
+                            }`}
+                          >
+                            <span className="text-xs sm:text-[13px] leading-tight">
+                              {opt.label}
+                            </span>
+                            <span className="text-[10px] text-slate-400 tabular-nums leading-snug">
+                              {opt.hint}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-red-300 font-semibold">
+                      {
+                        getReversedWordsLetterSpeedConfig(
+                          reversedWordsSettings.letterSpeed,
+                        ).label
+                      }
+                    </p>
+                  )}
+                </div>
+
+                <QuizRoundSettingsPanel
+                  idPrefix="reversed-words"
+                  isHost={isHost}
+                  rounds={reversedWordsSettings.totalRounds}
+                  minRounds={3}
+                  maxRounds={30}
+                  roundsStep={1}
+                  roundsLabel="عدد الكلمات"
+                  roundsUnit="كلمة"
+                  roundsShortUnit="كلمة"
+                  onRoundsChange={handleReversedWordsRoundsChange}
+                  durationSec={reversedWordsSettings.questionDurationSec}
+                  minDurationSec={10}
+                  maxDurationSec={60}
+                  durationStep={5}
+                  durationLabel="وقت الإجابة بعد اختفاء الحروف"
+                  onDurationChange={handleReversedWordsDurationChange}
+                  hideSpeedBonus
+                  difficulty={{
+                    value: reversedWordsSettings.difficulty,
+                    onChange: handleReversedWordsDifficultyChange,
+                  }}
+                  autoAdvance={{
+                    value: reversedWordsSettings.autoAdvanceSec,
+                    label: 'الانتقال للكلمة التالية',
+                    onChange: handleReversedWordsAutoAdvanceChange,
+                  }}
+                />
+
+                <p className="text-xs text-slate-400 pt-2 border-t border-white/[0.06]">
+                  يظهر كل حرف معكوساً على حدة ثم يختفي قبل التالي ويبقى الإدخال مقفلاً للجميع؛ وبعد اختفاء آخر حرف تختفي الكلمة ويُفتح السباق لأسرع إجابة صحيحة!
+                </p>
+              </motion.div>
+            )}
+
+            {isBilliardsSelected && (
+              <motion.div
+                key="billiards"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-4"
+              >
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-300 block">
+                    نمط لعبة البلياردو
+                  </label>
+                  {isHost ? (
+                    <div
+                      className="grid grid-cols-1 gap-2"
+                      role="radiogroup"
+                      aria-label="نمط البلياردو"
+                    >
+                      {BILLIARDS_MODES.map((m) => {
+                        const active = billiardsSettings.mode === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => handleBilliardsModeChange(m.id)}
+                            className={`px-3.5 py-2.5 rounded-xl border text-right transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                              active
+                                ? 'bg-[#C81E2B]/20 border-[#E12D39] text-white'
+                                : 'bg-[#0F1117] border-white/[0.08] text-slate-200 hover:border-white/25'
+                            }`}
+                          >
+                            <span className="block text-sm font-bold leading-snug">
+                              {m.label}
+                            </span>
+                            <span className="block text-[11px] text-slate-400 mt-0.5 leading-snug">
+                              {m.shortDesc}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-red-300 font-semibold">
+                      {BILLIARDS_MODES.find((m) => m.id === billiardsSettings.mode)?.label ??
+                        '8-Ball (كلاسيك)'}
+                    </p>
+                  )}
+                </div>
+
+                {billiardsSettings.mode === 'speed-pool' && (
+                  <div className="space-y-2 pt-1">
+                    <label className="text-xs font-bold text-slate-300 block">
+                      مدة التحدي
+                    </label>
+                    {isHost ? (
+                      <div
+                        className="grid grid-cols-3 gap-2"
+                        role="radiogroup"
+                        aria-label="مدة تحدي السرعة"
+                      >
+                        {BILLIARDS_SPEED_DURATIONS.map((sec) => {
+                          const active = billiardsSettings.speedDurationSec === sec;
+                          return (
+                            <button
+                              key={sec}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() => handleBilliardsSpeedDurationChange(sec)}
+                              className={`min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-bold tabular-nums transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                                active
+                                  ? 'bg-[#C81E2B]/20 border-[#E12D39] text-red-200'
+                                  : 'bg-[#0F1117] border-white/[0.08] text-slate-200 hover:border-white/25'
+                              }`}
+                            >
+                              {sec} ثانية
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-amber-300 font-bold tabular-nums">
+                        {billiardsSettings.speedDurationSec} ثانية
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <p className="text-xs text-slate-400 pt-2 border-t border-white/[0.06]">
+                  {billiardsSettings.mode === 'speed-pool'
+                    ? 'يمكن اللعب منفرداً أو مع الغرفة والـبوتات لإسقاط أكبر عدد من الكرات قبل انتهاء الوقت.'
+                    : 'العب ٢ ضد بعض أو أضف بوت بمستوى (ضعيف / متوسط / قوي) من الشريط السفلي.'}
+                </p>
+              </motion.div>
+            )}
           </AnimatePresence>
 
             {/* General Room Toggle (Timer) */}
@@ -4991,7 +5333,7 @@ export function LobbyScreen({
 
       {/* Mobile-Only Fixed Bottom Quick Bar: Instant Access to Settings & Start From Anywhere */}
       {!mobileSettingsOpen && (
-        <div className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#12141B]/95 backdrop-blur-md border-t border-white/[0.1] px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#12141B]/95 backdrop-blur-md border-t border-white/[0.1] px-2.5 min-[380px]:px-3 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
           <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-2 min-w-0">
             <button
               type="button"
@@ -5002,14 +5344,14 @@ export function LobbyScreen({
               aria-label={`فتح إعدادات لعبة ${selectedGame.title}`}
               className="flex items-center gap-2 min-w-0 flex-1 text-right cursor-pointer"
             >
-              <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#0F1117] border border-white/12 shrink-0">
+              <div className="w-9 h-9 min-[380px]:w-10 min-[380px]:h-10 rounded-xl overflow-hidden bg-[#0F1117] border border-white/12 shrink-0">
                 <GameArtwork
                   src={selectedGame.imageUrl}
                   alt={selectedGame.title}
                   title={selectedGame.title}
                 />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="font-display font-extrabold text-xs text-white truncate leading-tight">
                   {selectedGame.title}
                 </p>
@@ -5036,7 +5378,7 @@ export function LobbyScreen({
                   sound.click();
                   setMobileSettingsOpen(true);
                 }}
-                className="min-h-[44px] px-3 rounded-xl bg-[#1D202B] hover:bg-[#252938] border border-white/12 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="min-h-[42px] px-2.5 min-[380px]:px-3 rounded-xl bg-[#1D202B] hover:bg-[#252938] border border-white/12 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <SlidersHorizontal className="w-4 h-4 text-red-400 shrink-0" />
                 <span>الإعدادات</span>
@@ -5046,29 +5388,44 @@ export function LobbyScreen({
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.96 }}
+                  disabled={needsMorePlayers && isAddingBot}
                   onClick={() => {
                     if (needsMorePlayers) {
                       sound.click();
-                      setMobileSettingsOpen(true);
+                      const targetCount =
+                        isCodenamesSelected ||
+                        isLudoSelected ||
+                        isDominoSelected ||
+                        isSpadesSelected
+                          ? 4
+                          : Math.max(requiredMinPlayers, 3);
+                      if (
+                        players.length < targetCount &&
+                        players.length < MEEN_ELAQRAB_MAX_PLAYERS
+                      ) {
+                        void handleFillBotsForGame();
+                      } else {
+                        setMobileSettingsOpen(true);
+                      }
                       return;
                     }
                     onStartGame();
                   }}
-                  className={`min-h-[44px] px-3.5 rounded-xl font-display font-extrabold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`min-h-[42px] px-2.5 min-[380px]:px-3.5 rounded-xl font-display font-extrabold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60 ${
                     needsMorePlayers
-                      ? 'bg-amber-500/20 border border-amber-400/45 text-amber-200'
+                      ? 'bg-amber-500/20 border border-amber-400/45 text-amber-200 hover:bg-amber-500/30'
                       : 'bg-[#C81E2B] hover:bg-[#DC2626] text-white shadow-md shadow-[#C81E2B]/30'
                   }`}
                 >
                   {needsMorePlayers ? (
                     <>
                       <Bot className="w-4 h-4 shrink-0" />
-                      <span>أكمل</span>
+                      <span>{isAddingBot ? 'جاري...' : 'إضافة بوت'}</span>
                     </>
                   ) : (
                     <>
                       <Play className="w-4 h-4 fill-current shrink-0" />
-                      <span>ابدأ</span>
+                      <span>ابدأ اللعبة</span>
                     </>
                   )}
                 </motion.button>

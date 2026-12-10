@@ -24,7 +24,9 @@ export type GameId =
   | 'flags'
   | 'proverbs'
   | 'royal-rumble'
-  | 'word-rush';
+  | 'word-rush'
+  | 'reversed-words'
+  | 'billiards';
 
 export type RoomStatus = 'lobby' | 'playing';
 
@@ -1912,6 +1914,184 @@ export interface WordRushGameState {
   startedAt: number;
 }
 
+// ---------- Reversed Words (الكلمات المعكوسة) Types ----------
+
+export type ReversedWordsCategoryId =
+  | 'mixed'
+  | 'general'
+  | 'food-drinks'
+  | 'animals-nature'
+  | 'places'
+  | 'objects'
+  | 'phrases';
+
+export type ReversedWordsConcreteCategoryId = Exclude<
+  ReversedWordsCategoryId,
+  'mixed'
+>;
+
+export type ReversedWordsPhase = 'playing' | 'round-results' | 'final-results';
+
+export type ReversedWordsLetterSpeed = 'slow' | 'medium' | 'fast';
+
+export interface ReversedWordsSettings {
+  totalRounds: number;
+  questionDurationSec: number;
+  category: ReversedWordsCategoryId;
+  difficulty?: QuizDifficulty;
+  letterSpeed?: ReversedWordsLetterSpeed;
+  autoAdvanceSec?: number;
+}
+
+export interface ReversedWordsDataEntry {
+  id: string;
+  category: ReversedWordsConcreteCategoryId;
+  difficulty: QuizConcreteDifficulty;
+  word: string;
+  acceptedAnswers: string[];
+}
+
+/**
+ * Safe public question synced to clients before the round ends.
+ * Never includes the original un-reversed `word` or `acceptedAnswers`.
+ */
+export interface ReversedWordsPublicQuestion {
+  id: string;
+  categoryId: ReversedWordsConcreteCategoryId;
+  category: string;
+  difficulty: QuizConcreteDifficulty;
+  reversedChars: string[];
+  charCount: number;
+  wordCount: number;
+}
+
+export interface ReversedWordsAttempt {
+  playerId: string;
+  text: string;
+  at: number;
+  isCorrect: boolean;
+}
+
+export interface ReversedWordsRoundSummary {
+  roundNumber: number;
+  questionId: string;
+  category: string;
+  difficulty: QuizConcreteDifficulty;
+  reversedText: string;
+  originalWord: string;
+  acceptedAnswers: string[];
+  winnerId: string | null;
+  winnerName: string | null;
+  winningGuess: string | null;
+  responseMs: number | null;
+  timedOut: boolean;
+  pointsAwarded: number;
+  attemptCount: number;
+}
+
+export interface ReversedWordsGameState {
+  roundNumber: number;
+  totalRounds: number;
+  questionDurationSec: number;
+  category: ReversedWordsCategoryId;
+  difficulty?: QuizDifficulty;
+  letterSpeed?: ReversedWordsLetterSpeed;
+  autoAdvanceSec?: number;
+  phase: ReversedWordsPhase;
+  questionDeck: ReversedWordsPublicQuestion[];
+  currentQuestion: ReversedWordsPublicQuestion;
+  roundStartedAt: number;
+  letterVisibleMs: number;
+  letterIntervalMs: number;
+  revealDurationMs: number;
+  inputUnlockAt: number;
+  timerEnabled?: boolean;
+  roundEndsAt: number | null;
+  lastWrongAttemptByPlayer?: Record<string, ReversedWordsAttempt>;
+  roundAttemptsCount: number;
+  roundSummary: ReversedWordsRoundSummary | null;
+  matchScores: Record<string, number>;
+  winsCount: Record<string, number>;
+  fastestSolveMs: Record<string, number>;
+  startedAt: number;
+}
+
+// ---------- Billiards (بلياردو) Types ----------
+
+export type BilliardsMode = 'eight-ball' | 'nine-ball' | 'speed-pool';
+
+export type BilliardsGroup = 'solids' | 'stripes';
+
+export type BilliardsPhase = 'playing' | 'finished';
+
+export type BilliardsSpeedDuration = 60 | 90 | 120;
+
+export interface BilliardsSettings {
+  mode: BilliardsMode;
+  speedDurationSec: BilliardsSpeedDuration;
+}
+
+export interface BilliardsBallState {
+  /** 0 = cue ball, 1..15 = object balls */
+  number: number;
+  x: number;
+  y: number;
+  pocketed: boolean;
+}
+
+export interface BilliardsActiveShot {
+  id: string;
+  shooterId: string;
+  angle: number;
+  /** 0..1 normalized power */
+  power: number;
+  cueStartX: number;
+  cueStartY: number;
+  firedAt: number;
+  /** Deterministic simulation length in ms so host watchdog can safely commit if shooter drops */
+  simDurationMs: number;
+}
+
+export interface BilliardsShotSummary {
+  id: string;
+  shooterId: string;
+  shooterName: string;
+  pocketedNumbers: number[];
+  foul: boolean;
+  foulReason: string | null;
+  pointsDelta: number;
+  nextTurnId: string;
+  assignedGroup?: BilliardsGroup | null;
+  at: number;
+}
+
+export interface BilliardsGameState {
+  mode: BilliardsMode;
+  speedDurationSec: BilliardsSpeedDuration;
+  phase: BilliardsPhase;
+  playerOrder: string[];
+  turnPlayerId: string;
+  isBreakShot: boolean;
+  ballInHand: boolean;
+  balls: BilliardsBallState[];
+  /** playerId -> 'solids' | 'stripes' (in 8-Ball mode) */
+  playerGroups: Record<string, BilliardsGroup>;
+  /** Match score (in Speed Pool = points, in 8-ball/9-ball = potted count / win score) */
+  playerScores: Record<string, number>;
+  playerShots: Record<string, number>;
+  playerPottedCount: Record<string, number>;
+  playerStreaks: Record<string, number>;
+  /** Pending or currently animating shot synced via Firebase */
+  activeShot: BilliardsActiveShot | null;
+  lastShotSummary: BilliardsShotSummary | null;
+  timerEnabled?: boolean;
+  endsAt: number | null;
+  winnerId: string | null;
+  winReason: string | null;
+  shotCount: number;
+  startedAt: number;
+}
+
 // ---------- Core Room & Player Types ----------
 
 export interface AvatarOption {
@@ -1922,6 +2102,8 @@ export interface AvatarOption {
   bgClass: string;
 }
 
+export type PlayerDeviceType = 'mobile' | 'desktop';
+
 export interface Player {
   id: string;
   name: string;
@@ -1929,6 +2111,7 @@ export interface Player {
   joinedAt: number;
   deviceId?: string;
   sessionId?: string;
+  deviceType?: PlayerDeviceType;
   isDemo?: boolean;
   isBot?: boolean;
   isTemporaryBot?: boolean;
@@ -2020,6 +2203,10 @@ export interface RoomState {
   royalRumbleGame?: RoyalRumbleGameState | null;
   wordRushSettings?: WordRushSettings;
   wordRushGame?: WordRushGameState | null;
+  reversedWordsSettings?: ReversedWordsSettings;
+  reversedWordsGame?: ReversedWordsGameState | null;
+  billiardsSettings?: BilliardsSettings;
+  billiardsGame?: BilliardsGameState | null;
   scores?: Record<string, number>;
   usedBaraWords?: string[];
   usedMeenQuestionIds?: string[];
@@ -2037,6 +2224,7 @@ export interface RoomState {
   usedFlagIds?: string[];
   usedProverbIds?: string[];
   usedRoyalRumblePromptIds?: string[];
+  usedReversedWordIds?: string[];
   usedQuizPrompts?: Partial<Record<GameId, string[]>>;
 }
 
@@ -2066,7 +2254,12 @@ export interface RoomService {
   getRoomSnapshot(code: string): Promise<RoomState | null>;
   getServerNow?(): number;
   reclaimDisconnectedPlayer?(code: string, player: Player): Promise<void>;
-  heartbeatPresence?(code: string, playerId: string, sessionId?: string): Promise<void>;
+  heartbeatPresence?(
+    code: string,
+    playerId: string,
+    sessionId?: string,
+    deviceType?: PlayerDeviceType,
+  ): Promise<void>;
   markDisconnected?(code: string, playerId: string, sessionId?: string): Promise<void>;
   sweepDisconnectedPlayers?(code: string, callerPlayerId?: string): Promise<void>;
   cancelPresence?(code: string, playerId: string): Promise<void>;
@@ -2170,6 +2363,16 @@ export interface RoomService {
     code: string,
     hostId: string,
     settings: WordRushSettings,
+  ): Promise<void>;
+  updateReversedWordsSettings(
+    code: string,
+    hostId: string,
+    settings: ReversedWordsSettings,
+  ): Promise<void>;
+  updateBilliardsSettings(
+    code: string,
+    hostId: string,
+    settings: BilliardsSettings,
   ): Promise<void>;
   startGame(code: string, hostId: string): Promise<void>;
   // Bara El Salfa actions
@@ -2543,6 +2746,43 @@ export interface RoomService {
     options?: { nextDurationSec?: number; nextLetter?: string },
   ): Promise<void>;
   restartWordRushGame(code: string, hostId: string): Promise<void>;
+  // Reversed Words (الكلمات المعكوسة) actions
+  submitReversedWordsGuess(
+    code: string,
+    playerId: string,
+    text: string,
+  ): Promise<'won' | 'wrong' | 'locked' | 'ignored'>;
+  revealReversedWordsRound(
+    code: string,
+    actorId: string,
+    timedOut?: boolean,
+  ): Promise<void>;
+  nextReversedWordsRound(code: string, hostId: string): Promise<void>;
+  restartReversedWordsGame(code: string, hostId: string): Promise<void>;
+  // Billiards (بلياردو) actions
+  placeBilliardsCueBall(
+    code: string,
+    playerId: string,
+    x: number,
+    y: number,
+  ): Promise<void>;
+  takeBilliardsShot(
+    code: string,
+    playerId: string,
+    payload: {
+      angle: number;
+      power: number;
+      cueStartX: number;
+      cueStartY: number;
+    },
+  ): Promise<void>;
+  commitBilliardsShot(
+    code: string,
+    actorId: string,
+    shotId: string,
+  ): Promise<void>;
+  finishBilliardsSpeedTimer(code: string, actorId: string): Promise<void>;
+  restartBilliardsGame(code: string, hostId: string): Promise<void>;
   // Room lifecycle & Bot actions
   returnToLobby(code: string, hostId: string): Promise<void>;
   kickPlayer(code: string, hostId: string, targetPlayerId: string): Promise<void>;

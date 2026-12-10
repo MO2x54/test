@@ -136,6 +136,15 @@ import {
   applyAddWordRushWord,
   pickBotWordRushWord,
 } from './wordRushEngine';
+import {
+  applyReversedWordsGuess,
+  chooseReversedWordsBotGuess,
+} from './reversedWordsEngine';
+import {
+  applyBilliardsShotCommit,
+  applyBilliardsShotStart,
+  chooseBilliardsBotShot,
+} from './billiardsEngine';
 import { getServerNow } from './serverTime';
 
 export interface BotDifficultyOption {
@@ -761,6 +770,19 @@ export function hasPendingBotAction(room: RoomState | null): boolean {
     if (!activeId) return false;
     return !players[activeId] || isAutomatedPlayer(players[activeId]);
   }
+  if (room.selectedGameId === 'billiards' && room.billiardsGame) {
+    const game = room.billiardsGame;
+    if (game.phase !== 'playing') return false;
+    if (game.activeShot) {
+      return (
+        getServerNow() >=
+        game.activeShot.firedAt + game.activeShot.simDurationMs + 150
+      );
+    }
+    const activeId = game.turnPlayerId;
+    if (!activeId) return false;
+    return !players[activeId] || isAutomatedPlayer(players[activeId]);
+  }
   const bots = Object.values(players).filter(isAutomatedPlayer);
   if (bots.length === 0) return false;
 
@@ -1039,6 +1061,11 @@ export function hasPendingBotAction(room: RoomState | null): boolean {
     return false;
   }
 
+  if (room.selectedGameId === 'reversed-words' && room.reversedWordsGame) {
+    const game = room.reversedWordsGame;
+    return game.phase === 'playing' && bots.length > 0;
+  }
+
   return false;
 }
 
@@ -1103,6 +1130,67 @@ export function applySingleBotTick(room: RoomState): {
     }
 
     return { changed: false, nextRoom: room };
+  }
+
+  // ---------------- 0b) BILLIARDS (بلياردو) — Bot Shots & Shot Commit Watchdog ----------------
+  if (room.selectedGameId === 'billiards' && room.billiardsGame) {
+    const game = room.billiardsGame;
+    if (game.phase !== 'playing') {
+      return { changed: false, nextRoom: room };
+    }
+    const nowMs = getServerNow();
+
+    if (game.activeShot) {
+      if (nowMs >= game.activeShot.firedAt + game.activeShot.simDurationMs + 150) {
+        const committed = applyBilliardsShotCommit(
+          room,
+          game,
+          game.activeShot.id,
+          nowMs,
+        );
+        if (committed.billiardsGame === game) {
+          return { changed: false, nextRoom: room };
+        }
+        return {
+          changed: true,
+          nextRoom: {
+            ...room,
+            billiardsGame: committed.billiardsGame,
+            scores: committed.scores ?? room.scores,
+            updatedAt: Date.now(),
+          },
+        };
+      }
+      return { changed: false, nextRoom: room };
+    }
+
+    const activeId = game.turnPlayerId;
+    if (!activeId) return { changed: false, nextRoom: room };
+    const seatPlayer = players[activeId];
+    const isBotOrMissing = !seatPlayer || isAutomatedPlayer(seatPlayer);
+    if (!isBotOrMissing) {
+      return { changed: false, nextRoom: room };
+    }
+
+    const difficulty = seatPlayer ? getEffectiveBotDifficulty(seatPlayer) : 'medium';
+    const shotPayload = chooseBilliardsBotShot(game, activeId, difficulty);
+    const nextGame = applyBilliardsShotStart(
+      room,
+      game,
+      activeId,
+      shotPayload,
+      nowMs,
+    );
+    if (nextGame === game) return { changed: false, nextRoom: room };
+
+    return {
+      changed: true,
+      nextRoom: {
+        ...room,
+        billiardsGame: nextGame,
+        updatedAt: Date.now(),
+      },
+    };
   }
 
   const bots = Object.values(players).filter(isAutomatedPlayer);
@@ -2376,6 +2464,47 @@ export function applySingleBotTick(room: RoomState): {
       nextRoom: {
         ...room,
         wordRushGame: nextGame,
+        updatedAt: Date.now(),
+      },
+    };
+  }
+
+  // ---------------- 24) REVERSED WORDS (الكلمات المعكوسة) ----------------
+  if (room.selectedGameId === 'reversed-words' && room.reversedWordsGame) {
+    const game = room.reversedWordsGame;
+    if (game.phase !== 'playing') return { changed: false, nextRoom: room };
+    const nowMs = getServerNow();
+    // Strict fairness lock: bots NEVER guess before all letters finish revealing
+    if (nowMs < game.inputUnlockAt) {
+      return { changed: false, nextRoom: room };
+    }
+
+    const priorityOrder = (d: BotDifficulty) =>
+      d === 'hard' ? 0 : d === 'medium' ? 1 : 2;
+    const sorted = [...bots].sort((a, b) => {
+      const diff =
+        priorityOrder(getEffectiveBotDifficulty(a)) -
+        priorityOrder(getEffectiveBotDifficulty(b));
+      return diff !== 0 ? diff : Math.random() - 0.5;
+    });
+    const bot =
+      Math.random() < 0.72
+        ? sorted[0]
+        : bots[Math.floor(Math.random() * bots.length)];
+
+    const difficulty = getEffectiveBotDifficulty(bot);
+    const guess = chooseReversedWordsBotGuess(game.currentQuestion, difficulty);
+    if (!guess) return { changed: false, nextRoom: room };
+
+    const res = applyReversedWordsGuess(room, game, bot.id, guess, nowMs);
+    if (res.reversedWordsGame === game) return { changed: false, nextRoom: room };
+
+    return {
+      changed: true,
+      nextRoom: {
+        ...room,
+        reversedWordsGame: res.reversedWordsGame,
+        scores: res.scores ?? room.scores,
         updatedAt: Date.now(),
       },
     };

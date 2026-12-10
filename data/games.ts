@@ -22,6 +22,8 @@ import gameFlagsImg from '../assets/images/game_flags_1796585173336.jpg';
 import gameProverbsImg from '../assets/images/game_proverbs_1796585174149.jpg';
 import gameRoyalRumbleImg from '../assets/images/game_royal_rumble_1796765285317.jpg';
 import gameWordRushImg from '../assets/images/game_word_rush_1796767313977.jpg';
+import gameReversedWordsImg from '../assets/images/game_reversed_words_1796872236939.jpg';
+import gameBilliardsImg from '../assets/images/game_billiards_1796874088419.jpg';
 import type { GameDefinition, GameId } from '../types/game';
 
 export const GAMES: GameDefinition[] = [
@@ -432,6 +434,40 @@ export const GAMES: GameDefinition[] = [
       'يُحدد حرف عربي في بداية كل جولة (عشوائياً أو باختيار الهوست) مع مؤقت قابل للتعديل قبل أو بين الجولات.',
       'خلال الوقت يكتب كل لاعب أكبر عدد من الكلمات الصحيحة التي تبدأ بالحرف المطلوب دون تكرار نفس الكلمة.',
       'بعد انتهاء الوقت يراجع الهوست كلمات اللاعبين للموافقة أو الرفض السريع، ويكسب صاحب أكبر عدد من الكلمات المقبولة +١ نقطة!',
+    ],
+  },
+  {
+    id: 'reversed-words',
+    title: 'الكلمات المعكوسة',
+    tagline: 'ركّز في الحروف المعكوسة واحداً تلو الآخر قبل اختفائها، واخطف الكلمة الصحيحة!',
+    description:
+      'سباق ذاكرة وبديهة: يظهر كل حرف معكوساً ثم يختفي قبل التالي، وبعد انتهاء الحروف تختفي تماماً ويُفتح السباق لأول إجابة صحيحة!',
+    minPlayers: 2,
+    maxPlayers: 16,
+    durationLabel: '٨ دقائق',
+    categoryLabel: 'سرعة وكلمات',
+    imageUrl: gameReversedWordsImg,
+    howToPlay: [
+      'يختار صاحب الغرفة الفئة ومستوى الصعوبة وسرعة ظهور الحروف وعدد الجولات.',
+      'يظهر حرف واحد معكوس في كل لحظة ثم يختفي قبل ظهور الحرف التالي، ويبقى الإدخال مقفلاً على الجميع (بمن فيهم الهوست).',
+      'بعد اختفاء الحرف الأخير تُخفى الحروف بالكامل ويُفتح الإدخال؛ أول لاعب يكتب الكلمة الصحيحة يحصد +١ نقطة فوراً!',
+    ],
+  },
+  {
+    id: 'billiards',
+    title: 'بلياردو',
+    tagline: 'صوّب بدقة واسحب العصا لتسديد ضربات احترافية في 8-Ball و 9-Ball وتحدي السرعة!',
+    description:
+      'طاولة بلياردو تفاعلية بفيزياء حقيقية ومؤثرات 60fps: العب 8-Ball كلاسيك، أو 9-Ball التكتيكي، أو تحدي النقاط والوقت ضد أصدقائك أو ضد البوت!',
+    minPlayers: 1,
+    maxPlayers: 4,
+    durationLabel: '١٠ دقائق',
+    categoryLabel: 'لوح وتصويب',
+    imageUrl: gameBilliardsImg,
+    howToPlay: [
+      'وجّه التصويب على الطاولة بالماوس أو اللمس، ثم اسحب مؤشر القوة للخلف وأفلته لتسديد الضربة.',
+      'في 8-Ball أكمل مجموعتك (كاملة ١–٧ أو مخططة ٩–١٥) ثم أسقط الكرة السوداء رقم ٨؛ وفي ٩-Ball يجب لمس الكرة الأقل رقماً أولاً.',
+      'في وضع تحدي النقاط / الوقت حاول إسقاط أكبر عدد من الكرات قبل انتهاء المؤقت مع مكافأة السلاسل المتتالية!',
     ],
   },
 ];

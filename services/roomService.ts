@@ -17,13 +17,23 @@ import {
   pickUnusedAvatarId,
 } from '../data/avatars';
 import {
+  DESKTOP_HOST_DISCONNECT_TIMEOUT_MS,
+  DESKTOP_STALE_HEARTBEAT_MS,
   HOST_DISCONNECT_TIMEOUT_MS,
+  MOBILE_GRACE_PERIOD_MS,
+  MOBILE_HOST_DISCONNECT_TIMEOUT_MS,
+  MOBILE_STALE_HEARTBEAT_MS,
   PRESENCE_GRACE_PERIOD_MS,
   PRESENCE_HEARTBEAT_INTERVAL_MS,
   PRESENCE_STALE_HEARTBEAT_MS,
   PRESENCE_TEMP_BOT_TAKEOVER_MS,
+  detectClientDeviceType,
   formatOfflineDurationArabic,
+  getHostDisconnectTimeoutMs,
+  getMobileAwaySinceMs,
   getOfflineElapsedSec,
+  getPlayerDeviceType,
+  getStaleHeartbeatMs,
   getSyncedServerNow,
   isPlayerOffline,
   setSyncedServerTimeOffset,
@@ -82,6 +92,7 @@ import {
 } from '../data/proverbsData';
 import { DEFAULT_ROYAL_RUMBLE_SETTINGS } from '../data/royalRumbleData';
 import { DEFAULT_WORD_RUSH_SETTINGS } from '../data/wordRushData';
+import { DEFAULT_REVERSED_WORDS_SETTINGS } from '../data/reversedWordsData';
 import { normalizeAutoAdvanceSec } from '../lib/autoAdvance';
 import {
   createNextBaraRoundPatch,
@@ -298,6 +309,24 @@ import {
   normalizeWordRushGame,
   normalizeWordRushSettings,
 } from '../lib/wordRushEngine';
+import {
+  applyNextReversedWordsRound,
+  applyReversedWordsGuess,
+  createReversedWordsGamePatch,
+  normalizeReversedWordsGame,
+  normalizeReversedWordsSettings,
+  resolveReversedWordsRound,
+} from '../lib/reversedWordsEngine';
+import {
+  applyBilliardsCueBallPlacement,
+  applyBilliardsShotCommit,
+  applyBilliardsShotStart,
+  createBilliardsGamePatch,
+  DEFAULT_BILLIARDS_SETTINGS,
+  normalizeBilliardsGame,
+  normalizeBilliardsSettings,
+  resolveBilliardsSpeedTimeout,
+} from '../lib/billiardsEngine';
 import { sanitizeActiveGamesAfterPlayerRemoval } from '../lib/kickRecovery';
 import {
   formatTempBotName,
@@ -311,6 +340,7 @@ import {
   clearLocalUsedFlagsForRoom,
   clearLocalUsedMeenForRoom,
   clearLocalUsedProverbsForRoom,
+  clearLocalUsedReversedWordsForRoom,
   clearLocalUsedTriviaForRoom,
   clearLocalUsedWhoAmIForRoom,
   clearLocalUsedWyrForRoom,
@@ -326,6 +356,7 @@ import type {
   BankTradeOffer,
   BaraGameState,
   BaraSettings,
+  BilliardsSettings,
   BotDifficulty,
   BuzzerAttemptEntry,
   BuzzerGameState,
@@ -373,10 +404,12 @@ import type {
   MeenGameState,
   MeenSettings,
   Player,
+  PlayerDeviceType,
   ProverbsGameState,
   ProverbsQuestion,
   ProverbsRoundEntry,
   ProverbsSettings,
+  ReversedWordsSettings,
   RoomChatMessage,
   RoomService,
   RoomState,
@@ -434,13 +467,23 @@ export function normalizeRoomCode(raw: string): string {
 }
 
 export {
+  DESKTOP_HOST_DISCONNECT_TIMEOUT_MS,
+  DESKTOP_STALE_HEARTBEAT_MS,
   HOST_DISCONNECT_TIMEOUT_MS,
+  MOBILE_GRACE_PERIOD_MS,
+  MOBILE_HOST_DISCONNECT_TIMEOUT_MS,
+  MOBILE_STALE_HEARTBEAT_MS,
   PRESENCE_GRACE_PERIOD_MS,
   PRESENCE_HEARTBEAT_INTERVAL_MS,
   PRESENCE_STALE_HEARTBEAT_MS,
   PRESENCE_TEMP_BOT_TAKEOVER_MS,
+  detectClientDeviceType,
   formatOfflineDurationArabic,
+  getHostDisconnectTimeoutMs,
+  getMobileAwaySinceMs,
   getOfflineElapsedSec,
+  getPlayerDeviceType,
+  getStaleHeartbeatMs,
   getSyncedServerNow,
   isPlayerOffline,
 };
@@ -461,6 +504,7 @@ const NON_DROPPABLE_MIDGAME_IDS = new Set<GameId>([
   'codenames',
   'telephone',
   'draw-guess',
+  'billiards',
 ]);
 
 function shouldReplaceLeaverWithBotInActiveGame(room: RoomState): boolean {
@@ -693,6 +737,7 @@ function restorePlayerFromTemporaryBot(
     joinedAt: existingPlayer.joinedAt,
     deviceId: incomingPlayer.deviceId ?? existingPlayer.deviceId,
     sessionId: incomingPlayer.sessionId ?? existingPlayer.sessionId,
+    deviceType: incomingPlayer.deviceType ?? existingPlayer.deviceType,
     isBot: false,
     isTemporaryBot: false,
     isOnline: true,
@@ -3251,6 +3296,12 @@ function normalizeRoom(data: RoomState): RoomState {
     royalRumbleGame: normalizeRoyalRumbleGame(data.royalRumbleGame),
     wordRushSettings: normalizeWordRushSettings(data.wordRushSettings),
     wordRushGame: normalizeWordRushGame(data.wordRushGame),
+    reversedWordsSettings: normalizeReversedWordsSettings(
+      data.reversedWordsSettings,
+    ),
+    reversedWordsGame: normalizeReversedWordsGame(data.reversedWordsGame),
+    billiardsSettings: normalizeBilliardsSettings(data.billiardsSettings),
+    billiardsGame: normalizeBilliardsGame(data.billiardsGame),
     scores: data.scores ?? {},
     chatMessages: normalizeChatMessages(data.chatMessages),
     usedBaraWords: data.usedBaraWords ?? [],
@@ -3285,6 +3336,7 @@ function normalizeRoom(data: RoomState): RoomState {
     usedFlagIds: normalizeStringArray(data.usedFlagIds),
     usedProverbIds: normalizeStringArray(data.usedProverbIds),
     usedRoyalRumblePromptIds: normalizeStringArray(data.usedRoyalRumblePromptIds),
+    usedReversedWordIds: normalizeStringArray(data.usedReversedWordIds),
     usedQuizPrompts: normalizeUsedQuizPromptsMap(data.usedQuizPrompts),
   };
 }
@@ -3450,8 +3502,18 @@ class FirebaseRoomService implements RoomService {
       if (snap.val() === true) {
         this.armOnDisconnectForKey(key);
         const latest = this.presenceMeta.get(key);
-        if (latest) {
-          void this.heartbeatPresence(latest.code, latest.playerId, latest.sessionId);
+        const clientDeviceType = detectClientDeviceType();
+        const isHiddenMobile =
+          clientDeviceType === 'mobile' &&
+          typeof document !== 'undefined' &&
+          document.visibilityState === 'hidden';
+        if (latest && !isHiddenMobile) {
+          void this.heartbeatPresence(
+            latest.code,
+            latest.playerId,
+            latest.sessionId,
+            clientDeviceType,
+          );
         }
       }
     });
@@ -3594,6 +3656,10 @@ class FirebaseRoomService implements RoomService {
         royalRumbleGame: null,
         wordRushSettings: { ...DEFAULT_WORD_RUSH_SETTINGS },
         wordRushGame: null,
+        reversedWordsSettings: { ...DEFAULT_REVERSED_WORDS_SETTINGS },
+        reversedWordsGame: null,
+        billiardsSettings: { ...DEFAULT_BILLIARDS_SETTINGS },
+        billiardsGame: null,
         scores: { [player.id]: 0 },
         usedBaraWords: [],
         usedMeenQuestionIds: [],
@@ -3611,6 +3677,7 @@ class FirebaseRoomService implements RoomService {
         usedFlagIds: [],
         usedProverbIds: [],
         usedRoyalRumblePromptIds: [],
+        usedReversedWordIds: [],
         usedQuizPrompts: (() => {
           clearLocalUsedTriviaForRoom(code);
           clearLocalUsedBuzzerForRoom(code);
@@ -3620,6 +3687,7 @@ class FirebaseRoomService implements RoomService {
           clearLocalUsedWyrForRoom(code);
           clearLocalUsedWhoAmIForRoom(code);
           clearLocalUsedFlagsForRoom(code);
+          clearLocalUsedReversedWordsForRoom(code);
           const initial = { ...readLocalUsedQuizPrompts() };
           delete initial.trivia;
           delete initial.buzzer;
@@ -3629,6 +3697,7 @@ class FirebaseRoomService implements RoomService {
           delete initial['would-you-rather'];
           delete initial['who-am-i'];
           delete initial.flags;
+          delete initial['reversed-words'];
           return initial;
         })(),
       };
@@ -3839,6 +3908,7 @@ class FirebaseRoomService implements RoomService {
     code: string,
     playerId: string,
     sessionId?: string,
+    deviceType?: PlayerDeviceType,
   ): Promise<void> {
     try {
       const nowServerMs = this.getServerNow();
@@ -3851,6 +3921,7 @@ class FirebaseRoomService implements RoomService {
         const { disconnectedAt: _drop, ...rest } = cur;
         return stripUndefined({
           ...rest,
+          deviceType: deviceType ?? cur.deviceType,
           isOnline: true,
           isConnected: true,
           status: 'connected',
@@ -3911,16 +3982,17 @@ class FirebaseRoomService implements RoomService {
           if (p.isBot && !p.isTemporaryBot) continue;
           if (callerPlayerId && p.id === callerPlayerId) continue;
 
+          const playerStaleMs = getStaleHeartbeatMs(p);
           const isStaleHeartbeat =
             typeof p.lastSeen === 'number' &&
-            nowServerMs - p.lastSeen >= PRESENCE_STALE_HEARTBEAT_MS;
+            nowServerMs - p.lastSeen >= playerStaleMs;
           const alreadyMarkedOffline =
             p.isOnline === false ||
             p.isConnected === false ||
             p.status === 'disconnected' ||
             typeof p.disconnectedAt === 'number';
 
-          // 1) Persist offline status when mobile TCP lagged and heartbeat went stale (>18s)
+          // 1) Persist offline status when heartbeat went stale past device threshold
           if (
             (isStaleHeartbeat || alreadyMarkedOffline) &&
             (p.isOnline !== false ||
@@ -3932,7 +4004,7 @@ class FirebaseRoomService implements RoomService {
               typeof p.disconnectedAt === 'number'
                 ? p.disconnectedAt
                 : typeof p.lastSeen === 'number'
-                  ? Math.min(nowServerMs, p.lastSeen + PRESENCE_STALE_HEARTBEAT_MS)
+                  ? Math.min(nowServerMs, p.lastSeen)
                   : nowServerMs;
             updatedPlayers[p.id] = {
               ...p,
@@ -4093,11 +4165,18 @@ class FirebaseRoomService implements RoomService {
         }
 
         if (!hostMissingOrPermanentBot && curHost) {
+          const hostTimeoutMs = getHostDisconnectTimeoutMs(curHost);
+          const awaySince =
+            getPlayerDeviceType(curHost) === 'mobile'
+              ? getMobileAwaySinceMs(curHost)
+              : typeof curHost.disconnectedAt === 'number'
+                ? curHost.disconnectedAt
+                : typeof curHost.lastSeen === 'number'
+                  ? curHost.lastSeen
+                  : null;
           const elapsedMs =
-            typeof curHost.disconnectedAt === 'number'
-              ? Math.max(0, nowServerMs - curHost.disconnectedAt)
-              : HOST_DISCONNECT_TIMEOUT_MS;
-          if (elapsedMs < HOST_DISCONNECT_TIMEOUT_MS - 300) {
+            awaySince !== null ? Math.max(0, nowServerMs - awaySince) : hostTimeoutMs;
+          if (elapsedMs < hostTimeoutMs - 300) {
             return currentRaw;
           }
         }
@@ -4649,6 +4728,38 @@ class FirebaseRoomService implements RoomService {
     });
   }
 
+  async updateReversedWordsSettings(
+    code: string,
+    hostId: string,
+    settings: ReversedWordsSettings,
+  ): Promise<void> {
+    const snap = await get(this.roomRef(code));
+    if (!snap.exists()) return;
+    const room = normalizeRoom(snap.val() as RoomState);
+    if (room.hostId !== hostId) return;
+
+    await this.safeUpdate(code, {
+      reversedWordsSettings: normalizeReversedWordsSettings(settings),
+      updatedAt: Date.now(),
+    });
+  }
+
+  async updateBilliardsSettings(
+    code: string,
+    hostId: string,
+    settings: BilliardsSettings,
+  ): Promise<void> {
+    const snap = await get(this.roomRef(code));
+    if (!snap.exists()) return;
+    const room = normalizeRoom(snap.val() as RoomState);
+    if (room.hostId !== hostId) return;
+
+    await this.safeUpdate(code, {
+      billiardsSettings: normalizeBilliardsSettings(settings),
+      updatedAt: Date.now(),
+    });
+  }
+
   async startGame(code: string, hostId: string): Promise<void> {
     const snap = await get(this.roomRef(code));
     if (!snap.exists()) return;
@@ -4689,6 +4800,8 @@ class FirebaseRoomService implements RoomService {
       proverbsGame: null,
       royalRumbleGame: null,
       wordRushGame: null,
+      reversedWordsGame: null,
+      billiardsGame: null,
     };
 
     if (room.selectedGameId === 'bara-elsalfa') {
@@ -5010,6 +5123,33 @@ class FirebaseRoomService implements RoomService {
         status: 'playing',
         wordRushSettings: wrPatch.wordRushSettings,
         wordRushGame: wrPatch.wordRushGame,
+        updatedAt: Date.now(),
+      });
+      return;
+    }
+
+    if (room.selectedGameId === 'reversed-words') {
+      const rwPatch = createReversedWordsGamePatch(room, this.getServerNow());
+      await this.safeUpdate(code, {
+        ...resetAllGames,
+        status: 'playing',
+        reversedWordsSettings: rwPatch.reversedWordsSettings,
+        reversedWordsGame: rwPatch.reversedWordsGame,
+        usedReversedWordIds: rwPatch.usedReversedWordIds,
+        usedQuizPrompts: rwPatch.usedQuizPrompts,
+        scores: rwPatch.scores,
+        updatedAt: Date.now(),
+      });
+      return;
+    }
+
+    if (room.selectedGameId === 'billiards') {
+      const billiardsPatch = createBilliardsGamePatch(room, this.getServerNow());
+      await this.safeUpdate(code, {
+        ...resetAllGames,
+        status: 'playing',
+        billiardsSettings: billiardsPatch.billiardsSettings,
+        billiardsGame: billiardsPatch.billiardsGame,
         updatedAt: Date.now(),
       });
       return;
@@ -8203,6 +8343,227 @@ class FirebaseRoomService implements RoomService {
     });
   }
 
+  // ---------- Reversed Words (الكلمات المعكوسة) ----------
+
+  async submitReversedWordsGuess(
+    code: string,
+    playerId: string,
+    text: string,
+  ): Promise<'won' | 'wrong' | 'locked' | 'ignored'> {
+    let outcome: 'won' | 'wrong' | 'locked' | 'ignored' = 'ignored';
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.reversedWordsGame;
+      if (!game || game.phase !== 'playing') {
+        outcome = 'ignored';
+        return currentRaw;
+      }
+      const res = applyReversedWordsGuess(
+        room,
+        game,
+        playerId,
+        text,
+        this.getServerNow(),
+      );
+      outcome = res.status;
+      if (res.reversedWordsGame === game) {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        reversedWordsGame: res.reversedWordsGame,
+        scores: res.scores ?? room.scores,
+        updatedAt: Date.now(),
+      });
+    });
+    return outcome;
+  }
+
+  async revealReversedWordsRound(
+    code: string,
+    actorId: string,
+    timedOut = true,
+  ): Promise<void> {
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.reversedWordsGame;
+      if (!game || game.phase !== 'playing') return currentRaw;
+      const now = this.getServerNow();
+      const canTimeoutResolve =
+        timedOut &&
+        Boolean(room.players?.[actorId]) &&
+        typeof game.roundEndsAt === 'number' &&
+        now >= game.roundEndsAt;
+      if (room.hostId !== actorId && !canTimeoutResolve) {
+        return currentRaw;
+      }
+      const res = resolveReversedWordsRound(room, game, timedOut);
+      return stripUndefined({
+        ...room,
+        reversedWordsGame: res.reversedWordsGame,
+        updatedAt: Date.now(),
+      });
+    });
+  }
+
+  async nextReversedWordsRound(code: string, hostId: string): Promise<void> {
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.reversedWordsGame;
+      if (room.hostId !== hostId || !game || game.phase !== 'round-results') {
+        return currentRaw;
+      }
+      return stripUndefined({
+        ...room,
+        reversedWordsGame: applyNextReversedWordsRound(game, this.getServerNow()),
+        updatedAt: Date.now(),
+      });
+    });
+  }
+
+  async restartReversedWordsGame(code: string, hostId: string): Promise<void> {
+    const snap = await get(this.roomRef(code));
+    if (!snap.exists()) return;
+    const room = normalizeRoom(snap.val() as RoomState);
+    if (room.hostId !== hostId) return;
+
+    const patch = createReversedWordsGamePatch(room, this.getServerNow());
+    await this.safeUpdate(code, {
+      status: 'playing',
+      reversedWordsSettings: patch.reversedWordsSettings,
+      reversedWordsGame: patch.reversedWordsGame,
+      usedReversedWordIds: patch.usedReversedWordIds,
+      usedQuizPrompts: patch.usedQuizPrompts,
+      scores: patch.scores,
+      updatedAt: Date.now(),
+    });
+  }
+
+  // ---------- Billiards (بلياردو) ----------
+
+  async placeBilliardsCueBall(
+    code: string,
+    playerId: string,
+    x: number,
+    y: number,
+  ): Promise<void> {
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.billiardsGame;
+      if (!game || game.phase !== 'playing') return currentRaw;
+      const nextGame = applyBilliardsCueBallPlacement(game, playerId, x, y);
+      if (nextGame === game) return currentRaw;
+      return stripUndefined({
+        ...room,
+        billiardsGame: nextGame,
+        updatedAt: Date.now(),
+      });
+    });
+  }
+
+  async takeBilliardsShot(
+    code: string,
+    playerId: string,
+    payload: {
+      angle: number;
+      power: number;
+      cueStartX: number;
+      cueStartY: number;
+    },
+  ): Promise<void> {
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.billiardsGame;
+      if (!game || game.phase !== 'playing') return currentRaw;
+      const nextGame = applyBilliardsShotStart(
+        room,
+        game,
+        playerId,
+        payload,
+        this.getServerNow(),
+      );
+      if (nextGame === game) return currentRaw;
+      return stripUndefined({
+        ...room,
+        billiardsGame: nextGame,
+        updatedAt: Date.now(),
+      });
+    });
+  }
+
+  async commitBilliardsShot(
+    code: string,
+    actorId: string,
+    shotId: string,
+  ): Promise<void> {
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.billiardsGame;
+      if (!game || game.phase !== 'playing' || !game.activeShot) return currentRaw;
+      const now = this.getServerNow();
+      const canCommit =
+        game.activeShot.shooterId === actorId ||
+        (room.hostId === actorId &&
+          now >= game.activeShot.firedAt + game.activeShot.simDurationMs);
+      if (!canCommit) return currentRaw;
+      const res = applyBilliardsShotCommit(room, game, shotId, now);
+      if (res.billiardsGame === game) return currentRaw;
+      return stripUndefined({
+        ...room,
+        billiardsGame: res.billiardsGame,
+        scores: res.scores ?? room.scores,
+        updatedAt: Date.now(),
+      });
+    });
+  }
+
+  async finishBilliardsSpeedTimer(
+    code: string,
+    actorId: string,
+  ): Promise<void> {
+    await runTransaction(this.roomRef(code), (currentRaw: RoomState | null) => {
+      if (!currentRaw) return currentRaw;
+      const room = normalizeRoom(currentRaw);
+      const game = room.billiardsGame;
+      if (!game || game.phase !== 'playing' || game.mode !== 'speed-pool') {
+        return currentRaw;
+      }
+      const now = this.getServerNow();
+      const expired = typeof game.endsAt === 'number' && now >= game.endsAt;
+      if (room.hostId !== actorId && !(expired && room.players?.[actorId])) {
+        return currentRaw;
+      }
+      const res = resolveBilliardsSpeedTimeout(room, game, now);
+      return stripUndefined({
+        ...room,
+        billiardsGame: res.billiardsGame,
+        scores: res.scores ?? room.scores,
+        updatedAt: Date.now(),
+      });
+    });
+  }
+
+  async restartBilliardsGame(code: string, hostId: string): Promise<void> {
+    const snap = await get(this.roomRef(code));
+    if (!snap.exists()) return;
+    const room = normalizeRoom(snap.val() as RoomState);
+    if (room.hostId !== hostId) return;
+
+    const patch = createBilliardsGamePatch(room, this.getServerNow());
+    await this.safeUpdate(code, {
+      status: 'playing',
+      billiardsSettings: patch.billiardsSettings,
+      billiardsGame: patch.billiardsGame,
+      updatedAt: Date.now(),
+    });
+  }
+
   // ---------- Lobby & Moderation ----------
 
   async returnToLobby(code: string, hostId: string): Promise<void> {
@@ -8241,6 +8602,8 @@ class FirebaseRoomService implements RoomService {
         proverbsGame: null,
         royalRumbleGame: null,
         wordRushGame: null,
+        reversedWordsGame: null,
+        billiardsGame: null,
         updatedAt: Date.now(),
       });
     });
@@ -8473,11 +8836,18 @@ class FirebaseRoomService implements RoomService {
           }
         } else if (currentHost) {
           if (isPlayerOffline(currentHost, nowServerMs)) {
+            const hostTimeoutMs = getHostDisconnectTimeoutMs(currentHost);
+            const awaySince =
+              getPlayerDeviceType(currentHost) === 'mobile'
+                ? getMobileAwaySinceMs(currentHost)
+                : typeof currentHost.disconnectedAt === 'number'
+                  ? currentHost.disconnectedAt
+                  : typeof currentHost.lastSeen === 'number'
+                    ? currentHost.lastSeen
+                    : null;
             const elapsedMs =
-              typeof currentHost.disconnectedAt === 'number'
-                ? Math.max(0, nowServerMs - currentHost.disconnectedAt)
-                : HOST_DISCONNECT_TIMEOUT_MS;
-            if (elapsedMs >= HOST_DISCONNECT_TIMEOUT_MS) {
+              awaySince !== null ? Math.max(0, nowServerMs - awaySince) : hostTimeoutMs;
+            if (elapsedMs >= hostTimeoutMs) {
               void this.transferHostIfTimedOut(code);
             }
           }
@@ -8695,6 +9065,10 @@ class LocalRoomService implements RoomService {
       royalRumbleGame: null,
       wordRushSettings: { ...DEFAULT_WORD_RUSH_SETTINGS },
       wordRushGame: null,
+      reversedWordsSettings: { ...DEFAULT_REVERSED_WORDS_SETTINGS },
+      reversedWordsGame: null,
+      billiardsSettings: { ...DEFAULT_BILLIARDS_SETTINGS },
+      billiardsGame: null,
       scores: { [player.id]: 0 },
       usedBaraWords: [],
       usedMeenQuestionIds: [],
@@ -8712,6 +9086,7 @@ class LocalRoomService implements RoomService {
       usedFlagIds: [],
       usedProverbIds: [],
       usedRoyalRumblePromptIds: [],
+      usedReversedWordIds: [],
       usedQuizPrompts: (() => {
         clearLocalUsedTriviaForRoom(code);
         clearLocalUsedBuzzerForRoom(code);
@@ -8721,6 +9096,7 @@ class LocalRoomService implements RoomService {
         clearLocalUsedWyrForRoom(code);
         clearLocalUsedWhoAmIForRoom(code);
         clearLocalUsedFlagsForRoom(code);
+        clearLocalUsedReversedWordsForRoom(code);
         const initial = { ...readLocalUsedQuizPrompts() };
         delete initial.trivia;
         delete initial.buzzer;
@@ -8730,6 +9106,7 @@ class LocalRoomService implements RoomService {
         delete initial['would-you-rather'];
         delete initial['who-am-i'];
         delete initial.flags;
+        delete initial['reversed-words'];
         return initial;
       })(),
     };
@@ -8896,6 +9273,7 @@ class LocalRoomService implements RoomService {
     code: string,
     playerId: string,
     sessionId?: string,
+    deviceType?: PlayerDeviceType,
   ): Promise<void> {
     const rooms = this.readAllRooms();
     const existingRaw = rooms[code];
@@ -8913,6 +9291,7 @@ class LocalRoomService implements RoomService {
         ...existing.players,
         [playerId]: {
           ...rest,
+          deviceType: deviceType ?? seat.deviceType,
           isOnline: true,
           isConnected: true,
           status: 'connected',
@@ -8967,9 +9346,10 @@ class LocalRoomService implements RoomService {
       if (p.isBot && !p.isTemporaryBot) continue;
       if (callerPlayerId && p.id === callerPlayerId) continue;
 
+      const playerStaleMs = getStaleHeartbeatMs(p);
       const isStaleHeartbeat =
         typeof p.lastSeen === 'number' &&
-        now - p.lastSeen >= PRESENCE_STALE_HEARTBEAT_MS;
+        now - p.lastSeen >= playerStaleMs;
       const alreadyMarkedOffline =
         p.isOnline === false ||
         p.isConnected === false ||
@@ -8987,7 +9367,7 @@ class LocalRoomService implements RoomService {
           typeof p.disconnectedAt === 'number'
             ? p.disconnectedAt
             : typeof p.lastSeen === 'number'
-              ? Math.min(now, p.lastSeen + PRESENCE_STALE_HEARTBEAT_MS)
+              ? Math.min(now, p.lastSeen)
               : now;
         updatedPlayers[p.id] = {
           ...p,
@@ -9132,11 +9512,17 @@ class LocalRoomService implements RoomService {
     if (!hostMissingOrPermanentBot && !hostDisconnected) return;
 
     if (!hostMissingOrPermanentBot && curHost) {
-      const elapsedMs =
-        typeof curHost.disconnectedAt === 'number'
-          ? Math.max(0, now - curHost.disconnectedAt)
-          : HOST_DISCONNECT_TIMEOUT_MS;
-      if (elapsedMs < HOST_DISCONNECT_TIMEOUT_MS - 300) return;
+      const hostTimeoutMs = getHostDisconnectTimeoutMs(curHost);
+      const awaySince =
+        getPlayerDeviceType(curHost) === 'mobile'
+          ? getMobileAwaySinceMs(curHost)
+          : typeof curHost.disconnectedAt === 'number'
+            ? curHost.disconnectedAt
+            : typeof curHost.lastSeen === 'number'
+              ? curHost.lastSeen
+              : null;
+      const elapsedMs = awaySince !== null ? Math.max(0, now - awaySince) : hostTimeoutMs;
+      if (elapsedMs < hostTimeoutMs - 300) return;
     }
 
     const nextHostId =
@@ -9745,6 +10131,44 @@ class LocalRoomService implements RoomService {
     this.writeAllRooms(rooms, code);
   }
 
+  async updateReversedWordsSettings(
+    code: string,
+    hostId: string,
+    settings: ReversedWordsSettings,
+  ): Promise<void> {
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    if (existing.hostId !== hostId) return;
+
+    rooms[code] = {
+      ...existing,
+      reversedWordsSettings: normalizeReversedWordsSettings(settings),
+      updatedAt: Date.now(),
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
+  async updateBilliardsSettings(
+    code: string,
+    hostId: string,
+    settings: BilliardsSettings,
+  ): Promise<void> {
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    if (existing.hostId !== hostId) return;
+
+    rooms[code] = {
+      ...existing,
+      billiardsSettings: normalizeBilliardsSettings(settings),
+      updatedAt: Date.now(),
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
   async startGame(code: string, hostId: string): Promise<void> {
     const rooms = this.readAllRooms();
     const existingRaw = rooms[code];
@@ -9780,6 +10204,8 @@ class LocalRoomService implements RoomService {
       proverbsGame: null,
       royalRumbleGame: null,
       wordRushGame: null,
+      reversedWordsGame: null,
+      billiardsGame: null,
     };
 
     if (existing.selectedGameId === 'bara-elsalfa') {
@@ -10148,6 +10574,37 @@ class LocalRoomService implements RoomService {
         status: 'playing',
         wordRushSettings: wrPatch.wordRushSettings,
         wordRushGame: wrPatch.wordRushGame,
+        updatedAt: Date.now(),
+      };
+      this.writeAllRooms(rooms, code);
+      return;
+    }
+
+    if (existing.selectedGameId === 'reversed-words') {
+      const rwPatch = createReversedWordsGamePatch(existing, Date.now());
+      rooms[code] = {
+        ...existing,
+        ...resetAllGames,
+        status: 'playing',
+        reversedWordsSettings: rwPatch.reversedWordsSettings,
+        reversedWordsGame: rwPatch.reversedWordsGame,
+        usedReversedWordIds: rwPatch.usedReversedWordIds,
+        usedQuizPrompts: rwPatch.usedQuizPrompts,
+        scores: rwPatch.scores,
+        updatedAt: Date.now(),
+      };
+      this.writeAllRooms(rooms, code);
+      return;
+    }
+
+    if (existing.selectedGameId === 'billiards') {
+      const billiardsPatch = createBilliardsGamePatch(existing, Date.now());
+      rooms[code] = {
+        ...existing,
+        ...resetAllGames,
+        status: 'playing',
+        billiardsSettings: billiardsPatch.billiardsSettings,
+        billiardsGame: billiardsPatch.billiardsGame,
         updatedAt: Date.now(),
       };
       this.writeAllRooms(rooms, code);
@@ -13735,6 +14192,230 @@ class LocalRoomService implements RoomService {
     this.writeAllRooms(rooms, code);
   }
 
+  // ---------- Reversed Words (الكلمات المعكوسة) ----------
+
+  async submitReversedWordsGuess(
+    code: string,
+    playerId: string,
+    text: string,
+  ): Promise<'won' | 'wrong' | 'locked' | 'ignored'> {
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return 'ignored';
+    const existing = normalizeRoom(existingRaw);
+    const game = existing.reversedWordsGame;
+    if (!game || game.phase !== 'playing') return 'ignored';
+
+    const now = Date.now();
+    const res = applyReversedWordsGuess(existing, game, playerId, text, now);
+    if (res.reversedWordsGame === game) return res.status;
+
+    rooms[code] = {
+      ...existing,
+      reversedWordsGame: res.reversedWordsGame,
+      scores: res.scores ?? existing.scores,
+      updatedAt: now,
+    };
+    this.writeAllRooms(rooms, code);
+    return res.status;
+  }
+
+  async revealReversedWordsRound(
+    code: string,
+    actorId: string,
+    timedOut = true,
+  ): Promise<void> {
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    const game = existing.reversedWordsGame;
+    if (!game || game.phase !== 'playing') return;
+
+    const now = Date.now();
+    const canTimeoutResolve =
+      timedOut &&
+      Boolean(existing.players?.[actorId]) &&
+      typeof game.roundEndsAt === 'number' &&
+      now >= game.roundEndsAt;
+    if (existing.hostId !== actorId && !canTimeoutResolve) return;
+
+    const res = resolveReversedWordsRound(existing, game, timedOut);
+    rooms[code] = {
+      ...existing,
+      reversedWordsGame: res.reversedWordsGame,
+      updatedAt: now,
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
+  async nextReversedWordsRound(code: string, hostId: string): Promise<void> {
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    const game = existing.reversedWordsGame;
+    if (existing.hostId !== hostId || !game || game.phase !== 'round-results') {
+      return;
+    }
+
+    const now = Date.now();
+    rooms[code] = {
+      ...existing,
+      reversedWordsGame: applyNextReversedWordsRound(game, now),
+      updatedAt: now,
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
+  async restartReversedWordsGame(code: string, hostId: string): Promise<void> {
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    if (existing.hostId !== hostId) return;
+
+    const patch = createReversedWordsGamePatch(existing, Date.now());
+    rooms[code] = {
+      ...existing,
+      status: 'playing',
+      reversedWordsSettings: patch.reversedWordsSettings,
+      reversedWordsGame: patch.reversedWordsGame,
+      usedReversedWordIds: patch.usedReversedWordIds,
+      usedQuizPrompts: patch.usedQuizPrompts,
+      scores: patch.scores,
+      updatedAt: Date.now(),
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
+  // ---------- Billiards (بلياردو) ----------
+
+  async placeBilliardsCueBall(
+    code: string,
+    playerId: string,
+    x: number,
+    y: number,
+  ): Promise<void> {
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    const game = existing.billiardsGame;
+    if (!game || game.phase !== 'playing') return;
+    const nextGame = applyBilliardsCueBallPlacement(game, playerId, x, y);
+    if (nextGame === game) return;
+    rooms[code] = {
+      ...existing,
+      billiardsGame: nextGame,
+      updatedAt: Date.now(),
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
+  async takeBilliardsShot(
+    code: string,
+    playerId: string,
+    payload: {
+      angle: number;
+      power: number;
+      cueStartX: number;
+      cueStartY: number;
+    },
+  ): Promise<void> {
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    const game = existing.billiardsGame;
+    if (!game || game.phase !== 'playing') return;
+    const nextGame = applyBilliardsShotStart(
+      existing,
+      game,
+      playerId,
+      payload,
+      Date.now(),
+    );
+    if (nextGame === game) return;
+    rooms[code] = {
+      ...existing,
+      billiardsGame: nextGame,
+      updatedAt: Date.now(),
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
+  async commitBilliardsShot(
+    code: string,
+    actorId: string,
+    shotId: string,
+  ): Promise<void> {
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    const game = existing.billiardsGame;
+    if (!game || game.phase !== 'playing' || !game.activeShot) return;
+    const now = Date.now();
+    const canCommit =
+      game.activeShot.shooterId === actorId ||
+      (existing.hostId === actorId &&
+        now >= game.activeShot.firedAt + game.activeShot.simDurationMs);
+    if (!canCommit) return;
+    const res = applyBilliardsShotCommit(existing, game, shotId, now);
+    if (res.billiardsGame === game) return;
+    rooms[code] = {
+      ...existing,
+      billiardsGame: res.billiardsGame,
+      scores: res.scores ?? existing.scores,
+      updatedAt: now,
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
+  async finishBilliardsSpeedTimer(
+    code: string,
+    actorId: string,
+  ): Promise<void> {
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    const game = existing.billiardsGame;
+    if (!game || game.phase !== 'playing' || game.mode !== 'speed-pool') return;
+    const now = Date.now();
+    const expired = typeof game.endsAt === 'number' && now >= game.endsAt;
+    if (existing.hostId !== actorId && !(expired && existing.players?.[actorId])) {
+      return;
+    }
+    const res = resolveBilliardsSpeedTimeout(existing, game, now);
+    rooms[code] = {
+      ...existing,
+      billiardsGame: res.billiardsGame,
+      scores: res.scores ?? existing.scores,
+      updatedAt: now,
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
+  async restartBilliardsGame(code: string, hostId: string): Promise<void> {
+    const rooms = this.readAllRooms();
+    const existingRaw = rooms[code];
+    if (!existingRaw) return;
+    const existing = normalizeRoom(existingRaw);
+    if (existing.hostId !== hostId) return;
+
+    const patch = createBilliardsGamePatch(existing, Date.now());
+    rooms[code] = {
+      ...existing,
+      status: 'playing',
+      billiardsSettings: patch.billiardsSettings,
+      billiardsGame: patch.billiardsGame,
+      updatedAt: Date.now(),
+    };
+    this.writeAllRooms(rooms, code);
+  }
+
   // ---------- Lobby & Moderation ----------
 
   async returnToLobby(code: string, hostId: string): Promise<void> {
@@ -13772,6 +14453,8 @@ class LocalRoomService implements RoomService {
       proverbsGame: null,
       royalRumbleGame: null,
       wordRushGame: null,
+      reversedWordsGame: null,
+      billiardsGame: null,
       updatedAt: Date.now(),
     };
     this.writeAllRooms(rooms, code);

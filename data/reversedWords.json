@@ -1,0 +1,4716 @@
+[
+  {
+    "id": "rw_0001",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "قمر",
+    "acceptedAnswers": [
+      "قمر"
+    ]
+  },
+  {
+    "id": "rw_0002",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "شمس",
+    "acceptedAnswers": [
+      "شمس"
+    ]
+  },
+  {
+    "id": "rw_0003",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "نجم",
+    "acceptedAnswers": [
+      "نجم"
+    ]
+  },
+  {
+    "id": "rw_0004",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "بحر",
+    "acceptedAnswers": [
+      "بحر"
+    ]
+  },
+  {
+    "id": "rw_0005",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "نهر",
+    "acceptedAnswers": [
+      "نهر"
+    ]
+  },
+  {
+    "id": "rw_0006",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "جبل",
+    "acceptedAnswers": [
+      "جبل"
+    ]
+  },
+  {
+    "id": "rw_0007",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "مطر",
+    "acceptedAnswers": [
+      "مطر"
+    ]
+  },
+  {
+    "id": "rw_0008",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "ثلج",
+    "acceptedAnswers": [
+      "ثلج"
+    ]
+  },
+  {
+    "id": "rw_0009",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "صيف",
+    "acceptedAnswers": [
+      "صيف"
+    ]
+  },
+  {
+    "id": "rw_0010",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "شتاء",
+    "acceptedAnswers": [
+      "شتاء"
+    ]
+  },
+  {
+    "id": "rw_0011",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "ربيع",
+    "acceptedAnswers": [
+      "ربيع"
+    ]
+  },
+  {
+    "id": "rw_0012",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "خريف",
+    "acceptedAnswers": [
+      "خريف"
+    ]
+  },
+  {
+    "id": "rw_0013",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "عيد",
+    "acceptedAnswers": [
+      "عيد"
+    ]
+  },
+  {
+    "id": "rw_0014",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "فرح",
+    "acceptedAnswers": [
+      "فرح"
+    ]
+  },
+  {
+    "id": "rw_0015",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "سفر",
+    "acceptedAnswers": [
+      "سفر"
+    ]
+  },
+  {
+    "id": "rw_0016",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "حلم",
+    "acceptedAnswers": [
+      "حلم"
+    ]
+  },
+  {
+    "id": "rw_0017",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "أمل",
+    "acceptedAnswers": [
+      "أمل",
+      "امل"
+    ]
+  },
+  {
+    "id": "rw_0018",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "سلام",
+    "acceptedAnswers": [
+      "سلام"
+    ]
+  },
+  {
+    "id": "rw_0019",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "صديق",
+    "acceptedAnswers": [
+      "صديق"
+    ]
+  },
+  {
+    "id": "rw_0020",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "جيران",
+    "acceptedAnswers": [
+      "جيران"
+    ]
+  },
+  {
+    "id": "rw_0021",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "مدرسة",
+    "acceptedAnswers": [
+      "مدرسة",
+      "مدرسه"
+    ]
+  },
+  {
+    "id": "rw_0022",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "جامعة",
+    "acceptedAnswers": [
+      "جامعة",
+      "جامعه"
+    ]
+  },
+  {
+    "id": "rw_0023",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "ملعب",
+    "acceptedAnswers": [
+      "ملعب"
+    ]
+  },
+  {
+    "id": "rw_0024",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "هدف",
+    "acceptedAnswers": [
+      "هدف"
+    ]
+  },
+  {
+    "id": "rw_0025",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "مباراة",
+    "acceptedAnswers": [
+      "مباراة",
+      "مباراه"
+    ]
+  },
+  {
+    "id": "rw_0026",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "بطل",
+    "acceptedAnswers": [
+      "بطل"
+    ]
+  },
+  {
+    "id": "rw_0027",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "فريق",
+    "acceptedAnswers": [
+      "فريق"
+    ]
+  },
+  {
+    "id": "rw_0028",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "سباق",
+    "acceptedAnswers": [
+      "سباق"
+    ]
+  },
+  {
+    "id": "rw_0029",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "جائزة",
+    "acceptedAnswers": [
+      "جائزة",
+      "جائزه"
+    ]
+  },
+  {
+    "id": "rw_0030",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "كأس",
+    "acceptedAnswers": [
+      "كأس",
+      "كاس"
+    ]
+  },
+  {
+    "id": "rw_0031",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "موسيقى",
+    "acceptedAnswers": [
+      "موسيقى",
+      "موسيقي"
+    ]
+  },
+  {
+    "id": "rw_0032",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "أغنية",
+    "acceptedAnswers": [
+      "أغنية",
+      "اغنيه"
+    ]
+  },
+  {
+    "id": "rw_0033",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "مسرحية",
+    "acceptedAnswers": [
+      "مسرحية",
+      "مسرحيه"
+    ]
+  },
+  {
+    "id": "rw_0034",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "سينما",
+    "acceptedAnswers": [
+      "سينما"
+    ]
+  },
+  {
+    "id": "rw_0035",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "رواية",
+    "acceptedAnswers": [
+      "رواية",
+      "روايه"
+    ]
+  },
+  {
+    "id": "rw_0036",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "قصة",
+    "acceptedAnswers": [
+      "قصة",
+      "قصه"
+    ]
+  },
+  {
+    "id": "rw_0037",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "شعر",
+    "acceptedAnswers": [
+      "شعر"
+    ]
+  },
+  {
+    "id": "rw_0038",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "لوحة",
+    "acceptedAnswers": [
+      "لوحة",
+      "لوحه"
+    ]
+  },
+  {
+    "id": "rw_0039",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "رسمة",
+    "acceptedAnswers": [
+      "رسمة",
+      "رسمه"
+    ]
+  },
+  {
+    "id": "rw_0040",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "مهرجان",
+    "acceptedAnswers": [
+      "مهرجان"
+    ]
+  },
+  {
+    "id": "rw_0041",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "احتفال",
+    "acceptedAnswers": [
+      "احتفال"
+    ]
+  },
+  {
+    "id": "rw_0042",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "إجازة",
+    "acceptedAnswers": [
+      "إجازة",
+      "اجازه"
+    ]
+  },
+  {
+    "id": "rw_0043",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "رحلة",
+    "acceptedAnswers": [
+      "رحلة",
+      "رحله"
+    ]
+  },
+  {
+    "id": "rw_0044",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "مغامرة",
+    "acceptedAnswers": [
+      "مغامرة",
+      "مغامره"
+    ]
+  },
+  {
+    "id": "rw_0045",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "تحدي",
+    "acceptedAnswers": [
+      "تحدي"
+    ]
+  },
+  {
+    "id": "rw_0046",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "ذكريات",
+    "acceptedAnswers": [
+      "ذكريات"
+    ]
+  },
+  {
+    "id": "rw_0047",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "ابتسامة",
+    "acceptedAnswers": [
+      "ابتسامة",
+      "ابتسامه"
+    ]
+  },
+  {
+    "id": "rw_0048",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "سعادة",
+    "acceptedAnswers": [
+      "سعادة",
+      "سعاده"
+    ]
+  },
+  {
+    "id": "rw_0049",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "شجاعة",
+    "acceptedAnswers": [
+      "شجاعة",
+      "شجاعه"
+    ]
+  },
+  {
+    "id": "rw_0050",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "صراحة",
+    "acceptedAnswers": [
+      "صراحة",
+      "صراحه"
+    ]
+  },
+  {
+    "id": "rw_0051",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "صداقة",
+    "acceptedAnswers": [
+      "صداقة",
+      "صداقه"
+    ]
+  },
+  {
+    "id": "rw_0052",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "تعاون",
+    "acceptedAnswers": [
+      "تعاون"
+    ]
+  },
+  {
+    "id": "rw_0053",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "نجاح",
+    "acceptedAnswers": [
+      "نجاح"
+    ]
+  },
+  {
+    "id": "rw_0054",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "تفوق",
+    "acceptedAnswers": [
+      "تفوق"
+    ]
+  },
+  {
+    "id": "rw_0055",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "إبداع",
+    "acceptedAnswers": [
+      "إبداع",
+      "ابداع"
+    ]
+  },
+  {
+    "id": "rw_0056",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "موهبة",
+    "acceptedAnswers": [
+      "موهبة",
+      "موهبه"
+    ]
+  },
+  {
+    "id": "rw_0057",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "حكاية",
+    "acceptedAnswers": [
+      "حكاية",
+      "حكايه"
+    ]
+  },
+  {
+    "id": "rw_0058",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "أسطورة",
+    "acceptedAnswers": [
+      "أسطورة",
+      "اسطوره"
+    ]
+  },
+  {
+    "id": "rw_0059",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "خيال",
+    "acceptedAnswers": [
+      "خيال"
+    ]
+  },
+  {
+    "id": "rw_0060",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "معجزة",
+    "acceptedAnswers": [
+      "معجزة",
+      "معجزه"
+    ]
+  },
+  {
+    "id": "rw_0061",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "بطولة",
+    "acceptedAnswers": [
+      "بطولة",
+      "بطوله"
+    ]
+  },
+  {
+    "id": "rw_0062",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "تمارين",
+    "acceptedAnswers": [
+      "تمارين"
+    ]
+  },
+  {
+    "id": "rw_0063",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "سباحة",
+    "acceptedAnswers": [
+      "سباحة",
+      "سباحه"
+    ]
+  },
+  {
+    "id": "rw_0064",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "فروسية",
+    "acceptedAnswers": [
+      "فروسية",
+      "فروسيه"
+    ]
+  },
+  {
+    "id": "rw_0065",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "مصارعة",
+    "acceptedAnswers": [
+      "مصارعة",
+      "مصارعه"
+    ]
+  },
+  {
+    "id": "rw_0066",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "ملاكمة",
+    "acceptedAnswers": [
+      "ملاكمة",
+      "ملاكمه"
+    ]
+  },
+  {
+    "id": "rw_0067",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "شطرنج",
+    "acceptedAnswers": [
+      "شطرنج"
+    ]
+  },
+  {
+    "id": "rw_0068",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "تنس",
+    "acceptedAnswers": [
+      "تنس"
+    ]
+  },
+  {
+    "id": "rw_0069",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "جولف",
+    "acceptedAnswers": [
+      "جولف"
+    ]
+  },
+  {
+    "id": "rw_0070",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "ماراثون",
+    "acceptedAnswers": [
+      "ماراثون"
+    ]
+  },
+  {
+    "id": "rw_0071",
+    "category": "general",
+    "difficulty": "hard",
+    "word": "أولمبياد",
+    "acceptedAnswers": [
+      "أولمبياد",
+      "اولمبياد"
+    ]
+  },
+  {
+    "id": "rw_0072",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "جمباز",
+    "acceptedAnswers": [
+      "جمباز"
+    ]
+  },
+  {
+    "id": "rw_0073",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "مكتبة",
+    "acceptedAnswers": [
+      "مكتبة",
+      "مكتبه"
+    ]
+  },
+  {
+    "id": "rw_0074",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "تاريخ",
+    "acceptedAnswers": [
+      "تاريخ"
+    ]
+  },
+  {
+    "id": "rw_0075",
+    "category": "general",
+    "difficulty": "hard",
+    "word": "جغرافيا",
+    "acceptedAnswers": [
+      "جغرافيا"
+    ]
+  },
+  {
+    "id": "rw_0076",
+    "category": "general",
+    "difficulty": "hard",
+    "word": "فلسفة",
+    "acceptedAnswers": [
+      "فلسفة",
+      "فلسفه"
+    ]
+  },
+  {
+    "id": "rw_0077",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "كيمياء",
+    "acceptedAnswers": [
+      "كيمياء"
+    ]
+  },
+  {
+    "id": "rw_0078",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "فيزياء",
+    "acceptedAnswers": [
+      "فيزياء"
+    ]
+  },
+  {
+    "id": "rw_0079",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "أحياء",
+    "acceptedAnswers": [
+      "أحياء",
+      "احياء"
+    ]
+  },
+  {
+    "id": "rw_0080",
+    "category": "general",
+    "difficulty": "hard",
+    "word": "رياضيات",
+    "acceptedAnswers": [
+      "رياضيات"
+    ]
+  },
+  {
+    "id": "rw_0081",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "هندسة",
+    "acceptedAnswers": [
+      "هندسة",
+      "هندسه"
+    ]
+  },
+  {
+    "id": "rw_0082",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "برمجة",
+    "acceptedAnswers": [
+      "برمجة",
+      "برمجه"
+    ]
+  },
+  {
+    "id": "rw_0083",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "فلك",
+    "acceptedAnswers": [
+      "فلك"
+    ]
+  },
+  {
+    "id": "rw_0084",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "طبيعة",
+    "acceptedAnswers": [
+      "طبيعة",
+      "طبيعه"
+    ]
+  },
+  {
+    "id": "rw_0085",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "معرض",
+    "acceptedAnswers": [
+      "معرض"
+    ]
+  },
+  {
+    "id": "rw_0086",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "حفلة",
+    "acceptedAnswers": [
+      "حفلة",
+      "حفله"
+    ]
+  },
+  {
+    "id": "rw_0087",
+    "category": "general",
+    "difficulty": "medium",
+    "word": "كوميديا",
+    "acceptedAnswers": [
+      "كوميديا"
+    ]
+  },
+  {
+    "id": "rw_0088",
+    "category": "general",
+    "difficulty": "easy",
+    "word": "دراما",
+    "acceptedAnswers": [
+      "دراما"
+    ]
+  },
+  {
+    "id": "rw_0089",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "خبز",
+    "acceptedAnswers": [
+      "خبز"
+    ]
+  },
+  {
+    "id": "rw_0090",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "ماء",
+    "acceptedAnswers": [
+      "ماء"
+    ]
+  },
+  {
+    "id": "rw_0091",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "عسل",
+    "acceptedAnswers": [
+      "عسل"
+    ]
+  },
+  {
+    "id": "rw_0092",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "لبن",
+    "acceptedAnswers": [
+      "لبن"
+    ]
+  },
+  {
+    "id": "rw_0093",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "جبن",
+    "acceptedAnswers": [
+      "جبن"
+    ]
+  },
+  {
+    "id": "rw_0094",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "زبدة",
+    "acceptedAnswers": [
+      "زبدة",
+      "زبده"
+    ]
+  },
+  {
+    "id": "rw_0095",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "بيضة",
+    "acceptedAnswers": [
+      "بيضة",
+      "بيضه"
+    ]
+  },
+  {
+    "id": "rw_0096",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "لحم",
+    "acceptedAnswers": [
+      "لحم"
+    ]
+  },
+  {
+    "id": "rw_0097",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "سمك",
+    "acceptedAnswers": [
+      "سمك"
+    ]
+  },
+  {
+    "id": "rw_0098",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "دجاج",
+    "acceptedAnswers": [
+      "دجاج"
+    ]
+  },
+  {
+    "id": "rw_0099",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "تفاح",
+    "acceptedAnswers": [
+      "تفاح"
+    ]
+  },
+  {
+    "id": "rw_0100",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "موز",
+    "acceptedAnswers": [
+      "موز"
+    ]
+  },
+  {
+    "id": "rw_0101",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "عنب",
+    "acceptedAnswers": [
+      "عنب"
+    ]
+  },
+  {
+    "id": "rw_0102",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "تمر",
+    "acceptedAnswers": [
+      "تمر"
+    ]
+  },
+  {
+    "id": "rw_0103",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "تين",
+    "acceptedAnswers": [
+      "تين"
+    ]
+  },
+  {
+    "id": "rw_0104",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "خوخ",
+    "acceptedAnswers": [
+      "خوخ"
+    ]
+  },
+  {
+    "id": "rw_0105",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "كمثرى",
+    "acceptedAnswers": [
+      "كمثرى",
+      "كمثري"
+    ]
+  },
+  {
+    "id": "rw_0106",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "فراولة",
+    "acceptedAnswers": [
+      "فراولة",
+      "فراوله"
+    ]
+  },
+  {
+    "id": "rw_0107",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "بطيخ",
+    "acceptedAnswers": [
+      "بطيخ"
+    ]
+  },
+  {
+    "id": "rw_0108",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "شمام",
+    "acceptedAnswers": [
+      "شمام"
+    ]
+  },
+  {
+    "id": "rw_0109",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "مانجو",
+    "acceptedAnswers": [
+      "مانجو"
+    ]
+  },
+  {
+    "id": "rw_0110",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "برتقال",
+    "acceptedAnswers": [
+      "برتقال"
+    ]
+  },
+  {
+    "id": "rw_0111",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "ليمون",
+    "acceptedAnswers": [
+      "ليمون"
+    ]
+  },
+  {
+    "id": "rw_0112",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "رمان",
+    "acceptedAnswers": [
+      "رمان"
+    ]
+  },
+  {
+    "id": "rw_0113",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "توت",
+    "acceptedAnswers": [
+      "توت"
+    ]
+  },
+  {
+    "id": "rw_0114",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "كرز",
+    "acceptedAnswers": [
+      "كرز"
+    ]
+  },
+  {
+    "id": "rw_0115",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "أناناس",
+    "acceptedAnswers": [
+      "أناناس",
+      "اناناس"
+    ]
+  },
+  {
+    "id": "rw_0116",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "كيوي",
+    "acceptedAnswers": [
+      "كيوي"
+    ]
+  },
+  {
+    "id": "rw_0117",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "جوافة",
+    "acceptedAnswers": [
+      "جوافة",
+      "جوافه"
+    ]
+  },
+  {
+    "id": "rw_0118",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "مشمش",
+    "acceptedAnswers": [
+      "مشمش"
+    ]
+  },
+  {
+    "id": "rw_0119",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "قهوة",
+    "acceptedAnswers": [
+      "قهوة",
+      "قهوه"
+    ]
+  },
+  {
+    "id": "rw_0120",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "شاي",
+    "acceptedAnswers": [
+      "شاي"
+    ]
+  },
+  {
+    "id": "rw_0121",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "نسكافيه",
+    "acceptedAnswers": [
+      "نسكافيه"
+    ]
+  },
+  {
+    "id": "rw_0122",
+    "category": "food-drinks",
+    "difficulty": "hard",
+    "word": "كابتشينو",
+    "acceptedAnswers": [
+      "كابتشينو"
+    ]
+  },
+  {
+    "id": "rw_0123",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "عصير",
+    "acceptedAnswers": [
+      "عصير"
+    ]
+  },
+  {
+    "id": "rw_0124",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "سحلب",
+    "acceptedAnswers": [
+      "سحلب"
+    ]
+  },
+  {
+    "id": "rw_0125",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "كركديه",
+    "acceptedAnswers": [
+      "كركديه"
+    ]
+  },
+  {
+    "id": "rw_0126",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "نعناع",
+    "acceptedAnswers": [
+      "نعناع"
+    ]
+  },
+  {
+    "id": "rw_0127",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "يانسون",
+    "acceptedAnswers": [
+      "يانسون"
+    ]
+  },
+  {
+    "id": "rw_0128",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "قرفة",
+    "acceptedAnswers": [
+      "قرفة",
+      "قرفه"
+    ]
+  },
+  {
+    "id": "rw_0129",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "زنجبيل",
+    "acceptedAnswers": [
+      "زنجبيل"
+    ]
+  },
+  {
+    "id": "rw_0130",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "كاكاو",
+    "acceptedAnswers": [
+      "كاكاو"
+    ]
+  },
+  {
+    "id": "rw_0131",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "شوكولاتة",
+    "acceptedAnswers": [
+      "شوكولاتة",
+      "شيكولاتة",
+      "شكولاتة",
+      "شوكولاته"
+    ]
+  },
+  {
+    "id": "rw_0132",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "بسكويت",
+    "acceptedAnswers": [
+      "بسكويت"
+    ]
+  },
+  {
+    "id": "rw_0133",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "كعكة",
+    "acceptedAnswers": [
+      "كعكة",
+      "كعكه"
+    ]
+  },
+  {
+    "id": "rw_0134",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "كنافة",
+    "acceptedAnswers": [
+      "كنافة",
+      "كنافه"
+    ]
+  },
+  {
+    "id": "rw_0135",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "بسبوسة",
+    "acceptedAnswers": [
+      "بسبوسة",
+      "بسبوسه"
+    ]
+  },
+  {
+    "id": "rw_0136",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "بقلاوة",
+    "acceptedAnswers": [
+      "بقلاوة",
+      "بقلاوه"
+    ]
+  },
+  {
+    "id": "rw_0137",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "قطايف",
+    "acceptedAnswers": [
+      "قطايف"
+    ]
+  },
+  {
+    "id": "rw_0138",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "لقيمات",
+    "acceptedAnswers": [
+      "لقيمات"
+    ]
+  },
+  {
+    "id": "rw_0139",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "أم علي",
+    "acceptedAnswers": [
+      "أم علي",
+      "ام علي"
+    ]
+  },
+  {
+    "id": "rw_0140",
+    "category": "food-drinks",
+    "difficulty": "hard",
+    "word": "تراميسو",
+    "acceptedAnswers": [
+      "تراميسو"
+    ]
+  },
+  {
+    "id": "rw_0141",
+    "category": "food-drinks",
+    "difficulty": "hard",
+    "word": "آيسكريم",
+    "acceptedAnswers": [
+      "آيسكريم",
+      "ايس كريم",
+      "آيس كريم",
+      "ايسكريم"
+    ]
+  },
+  {
+    "id": "rw_0142",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "دونات",
+    "acceptedAnswers": [
+      "دونات"
+    ]
+  },
+  {
+    "id": "rw_0143",
+    "category": "food-drinks",
+    "difficulty": "hard",
+    "word": "كرواسون",
+    "acceptedAnswers": [
+      "كرواسون"
+    ]
+  },
+  {
+    "id": "rw_0144",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "بيتزا",
+    "acceptedAnswers": [
+      "بيتزا"
+    ]
+  },
+  {
+    "id": "rw_0145",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "برجر",
+    "acceptedAnswers": [
+      "برجر"
+    ]
+  },
+  {
+    "id": "rw_0146",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "شاورما",
+    "acceptedAnswers": [
+      "شاورما"
+    ]
+  },
+  {
+    "id": "rw_0147",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "فلافل",
+    "acceptedAnswers": [
+      "فلافل"
+    ]
+  },
+  {
+    "id": "rw_0148",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "طعمية",
+    "acceptedAnswers": [
+      "طعمية",
+      "طعميه"
+    ]
+  },
+  {
+    "id": "rw_0149",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "حمص",
+    "acceptedAnswers": [
+      "حمص"
+    ]
+  },
+  {
+    "id": "rw_0150",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "فول",
+    "acceptedAnswers": [
+      "فول"
+    ]
+  },
+  {
+    "id": "rw_0151",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "كشري",
+    "acceptedAnswers": [
+      "كشري"
+    ]
+  },
+  {
+    "id": "rw_0152",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "ملوخية",
+    "acceptedAnswers": [
+      "ملوخية",
+      "ملوخيه"
+    ]
+  },
+  {
+    "id": "rw_0153",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "محشي",
+    "acceptedAnswers": [
+      "محشي"
+    ]
+  },
+  {
+    "id": "rw_0154",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "كبسة",
+    "acceptedAnswers": [
+      "كبسة",
+      "كبسه"
+    ]
+  },
+  {
+    "id": "rw_0155",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "مندي",
+    "acceptedAnswers": [
+      "مندي"
+    ]
+  },
+  {
+    "id": "rw_0156",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "برياني",
+    "acceptedAnswers": [
+      "برياني"
+    ]
+  },
+  {
+    "id": "rw_0157",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "مكرونة",
+    "acceptedAnswers": [
+      "مكرونة",
+      "مكرونه"
+    ]
+  },
+  {
+    "id": "rw_0158",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "لازانيا",
+    "acceptedAnswers": [
+      "لازانيا"
+    ]
+  },
+  {
+    "id": "rw_0159",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "شوربة",
+    "acceptedAnswers": [
+      "شوربة",
+      "شوربه"
+    ]
+  },
+  {
+    "id": "rw_0160",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "سلطة",
+    "acceptedAnswers": [
+      "سلطة",
+      "سلطه"
+    ]
+  },
+  {
+    "id": "rw_0161",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "بطاطس",
+    "acceptedAnswers": [
+      "بطاطس"
+    ]
+  },
+  {
+    "id": "rw_0162",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "زيتون",
+    "acceptedAnswers": [
+      "زيتون"
+    ]
+  },
+  {
+    "id": "rw_0163",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "مخلل",
+    "acceptedAnswers": [
+      "مخلل"
+    ]
+  },
+  {
+    "id": "rw_0164",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "فشار",
+    "acceptedAnswers": [
+      "فشار"
+    ]
+  },
+  {
+    "id": "rw_0165",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "مكسرات",
+    "acceptedAnswers": [
+      "مكسرات"
+    ]
+  },
+  {
+    "id": "rw_0166",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "فستق",
+    "acceptedAnswers": [
+      "فستق"
+    ]
+  },
+  {
+    "id": "rw_0167",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "لوز",
+    "acceptedAnswers": [
+      "لوز"
+    ]
+  },
+  {
+    "id": "rw_0168",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "بندق",
+    "acceptedAnswers": [
+      "بندق"
+    ]
+  },
+  {
+    "id": "rw_0169",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "كاجو",
+    "acceptedAnswers": [
+      "كاجو"
+    ]
+  },
+  {
+    "id": "rw_0170",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "سمسم",
+    "acceptedAnswers": [
+      "سمسم"
+    ]
+  },
+  {
+    "id": "rw_0171",
+    "category": "food-drinks",
+    "difficulty": "medium",
+    "word": "طحينة",
+    "acceptedAnswers": [
+      "طحينة",
+      "طحينه"
+    ]
+  },
+  {
+    "id": "rw_0172",
+    "category": "food-drinks",
+    "difficulty": "easy",
+    "word": "زعتر",
+    "acceptedAnswers": [
+      "زعتر"
+    ]
+  },
+  {
+    "id": "rw_0173",
+    "category": "food-drinks",
+    "difficulty": "hard",
+    "word": "جوز الهند",
+    "acceptedAnswers": [
+      "جوز الهند"
+    ]
+  },
+  {
+    "id": "rw_0174",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "أسد",
+    "acceptedAnswers": [
+      "أسد",
+      "اسد"
+    ]
+  },
+  {
+    "id": "rw_0175",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "نمر",
+    "acceptedAnswers": [
+      "نمر"
+    ]
+  },
+  {
+    "id": "rw_0176",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "فهد",
+    "acceptedAnswers": [
+      "فهد"
+    ]
+  },
+  {
+    "id": "rw_0177",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "ذئب",
+    "acceptedAnswers": [
+      "ذئب"
+    ]
+  },
+  {
+    "id": "rw_0178",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "ثعلب",
+    "acceptedAnswers": [
+      "ثعلب"
+    ]
+  },
+  {
+    "id": "rw_0179",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "دب",
+    "acceptedAnswers": [
+      "دب"
+    ]
+  },
+  {
+    "id": "rw_0180",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "فيل",
+    "acceptedAnswers": [
+      "فيل"
+    ]
+  },
+  {
+    "id": "rw_0181",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "زرافة",
+    "acceptedAnswers": [
+      "زرافة",
+      "زرافه"
+    ]
+  },
+  {
+    "id": "rw_0182",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "غزال",
+    "acceptedAnswers": [
+      "غزال"
+    ]
+  },
+  {
+    "id": "rw_0183",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "حصان",
+    "acceptedAnswers": [
+      "حصان"
+    ]
+  },
+  {
+    "id": "rw_0184",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "جمل",
+    "acceptedAnswers": [
+      "جمل"
+    ]
+  },
+  {
+    "id": "rw_0185",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "خروف",
+    "acceptedAnswers": [
+      "خروف"
+    ]
+  },
+  {
+    "id": "rw_0186",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "ماعز",
+    "acceptedAnswers": [
+      "ماعز"
+    ]
+  },
+  {
+    "id": "rw_0187",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "قرد",
+    "acceptedAnswers": [
+      "قرد"
+    ]
+  },
+  {
+    "id": "rw_0188",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "أرنب",
+    "acceptedAnswers": [
+      "أرنب",
+      "ارنب"
+    ]
+  },
+  {
+    "id": "rw_0189",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "قطة",
+    "acceptedAnswers": [
+      "قطة",
+      "قطه"
+    ]
+  },
+  {
+    "id": "rw_0190",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "كلب",
+    "acceptedAnswers": [
+      "كلب"
+    ]
+  },
+  {
+    "id": "rw_0191",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "بطة",
+    "acceptedAnswers": [
+      "بطة",
+      "بطه"
+    ]
+  },
+  {
+    "id": "rw_0192",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "حمامة",
+    "acceptedAnswers": [
+      "حمامة",
+      "حمامه"
+    ]
+  },
+  {
+    "id": "rw_0193",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "عصفور",
+    "acceptedAnswers": [
+      "عصفور"
+    ]
+  },
+  {
+    "id": "rw_0194",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "صقر",
+    "acceptedAnswers": [
+      "صقر"
+    ]
+  },
+  {
+    "id": "rw_0195",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "نسر",
+    "acceptedAnswers": [
+      "نسر"
+    ]
+  },
+  {
+    "id": "rw_0196",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "بومة",
+    "acceptedAnswers": [
+      "بومة",
+      "بومه"
+    ]
+  },
+  {
+    "id": "rw_0197",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "طاووس",
+    "acceptedAnswers": [
+      "طاووس"
+    ]
+  },
+  {
+    "id": "rw_0198",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "ببغاء",
+    "acceptedAnswers": [
+      "ببغاء"
+    ]
+  },
+  {
+    "id": "rw_0199",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "نعامة",
+    "acceptedAnswers": [
+      "نعامة",
+      "نعامه"
+    ]
+  },
+  {
+    "id": "rw_0200",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "بطريق",
+    "acceptedAnswers": [
+      "بطريق"
+    ]
+  },
+  {
+    "id": "rw_0201",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "دولفين",
+    "acceptedAnswers": [
+      "دولفين"
+    ]
+  },
+  {
+    "id": "rw_0202",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "حوت",
+    "acceptedAnswers": [
+      "حوت"
+    ]
+  },
+  {
+    "id": "rw_0203",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "قرش",
+    "acceptedAnswers": [
+      "قرش"
+    ]
+  },
+  {
+    "id": "rw_0204",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "أخطبوط",
+    "acceptedAnswers": [
+      "أخطبوط",
+      "اخطبوط"
+    ]
+  },
+  {
+    "id": "rw_0205",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "سلحفاة",
+    "acceptedAnswers": [
+      "سلحفاة",
+      "سلحفاه"
+    ]
+  },
+  {
+    "id": "rw_0206",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "تمساح",
+    "acceptedAnswers": [
+      "تمساح"
+    ]
+  },
+  {
+    "id": "rw_0207",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "ضفدع",
+    "acceptedAnswers": [
+      "ضفدع"
+    ]
+  },
+  {
+    "id": "rw_0208",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "فراشة",
+    "acceptedAnswers": [
+      "فراشة",
+      "فراشه"
+    ]
+  },
+  {
+    "id": "rw_0209",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "نحلة",
+    "acceptedAnswers": [
+      "نحلة",
+      "نحله"
+    ]
+  },
+  {
+    "id": "rw_0210",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "نملة",
+    "acceptedAnswers": [
+      "نملة",
+      "نمله"
+    ]
+  },
+  {
+    "id": "rw_0211",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "عنكبوت",
+    "acceptedAnswers": [
+      "عنكبوت"
+    ]
+  },
+  {
+    "id": "rw_0212",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "خفاش",
+    "acceptedAnswers": [
+      "خفاش"
+    ]
+  },
+  {
+    "id": "rw_0213",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "قنفذ",
+    "acceptedAnswers": [
+      "قنفذ"
+    ]
+  },
+  {
+    "id": "rw_0214",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "كنغر",
+    "acceptedAnswers": [
+      "كنغر"
+    ]
+  },
+  {
+    "id": "rw_0215",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "باندا",
+    "acceptedAnswers": [
+      "باندا"
+    ]
+  },
+  {
+    "id": "rw_0216",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "كوالا",
+    "acceptedAnswers": [
+      "كوالا"
+    ]
+  },
+  {
+    "id": "rw_0217",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "راكون",
+    "acceptedAnswers": [
+      "راكون"
+    ]
+  },
+  {
+    "id": "rw_0218",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "سنجاب",
+    "acceptedAnswers": [
+      "سنجاب"
+    ]
+  },
+  {
+    "id": "rw_0219",
+    "category": "animals-nature",
+    "difficulty": "hard",
+    "word": "وحيد القرن",
+    "acceptedAnswers": [
+      "وحيد القرن"
+    ]
+  },
+  {
+    "id": "rw_0220",
+    "category": "animals-nature",
+    "difficulty": "hard",
+    "word": "فرس النهر",
+    "acceptedAnswers": [
+      "فرس النهر"
+    ]
+  },
+  {
+    "id": "rw_0221",
+    "category": "animals-nature",
+    "difficulty": "hard",
+    "word": "فرس البحر",
+    "acceptedAnswers": [
+      "فرس البحر"
+    ]
+  },
+  {
+    "id": "rw_0222",
+    "category": "animals-nature",
+    "difficulty": "hard",
+    "word": "جراد البحر",
+    "acceptedAnswers": [
+      "جراد البحر"
+    ]
+  },
+  {
+    "id": "rw_0223",
+    "category": "animals-nature",
+    "difficulty": "hard",
+    "word": "طائر النورس",
+    "acceptedAnswers": [
+      "طائر النورس"
+    ]
+  },
+  {
+    "id": "rw_0224",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "صحراء",
+    "acceptedAnswers": [
+      "صحراء"
+    ]
+  },
+  {
+    "id": "rw_0225",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "غابة",
+    "acceptedAnswers": [
+      "غابة",
+      "غابه"
+    ]
+  },
+  {
+    "id": "rw_0226",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "جزيرة",
+    "acceptedAnswers": [
+      "جزيرة",
+      "جزيره"
+    ]
+  },
+  {
+    "id": "rw_0227",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "شلال",
+    "acceptedAnswers": [
+      "شلال"
+    ]
+  },
+  {
+    "id": "rw_0228",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "واحة",
+    "acceptedAnswers": [
+      "واحة",
+      "واحه"
+    ]
+  },
+  {
+    "id": "rw_0229",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "بركان",
+    "acceptedAnswers": [
+      "بركان"
+    ]
+  },
+  {
+    "id": "rw_0230",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "زلزال",
+    "acceptedAnswers": [
+      "زلزال"
+    ]
+  },
+  {
+    "id": "rw_0231",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "عاصفة",
+    "acceptedAnswers": [
+      "عاصفة",
+      "عاصفه"
+    ]
+  },
+  {
+    "id": "rw_0232",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "سحابة",
+    "acceptedAnswers": [
+      "سحابة",
+      "سحابه"
+    ]
+  },
+  {
+    "id": "rw_0233",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "غيمة",
+    "acceptedAnswers": [
+      "غيمة",
+      "غيمه"
+    ]
+  },
+  {
+    "id": "rw_0234",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "ضباب",
+    "acceptedAnswers": [
+      "ضباب"
+    ]
+  },
+  {
+    "id": "rw_0235",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "رعد",
+    "acceptedAnswers": [
+      "رعد"
+    ]
+  },
+  {
+    "id": "rw_0236",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "برق",
+    "acceptedAnswers": [
+      "برق"
+    ]
+  },
+  {
+    "id": "rw_0237",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "شروق",
+    "acceptedAnswers": [
+      "شروق"
+    ]
+  },
+  {
+    "id": "rw_0238",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "غروب",
+    "acceptedAnswers": [
+      "غروب"
+    ]
+  },
+  {
+    "id": "rw_0239",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "مجرة",
+    "acceptedAnswers": [
+      "مجرة",
+      "مجره"
+    ]
+  },
+  {
+    "id": "rw_0240",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "كوكب",
+    "acceptedAnswers": [
+      "كوكب"
+    ]
+  },
+  {
+    "id": "rw_0241",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "مذنب",
+    "acceptedAnswers": [
+      "مذنب"
+    ]
+  },
+  {
+    "id": "rw_0242",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "نيزك",
+    "acceptedAnswers": [
+      "نيزك"
+    ]
+  },
+  {
+    "id": "rw_0243",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "خسوف",
+    "acceptedAnswers": [
+      "خسوف"
+    ]
+  },
+  {
+    "id": "rw_0244",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "كسوف",
+    "acceptedAnswers": [
+      "كسوف"
+    ]
+  },
+  {
+    "id": "rw_0245",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "نخلة",
+    "acceptedAnswers": [
+      "نخلة",
+      "نخله"
+    ]
+  },
+  {
+    "id": "rw_0246",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "زهرة",
+    "acceptedAnswers": [
+      "زهرة",
+      "زهره"
+    ]
+  },
+  {
+    "id": "rw_0247",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "ياسمين",
+    "acceptedAnswers": [
+      "ياسمين"
+    ]
+  },
+  {
+    "id": "rw_0248",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "قرنفل",
+    "acceptedAnswers": [
+      "قرنفل"
+    ]
+  },
+  {
+    "id": "rw_0249",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "توليب",
+    "acceptedAnswers": [
+      "توليب"
+    ]
+  },
+  {
+    "id": "rw_0250",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "صبار",
+    "acceptedAnswers": [
+      "صبار"
+    ]
+  },
+  {
+    "id": "rw_0251",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "خيزران",
+    "acceptedAnswers": [
+      "خيزران"
+    ]
+  },
+  {
+    "id": "rw_0252",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "سنبلة",
+    "acceptedAnswers": [
+      "سنبلة",
+      "سنبله"
+    ]
+  },
+  {
+    "id": "rw_0253",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "شجرة",
+    "acceptedAnswers": [
+      "شجرة",
+      "شجره"
+    ]
+  },
+  {
+    "id": "rw_0254",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "مرجان",
+    "acceptedAnswers": [
+      "مرجان"
+    ]
+  },
+  {
+    "id": "rw_0255",
+    "category": "animals-nature",
+    "difficulty": "medium",
+    "word": "لؤلؤة",
+    "acceptedAnswers": [
+      "لؤلؤة",
+      "لؤلؤه"
+    ]
+  },
+  {
+    "id": "rw_0256",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "محار",
+    "acceptedAnswers": [
+      "محار"
+    ]
+  },
+  {
+    "id": "rw_0257",
+    "category": "animals-nature",
+    "difficulty": "easy",
+    "word": "نسيم",
+    "acceptedAnswers": [
+      "نسيم"
+    ]
+  },
+  {
+    "id": "rw_0258",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "مصر",
+    "acceptedAnswers": [
+      "مصر"
+    ]
+  },
+  {
+    "id": "rw_0259",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "السعودية",
+    "acceptedAnswers": [
+      "السعودية",
+      "السعوديه"
+    ]
+  },
+  {
+    "id": "rw_0260",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "الإمارات",
+    "acceptedAnswers": [
+      "الإمارات",
+      "الامارات"
+    ]
+  },
+  {
+    "id": "rw_0261",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "الكويت",
+    "acceptedAnswers": [
+      "الكويت"
+    ]
+  },
+  {
+    "id": "rw_0262",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "قطر",
+    "acceptedAnswers": [
+      "قطر"
+    ]
+  },
+  {
+    "id": "rw_0263",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "البحرين",
+    "acceptedAnswers": [
+      "البحرين"
+    ]
+  },
+  {
+    "id": "rw_0264",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "عمان",
+    "acceptedAnswers": [
+      "عمان"
+    ]
+  },
+  {
+    "id": "rw_0265",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "الأردن",
+    "acceptedAnswers": [
+      "الأردن",
+      "الاردن"
+    ]
+  },
+  {
+    "id": "rw_0266",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "لبنان",
+    "acceptedAnswers": [
+      "لبنان"
+    ]
+  },
+  {
+    "id": "rw_0267",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "المغرب",
+    "acceptedAnswers": [
+      "المغرب"
+    ]
+  },
+  {
+    "id": "rw_0268",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "تونس",
+    "acceptedAnswers": [
+      "تونس"
+    ]
+  },
+  {
+    "id": "rw_0269",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "الجزائر",
+    "acceptedAnswers": [
+      "الجزائر"
+    ]
+  },
+  {
+    "id": "rw_0270",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "العراق",
+    "acceptedAnswers": [
+      "العراق"
+    ]
+  },
+  {
+    "id": "rw_0271",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "فلسطين",
+    "acceptedAnswers": [
+      "فلسطين"
+    ]
+  },
+  {
+    "id": "rw_0272",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "السودان",
+    "acceptedAnswers": [
+      "السودان"
+    ]
+  },
+  {
+    "id": "rw_0273",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "اليمن",
+    "acceptedAnswers": [
+      "اليمن"
+    ]
+  },
+  {
+    "id": "rw_0274",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "ليبيا",
+    "acceptedAnswers": [
+      "ليبيا"
+    ]
+  },
+  {
+    "id": "rw_0275",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "القاهرة",
+    "acceptedAnswers": [
+      "القاهرة",
+      "القاهره"
+    ]
+  },
+  {
+    "id": "rw_0276",
+    "category": "places",
+    "difficulty": "hard",
+    "word": "الإسكندرية",
+    "acceptedAnswers": [
+      "الإسكندرية",
+      "اسكندرية",
+      "الاسكندريه"
+    ]
+  },
+  {
+    "id": "rw_0277",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "الرياض",
+    "acceptedAnswers": [
+      "الرياض"
+    ]
+  },
+  {
+    "id": "rw_0278",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "جدة",
+    "acceptedAnswers": [
+      "جدة",
+      "جده"
+    ]
+  },
+  {
+    "id": "rw_0279",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "مكة",
+    "acceptedAnswers": [
+      "مكة",
+      "مكه"
+    ]
+  },
+  {
+    "id": "rw_0280",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "المدينة",
+    "acceptedAnswers": [
+      "المدينة",
+      "المدينه"
+    ]
+  },
+  {
+    "id": "rw_0281",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "دبي",
+    "acceptedAnswers": [
+      "دبي"
+    ]
+  },
+  {
+    "id": "rw_0282",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "أبوظبي",
+    "acceptedAnswers": [
+      "أبوظبي",
+      "ابو ظبي",
+      "ابوظبي"
+    ]
+  },
+  {
+    "id": "rw_0283",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "الشارقة",
+    "acceptedAnswers": [
+      "الشارقة",
+      "الشارقه"
+    ]
+  },
+  {
+    "id": "rw_0284",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "الدوحة",
+    "acceptedAnswers": [
+      "الدوحة",
+      "الدوحه"
+    ]
+  },
+  {
+    "id": "rw_0285",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "بيروت",
+    "acceptedAnswers": [
+      "بيروت"
+    ]
+  },
+  {
+    "id": "rw_0286",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "بغداد",
+    "acceptedAnswers": [
+      "بغداد"
+    ]
+  },
+  {
+    "id": "rw_0287",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "دمشق",
+    "acceptedAnswers": [
+      "دمشق"
+    ]
+  },
+  {
+    "id": "rw_0288",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "القدس",
+    "acceptedAnswers": [
+      "القدس"
+    ]
+  },
+  {
+    "id": "rw_0289",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "طنجة",
+    "acceptedAnswers": [
+      "طنجة",
+      "طنجه"
+    ]
+  },
+  {
+    "id": "rw_0290",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "مراكش",
+    "acceptedAnswers": [
+      "مراكش"
+    ]
+  },
+  {
+    "id": "rw_0291",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "وهران",
+    "acceptedAnswers": [
+      "وهران"
+    ]
+  },
+  {
+    "id": "rw_0292",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "المنامة",
+    "acceptedAnswers": [
+      "المنامة",
+      "المنامه"
+    ]
+  },
+  {
+    "id": "rw_0293",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "مسقط",
+    "acceptedAnswers": [
+      "مسقط"
+    ]
+  },
+  {
+    "id": "rw_0294",
+    "category": "places",
+    "difficulty": "hard",
+    "word": "إسطنبول",
+    "acceptedAnswers": [
+      "إسطنبول",
+      "اسطنبول"
+    ]
+  },
+  {
+    "id": "rw_0295",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "لندن",
+    "acceptedAnswers": [
+      "لندن"
+    ]
+  },
+  {
+    "id": "rw_0296",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "باريس",
+    "acceptedAnswers": [
+      "باريس"
+    ]
+  },
+  {
+    "id": "rw_0297",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "روما",
+    "acceptedAnswers": [
+      "روما"
+    ]
+  },
+  {
+    "id": "rw_0298",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "مدريد",
+    "acceptedAnswers": [
+      "مدريد"
+    ]
+  },
+  {
+    "id": "rw_0299",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "برشلونة",
+    "acceptedAnswers": [
+      "برشلونة",
+      "برشلونه"
+    ]
+  },
+  {
+    "id": "rw_0300",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "طوكيو",
+    "acceptedAnswers": [
+      "طوكيو"
+    ]
+  },
+  {
+    "id": "rw_0301",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "سيول",
+    "acceptedAnswers": [
+      "سيول"
+    ]
+  },
+  {
+    "id": "rw_0302",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "نيويورك",
+    "acceptedAnswers": [
+      "نيويورك"
+    ]
+  },
+  {
+    "id": "rw_0303",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "تورنتو",
+    "acceptedAnswers": [
+      "تورنتو"
+    ]
+  },
+  {
+    "id": "rw_0304",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "سيدني",
+    "acceptedAnswers": [
+      "سيدني"
+    ]
+  },
+  {
+    "id": "rw_0305",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "زيورخ",
+    "acceptedAnswers": [
+      "زيورخ"
+    ]
+  },
+  {
+    "id": "rw_0306",
+    "category": "places",
+    "difficulty": "hard",
+    "word": "أمستردام",
+    "acceptedAnswers": [
+      "أمستردام",
+      "امستردام"
+    ]
+  },
+  {
+    "id": "rw_0307",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "برلين",
+    "acceptedAnswers": [
+      "برلين"
+    ]
+  },
+  {
+    "id": "rw_0308",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "أهرامات",
+    "acceptedAnswers": [
+      "أهرامات",
+      "اهرامات"
+    ]
+  },
+  {
+    "id": "rw_0309",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "الأقصر",
+    "acceptedAnswers": [
+      "الأقصر",
+      "الاقصر"
+    ]
+  },
+  {
+    "id": "rw_0310",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "أسوان",
+    "acceptedAnswers": [
+      "أسوان",
+      "اسوان"
+    ]
+  },
+  {
+    "id": "rw_0311",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "العلا",
+    "acceptedAnswers": [
+      "العلا"
+    ]
+  },
+  {
+    "id": "rw_0312",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "البتراء",
+    "acceptedAnswers": [
+      "البتراء"
+    ]
+  },
+  {
+    "id": "rw_0313",
+    "category": "places",
+    "difficulty": "hard",
+    "word": "برج خليفة",
+    "acceptedAnswers": [
+      "برج خليفة",
+      "برج خليفه"
+    ]
+  },
+  {
+    "id": "rw_0314",
+    "category": "places",
+    "difficulty": "hard",
+    "word": "برج إيفل",
+    "acceptedAnswers": [
+      "برج إيفل",
+      "برج ايفل"
+    ]
+  },
+  {
+    "id": "rw_0315",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "تاج محل",
+    "acceptedAnswers": [
+      "تاج محل"
+    ]
+  },
+  {
+    "id": "rw_0316",
+    "category": "places",
+    "difficulty": "hard",
+    "word": "سور الصين",
+    "acceptedAnswers": [
+      "سور الصين"
+    ]
+  },
+  {
+    "id": "rw_0317",
+    "category": "places",
+    "difficulty": "hard",
+    "word": "نهر النيل",
+    "acceptedAnswers": [
+      "نهر النيل"
+    ]
+  },
+  {
+    "id": "rw_0318",
+    "category": "places",
+    "difficulty": "hard",
+    "word": "البحر الأحمر",
+    "acceptedAnswers": [
+      "البحر الأحمر",
+      "البحر الاحمر"
+    ]
+  },
+  {
+    "id": "rw_0319",
+    "category": "places",
+    "difficulty": "hard",
+    "word": "جبل طارق",
+    "acceptedAnswers": [
+      "جبل طارق"
+    ]
+  },
+  {
+    "id": "rw_0320",
+    "category": "places",
+    "difficulty": "hard",
+    "word": "قناة السويس",
+    "acceptedAnswers": [
+      "قناة السويس",
+      "قناه السويس"
+    ]
+  },
+  {
+    "id": "rw_0321",
+    "category": "places",
+    "difficulty": "hard",
+    "word": "جزيرة بالي",
+    "acceptedAnswers": [
+      "جزيرة بالي",
+      "جزيره بالي"
+    ]
+  },
+  {
+    "id": "rw_0322",
+    "category": "places",
+    "difficulty": "hard",
+    "word": "شلالات نياجرا",
+    "acceptedAnswers": [
+      "شلالات نياجرا"
+    ]
+  },
+  {
+    "id": "rw_0323",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "مطار",
+    "acceptedAnswers": [
+      "مطار"
+    ]
+  },
+  {
+    "id": "rw_0324",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "ميناء",
+    "acceptedAnswers": [
+      "ميناء"
+    ]
+  },
+  {
+    "id": "rw_0325",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "محطة",
+    "acceptedAnswers": [
+      "محطة",
+      "محطه"
+    ]
+  },
+  {
+    "id": "rw_0326",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "مستشفى",
+    "acceptedAnswers": [
+      "مستشفى",
+      "مستشفي"
+    ]
+  },
+  {
+    "id": "rw_0327",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "فندق",
+    "acceptedAnswers": [
+      "فندق"
+    ]
+  },
+  {
+    "id": "rw_0328",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "متحف",
+    "acceptedAnswers": [
+      "متحف"
+    ]
+  },
+  {
+    "id": "rw_0329",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "حديقة",
+    "acceptedAnswers": [
+      "حديقة",
+      "حديقه"
+    ]
+  },
+  {
+    "id": "rw_0330",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "شاطئ",
+    "acceptedAnswers": [
+      "شاطئ"
+    ]
+  },
+  {
+    "id": "rw_0331",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "قرية",
+    "acceptedAnswers": [
+      "قرية",
+      "قريه"
+    ]
+  },
+  {
+    "id": "rw_0332",
+    "category": "places",
+    "difficulty": "medium",
+    "word": "عاصمة",
+    "acceptedAnswers": [
+      "عاصمة",
+      "عاصمه"
+    ]
+  },
+  {
+    "id": "rw_0333",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "قلعة",
+    "acceptedAnswers": [
+      "قلعة",
+      "قلعه"
+    ]
+  },
+  {
+    "id": "rw_0334",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "قصر",
+    "acceptedAnswers": [
+      "قصر"
+    ]
+  },
+  {
+    "id": "rw_0335",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "مسجد",
+    "acceptedAnswers": [
+      "مسجد"
+    ]
+  },
+  {
+    "id": "rw_0336",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "مقهى",
+    "acceptedAnswers": [
+      "مقهى",
+      "مقهي"
+    ]
+  },
+  {
+    "id": "rw_0337",
+    "category": "places",
+    "difficulty": "easy",
+    "word": "مطعم",
+    "acceptedAnswers": [
+      "مطعم"
+    ]
+  },
+  {
+    "id": "rw_0338",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "كتاب",
+    "acceptedAnswers": [
+      "كتاب"
+    ]
+  },
+  {
+    "id": "rw_0339",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "قلم",
+    "acceptedAnswers": [
+      "قلم"
+    ]
+  },
+  {
+    "id": "rw_0340",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "دفتر",
+    "acceptedAnswers": [
+      "دفتر"
+    ]
+  },
+  {
+    "id": "rw_0341",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "مكتب",
+    "acceptedAnswers": [
+      "مكتب"
+    ]
+  },
+  {
+    "id": "rw_0342",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "كرسي",
+    "acceptedAnswers": [
+      "كرسي"
+    ]
+  },
+  {
+    "id": "rw_0343",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "طاولة",
+    "acceptedAnswers": [
+      "طاولة",
+      "طاوله"
+    ]
+  },
+  {
+    "id": "rw_0344",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "باب",
+    "acceptedAnswers": [
+      "باب"
+    ]
+  },
+  {
+    "id": "rw_0345",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "نافذة",
+    "acceptedAnswers": [
+      "نافذة",
+      "نافذه"
+    ]
+  },
+  {
+    "id": "rw_0346",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "مرآة",
+    "acceptedAnswers": [
+      "مرآة",
+      "مراه"
+    ]
+  },
+  {
+    "id": "rw_0347",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "ساعة",
+    "acceptedAnswers": [
+      "ساعة",
+      "ساعه"
+    ]
+  },
+  {
+    "id": "rw_0348",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "مفتاح",
+    "acceptedAnswers": [
+      "مفتاح"
+    ]
+  },
+  {
+    "id": "rw_0349",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "حقيبة",
+    "acceptedAnswers": [
+      "حقيبة",
+      "حقيبه"
+    ]
+  },
+  {
+    "id": "rw_0350",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "محفظة",
+    "acceptedAnswers": [
+      "محفظة",
+      "محفظه"
+    ]
+  },
+  {
+    "id": "rw_0351",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "نظارة",
+    "acceptedAnswers": [
+      "نظارة",
+      "نظاره"
+    ]
+  },
+  {
+    "id": "rw_0352",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "قبعة",
+    "acceptedAnswers": [
+      "قبعة",
+      "قبعه"
+    ]
+  },
+  {
+    "id": "rw_0353",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "معطف",
+    "acceptedAnswers": [
+      "معطف"
+    ]
+  },
+  {
+    "id": "rw_0354",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "حذاء",
+    "acceptedAnswers": [
+      "حذاء"
+    ]
+  },
+  {
+    "id": "rw_0355",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "قميص",
+    "acceptedAnswers": [
+      "قميص"
+    ]
+  },
+  {
+    "id": "rw_0356",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "بنطلون",
+    "acceptedAnswers": [
+      "بنطلون"
+    ]
+  },
+  {
+    "id": "rw_0357",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "سجادة",
+    "acceptedAnswers": [
+      "سجادة",
+      "سجاده"
+    ]
+  },
+  {
+    "id": "rw_0358",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "وسادة",
+    "acceptedAnswers": [
+      "وسادة",
+      "وساده"
+    ]
+  },
+  {
+    "id": "rw_0359",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "بطانية",
+    "acceptedAnswers": [
+      "بطانية",
+      "بطانيه"
+    ]
+  },
+  {
+    "id": "rw_0360",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "مصباح",
+    "acceptedAnswers": [
+      "مصباح"
+    ]
+  },
+  {
+    "id": "rw_0361",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "شمعة",
+    "acceptedAnswers": [
+      "شمعة",
+      "شمعه"
+    ]
+  },
+  {
+    "id": "rw_0362",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "فانوس",
+    "acceptedAnswers": [
+      "فانوس"
+    ]
+  },
+  {
+    "id": "rw_0363",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "تلفاز",
+    "acceptedAnswers": [
+      "تلفاز"
+    ]
+  },
+  {
+    "id": "rw_0364",
+    "category": "objects",
+    "difficulty": "hard",
+    "word": "تليفزيون",
+    "acceptedAnswers": [
+      "تليفزيون",
+      "تلفزيون"
+    ]
+  },
+  {
+    "id": "rw_0365",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "هاتف",
+    "acceptedAnswers": [
+      "هاتف"
+    ]
+  },
+  {
+    "id": "rw_0366",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "جوال",
+    "acceptedAnswers": [
+      "جوال"
+    ]
+  },
+  {
+    "id": "rw_0367",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "كمبيوتر",
+    "acceptedAnswers": [
+      "كمبيوتر"
+    ]
+  },
+  {
+    "id": "rw_0368",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "لابتوب",
+    "acceptedAnswers": [
+      "لابتوب"
+    ]
+  },
+  {
+    "id": "rw_0369",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "شاشة",
+    "acceptedAnswers": [
+      "شاشة",
+      "شاشه"
+    ]
+  },
+  {
+    "id": "rw_0370",
+    "category": "objects",
+    "difficulty": "hard",
+    "word": "لوحة مفاتيح",
+    "acceptedAnswers": [
+      "لوحة مفاتيح",
+      "لوحه مفاتيح"
+    ]
+  },
+  {
+    "id": "rw_0371",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "سماعة",
+    "acceptedAnswers": [
+      "سماعة",
+      "سماعه"
+    ]
+  },
+  {
+    "id": "rw_0372",
+    "category": "objects",
+    "difficulty": "hard",
+    "word": "ميكروفون",
+    "acceptedAnswers": [
+      "ميكروفون"
+    ]
+  },
+  {
+    "id": "rw_0373",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "كاميرا",
+    "acceptedAnswers": [
+      "كاميرا"
+    ]
+  },
+  {
+    "id": "rw_0374",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "عدسة",
+    "acceptedAnswers": [
+      "عدسة",
+      "عدسه"
+    ]
+  },
+  {
+    "id": "rw_0375",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "شاحن",
+    "acceptedAnswers": [
+      "شاحن"
+    ]
+  },
+  {
+    "id": "rw_0376",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "بطارية",
+    "acceptedAnswers": [
+      "بطارية",
+      "بطاريه"
+    ]
+  },
+  {
+    "id": "rw_0377",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "سلك",
+    "acceptedAnswers": [
+      "سلك"
+    ]
+  },
+  {
+    "id": "rw_0378",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "طابعة",
+    "acceptedAnswers": [
+      "طابعة",
+      "طابعه"
+    ]
+  },
+  {
+    "id": "rw_0379",
+    "category": "objects",
+    "difficulty": "hard",
+    "word": "جهاز تحكم",
+    "acceptedAnswers": [
+      "جهاز تحكم"
+    ]
+  },
+  {
+    "id": "rw_0380",
+    "category": "objects",
+    "difficulty": "hard",
+    "word": "ساعة ذكية",
+    "acceptedAnswers": [
+      "ساعة ذكية",
+      "ساعه ذكيه"
+    ]
+  },
+  {
+    "id": "rw_0381",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "روبوت",
+    "acceptedAnswers": [
+      "روبوت"
+    ]
+  },
+  {
+    "id": "rw_0382",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "درون",
+    "acceptedAnswers": [
+      "درون"
+    ]
+  },
+  {
+    "id": "rw_0383",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "سيارة",
+    "acceptedAnswers": [
+      "سيارة",
+      "سياره"
+    ]
+  },
+  {
+    "id": "rw_0384",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "حافلة",
+    "acceptedAnswers": [
+      "حافلة",
+      "حافله"
+    ]
+  },
+  {
+    "id": "rw_0385",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "قطار",
+    "acceptedAnswers": [
+      "قطار"
+    ]
+  },
+  {
+    "id": "rw_0386",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "طائرة",
+    "acceptedAnswers": [
+      "طائرة",
+      "طائره"
+    ]
+  },
+  {
+    "id": "rw_0387",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "سفينة",
+    "acceptedAnswers": [
+      "سفينة",
+      "سفينه"
+    ]
+  },
+  {
+    "id": "rw_0388",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "دراجة",
+    "acceptedAnswers": [
+      "دراجة",
+      "دراجه"
+    ]
+  },
+  {
+    "id": "rw_0389",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "صاروخ",
+    "acceptedAnswers": [
+      "صاروخ"
+    ]
+  },
+  {
+    "id": "rw_0390",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "غواصة",
+    "acceptedAnswers": [
+      "غواصة",
+      "غواصه"
+    ]
+  },
+  {
+    "id": "rw_0391",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "مروحية",
+    "acceptedAnswers": [
+      "مروحية",
+      "مروحيه"
+    ]
+  },
+  {
+    "id": "rw_0392",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "قارب",
+    "acceptedAnswers": [
+      "قارب"
+    ]
+  },
+  {
+    "id": "rw_0393",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "ثلاجة",
+    "acceptedAnswers": [
+      "ثلاجة",
+      "ثلاجه"
+    ]
+  },
+  {
+    "id": "rw_0394",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "غسالة",
+    "acceptedAnswers": [
+      "غسالة",
+      "غساله"
+    ]
+  },
+  {
+    "id": "rw_0395",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "مكيف",
+    "acceptedAnswers": [
+      "مكيف"
+    ]
+  },
+  {
+    "id": "rw_0396",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "مروحة",
+    "acceptedAnswers": [
+      "مروحة",
+      "مروحه"
+    ]
+  },
+  {
+    "id": "rw_0397",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "مكنسة",
+    "acceptedAnswers": [
+      "مكنسة",
+      "مكنسه"
+    ]
+  },
+  {
+    "id": "rw_0398",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "مقص",
+    "acceptedAnswers": [
+      "مقص"
+    ]
+  },
+  {
+    "id": "rw_0399",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "مطرقة",
+    "acceptedAnswers": [
+      "مطرقة",
+      "مطرقه"
+    ]
+  },
+  {
+    "id": "rw_0400",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "مسمار",
+    "acceptedAnswers": [
+      "مسمار"
+    ]
+  },
+  {
+    "id": "rw_0401",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "مفك",
+    "acceptedAnswers": [
+      "مفك"
+    ]
+  },
+  {
+    "id": "rw_0402",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "منشار",
+    "acceptedAnswers": [
+      "منشار"
+    ]
+  },
+  {
+    "id": "rw_0403",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "ملعقة",
+    "acceptedAnswers": [
+      "ملعقة",
+      "ملعقه"
+    ]
+  },
+  {
+    "id": "rw_0404",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "شوكة",
+    "acceptedAnswers": [
+      "شوكة",
+      "شوكه"
+    ]
+  },
+  {
+    "id": "rw_0405",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "سكين",
+    "acceptedAnswers": [
+      "سكين"
+    ]
+  },
+  {
+    "id": "rw_0406",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "كوب",
+    "acceptedAnswers": [
+      "كوب"
+    ]
+  },
+  {
+    "id": "rw_0407",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "إبريق",
+    "acceptedAnswers": [
+      "إبريق",
+      "ابريق"
+    ]
+  },
+  {
+    "id": "rw_0408",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "صحن",
+    "acceptedAnswers": [
+      "صحن"
+    ]
+  },
+  {
+    "id": "rw_0409",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "صينية",
+    "acceptedAnswers": [
+      "صينية",
+      "صينيه"
+    ]
+  },
+  {
+    "id": "rw_0410",
+    "category": "objects",
+    "difficulty": "easy",
+    "word": "خلاط",
+    "acceptedAnswers": [
+      "خلاط"
+    ]
+  },
+  {
+    "id": "rw_0411",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "مقلاة",
+    "acceptedAnswers": [
+      "مقلاة",
+      "مقلاه"
+    ]
+  },
+  {
+    "id": "rw_0412",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "طنجرة",
+    "acceptedAnswers": [
+      "طنجرة",
+      "طنجره"
+    ]
+  },
+  {
+    "id": "rw_0413",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "بوصلة",
+    "acceptedAnswers": [
+      "بوصلة",
+      "بوصله"
+    ]
+  },
+  {
+    "id": "rw_0414",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "خريطة",
+    "acceptedAnswers": [
+      "خريطة",
+      "خريطه"
+    ]
+  },
+  {
+    "id": "rw_0415",
+    "category": "objects",
+    "difficulty": "medium",
+    "word": "تلسكوب",
+    "acceptedAnswers": [
+      "تلسكوب"
+    ]
+  },
+  {
+    "id": "rw_0416",
+    "category": "objects",
+    "difficulty": "hard",
+    "word": "ميكروسكوب",
+    "acceptedAnswers": [
+      "ميكروسكوب"
+    ]
+  },
+  {
+    "id": "rw_0417",
+    "category": "objects",
+    "difficulty": "hard",
+    "word": "مغناطيس",
+    "acceptedAnswers": [
+      "مغناطيس"
+    ]
+  },
+  {
+    "id": "rw_0418",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "كرة القدم",
+    "acceptedAnswers": [
+      "كرة القدم",
+      "كره القدم"
+    ]
+  },
+  {
+    "id": "rw_0419",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "كرة السلة",
+    "acceptedAnswers": [
+      "كرة السلة",
+      "كره السله"
+    ]
+  },
+  {
+    "id": "rw_0420",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "كرة الطائرة",
+    "acceptedAnswers": [
+      "كرة الطائرة",
+      "كره الطائره"
+    ]
+  },
+  {
+    "id": "rw_0421",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "تنس الطاولة",
+    "acceptedAnswers": [
+      "تنس الطاولة",
+      "تنس الطاوله"
+    ]
+  },
+  {
+    "id": "rw_0422",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "دوري الأبطال",
+    "acceptedAnswers": [
+      "دوري الأبطال",
+      "دوري الابطال"
+    ]
+  },
+  {
+    "id": "rw_0423",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "كأس العالم",
+    "acceptedAnswers": [
+      "كأس العالم",
+      "كاس العالم"
+    ]
+  },
+  {
+    "id": "rw_0424",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "ركلة جزاء",
+    "acceptedAnswers": [
+      "ركلة جزاء",
+      "ركله جزاء"
+    ]
+  },
+  {
+    "id": "rw_0425",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "ضربة حرة",
+    "acceptedAnswers": [
+      "ضربة حرة",
+      "ضربه حره"
+    ]
+  },
+  {
+    "id": "rw_0426",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "الوقت الإضافي",
+    "acceptedAnswers": [
+      "الوقت الإضافي",
+      "الوقت الاضافي"
+    ]
+  },
+  {
+    "id": "rw_0427",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "بطاقة حمراء",
+    "acceptedAnswers": [
+      "بطاقة حمراء",
+      "بطاقه حمراء"
+    ]
+  },
+  {
+    "id": "rw_0428",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "صباح الخير",
+    "acceptedAnswers": [
+      "صباح الخير"
+    ]
+  },
+  {
+    "id": "rw_0429",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "مساء النور",
+    "acceptedAnswers": [
+      "مساء النور"
+    ]
+  },
+  {
+    "id": "rw_0430",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "تصبح على خير",
+    "acceptedAnswers": [
+      "تصبح على خير",
+      "تصبح علي خير"
+    ]
+  },
+  {
+    "id": "rw_0431",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "أهلا وسهلا",
+    "acceptedAnswers": [
+      "أهلا وسهلا",
+      "اهلا وسهلا"
+    ]
+  },
+  {
+    "id": "rw_0432",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "رمضان كريم",
+    "acceptedAnswers": [
+      "رمضان كريم"
+    ]
+  },
+  {
+    "id": "rw_0433",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "عيد مبارك",
+    "acceptedAnswers": [
+      "عيد مبارك"
+    ]
+  },
+  {
+    "id": "rw_0434",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "كل عام وأنتم بخير",
+    "acceptedAnswers": [
+      "كل عام وأنتم بخير",
+      "كل عام وانتم بخير"
+    ]
+  },
+  {
+    "id": "rw_0435",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "الحمد لله",
+    "acceptedAnswers": [
+      "الحمد لله"
+    ]
+  },
+  {
+    "id": "rw_0436",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "ما شاء الله",
+    "acceptedAnswers": [
+      "ما شاء الله"
+    ]
+  },
+  {
+    "id": "rw_0437",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "مع السلامة",
+    "acceptedAnswers": [
+      "مع السلامة",
+      "مع السلامه"
+    ]
+  },
+  {
+    "id": "rw_0438",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "قوس قزح",
+    "acceptedAnswers": [
+      "قوس قزح"
+    ]
+  },
+  {
+    "id": "rw_0439",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "ساعة رملية",
+    "acceptedAnswers": [
+      "ساعة رملية",
+      "ساعه رمليه"
+    ]
+  },
+  {
+    "id": "rw_0440",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "نجمة البحر",
+    "acceptedAnswers": [
+      "نجمة البحر",
+      "نجمه البحر"
+    ]
+  },
+  {
+    "id": "rw_0441",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "عروس البحر",
+    "acceptedAnswers": [
+      "عروس البحر"
+    ]
+  },
+  {
+    "id": "rw_0442",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "ضوء القمر",
+    "acceptedAnswers": [
+      "ضوء القمر"
+    ]
+  },
+  {
+    "id": "rw_0443",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "شروق الشمس",
+    "acceptedAnswers": [
+      "شروق الشمس"
+    ]
+  },
+  {
+    "id": "rw_0444",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "غروب الشمس",
+    "acceptedAnswers": [
+      "غروب الشمس"
+    ]
+  },
+  {
+    "id": "rw_0445",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "نسمة هواء",
+    "acceptedAnswers": [
+      "نسمة هواء",
+      "نسمه هواء"
+    ]
+  },
+  {
+    "id": "rw_0446",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "قطرة ندى",
+    "acceptedAnswers": [
+      "قطرة ندى",
+      "قطره ندي"
+    ]
+  },
+  {
+    "id": "rw_0447",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "عصفور الجنة",
+    "acceptedAnswers": [
+      "عصفور الجنة",
+      "عصفور الجنه"
+    ]
+  },
+  {
+    "id": "rw_0448",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "سفينة الصحراء",
+    "acceptedAnswers": [
+      "سفينة الصحراء",
+      "سفينه الصحراء"
+    ]
+  },
+  {
+    "id": "rw_0449",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "ذهب أبيض",
+    "acceptedAnswers": [
+      "ذهب أبيض",
+      "ذهب ابيض"
+    ]
+  },
+  {
+    "id": "rw_0450",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "مفكرة يومية",
+    "acceptedAnswers": [
+      "مفكرة يومية",
+      "مفكره يوميه"
+    ]
+  },
+  {
+    "id": "rw_0451",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "حقيبة سفر",
+    "acceptedAnswers": [
+      "حقيبة سفر",
+      "حقيبه سفر"
+    ]
+  },
+  {
+    "id": "rw_0452",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "تذكرة طيران",
+    "acceptedAnswers": [
+      "تذكرة طيران",
+      "تذكره طيران"
+    ]
+  },
+  {
+    "id": "rw_0453",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "جواز سفر",
+    "acceptedAnswers": [
+      "جواز سفر"
+    ]
+  },
+  {
+    "id": "rw_0454",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "بطاقة صعود",
+    "acceptedAnswers": [
+      "بطاقة صعود",
+      "بطاقه صعود"
+    ]
+  },
+  {
+    "id": "rw_0455",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "فنجان قهوة",
+    "acceptedAnswers": [
+      "فنجان قهوة",
+      "فنجان قهوه"
+    ]
+  },
+  {
+    "id": "rw_0456",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "كوب شاي",
+    "acceptedAnswers": [
+      "كوب شاي"
+    ]
+  },
+  {
+    "id": "rw_0457",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "قطعة حلوى",
+    "acceptedAnswers": [
+      "قطعة حلوى",
+      "قطعه حلوي"
+    ]
+  },
+  {
+    "id": "rw_0458",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "عصير ليمون",
+    "acceptedAnswers": [
+      "عصير ليمون"
+    ]
+  },
+  {
+    "id": "rw_0459",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "وجبة سريعة",
+    "acceptedAnswers": [
+      "وجبة سريعة",
+      "وجبه سريعه"
+    ]
+  },
+  {
+    "id": "rw_0460",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "فطور الصباح",
+    "acceptedAnswers": [
+      "فطور الصباح"
+    ]
+  },
+  {
+    "id": "rw_0461",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "عشاء عائلي",
+    "acceptedAnswers": [
+      "عشاء عائلي"
+    ]
+  },
+  {
+    "id": "rw_0462",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "ليلة مقمرة",
+    "acceptedAnswers": [
+      "ليلة مقمرة",
+      "ليله مقمره"
+    ]
+  },
+  {
+    "id": "rw_0463",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "سهرة جميلة",
+    "acceptedAnswers": [
+      "سهرة جميلة",
+      "سهره جميله"
+    ]
+  },
+  {
+    "id": "rw_0464",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "ضحكة صافية",
+    "acceptedAnswers": [
+      "ضحكة صافية",
+      "ضحكه صافيه"
+    ]
+  },
+  {
+    "id": "rw_0465",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "سرعة البديهة",
+    "acceptedAnswers": [
+      "سرعة البديهة",
+      "سرعه البديهه"
+    ]
+  },
+  {
+    "id": "rw_0466",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "طريق السلامة",
+    "acceptedAnswers": [
+      "طريق السلامة",
+      "طريق السلامه"
+    ]
+  },
+  {
+    "id": "rw_0467",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "بداية جديدة",
+    "acceptedAnswers": [
+      "بداية جديدة",
+      "بدايه جديده"
+    ]
+  },
+  {
+    "id": "rw_0468",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "نهاية سعيدة",
+    "acceptedAnswers": [
+      "نهاية سعيدة",
+      "نهايه سعيده"
+    ]
+  },
+  {
+    "id": "rw_0469",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "مفتاح النجاح",
+    "acceptedAnswers": [
+      "مفتاح النجاح"
+    ]
+  },
+  {
+    "id": "rw_0470",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "حجر كريم",
+    "acceptedAnswers": [
+      "حجر كريم"
+    ]
+  },
+  {
+    "id": "rw_0471",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "لؤلؤ مكنون",
+    "acceptedAnswers": [
+      "لؤلؤ مكنون"
+    ]
+  },
+  {
+    "id": "rw_0472",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "كنز مدفون",
+    "acceptedAnswers": [
+      "كنز مدفون"
+    ]
+  },
+  {
+    "id": "rw_0473",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "سر خطير",
+    "acceptedAnswers": [
+      "سر خطير"
+    ]
+  },
+  {
+    "id": "rw_0474",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "لغز محير",
+    "acceptedAnswers": [
+      "لغز محير"
+    ]
+  },
+  {
+    "id": "rw_0475",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "إشارة مرور",
+    "acceptedAnswers": [
+      "إشارة مرور",
+      "اشاره مرور"
+    ]
+  },
+  {
+    "id": "rw_0476",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "محطة قطار",
+    "acceptedAnswers": [
+      "محطة قطار",
+      "محطه قطار"
+    ]
+  },
+  {
+    "id": "rw_0477",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "سكة حديد",
+    "acceptedAnswers": [
+      "سكة حديد",
+      "سكه حديد"
+    ]
+  },
+  {
+    "id": "rw_0478",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "مطار دولي",
+    "acceptedAnswers": [
+      "مطار دولي"
+    ]
+  },
+  {
+    "id": "rw_0479",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "فندق فخم",
+    "acceptedAnswers": [
+      "فندق فخم"
+    ]
+  },
+  {
+    "id": "rw_0480",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "مطعم بحري",
+    "acceptedAnswers": [
+      "مطعم بحري"
+    ]
+  },
+  {
+    "id": "rw_0481",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "مدينة الملاهي",
+    "acceptedAnswers": [
+      "مدينة الملاهي",
+      "مدينه الملاهي"
+    ]
+  },
+  {
+    "id": "rw_0482",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "حديقة الحيوان",
+    "acceptedAnswers": [
+      "حديقة الحيوان",
+      "حديقه الحيوان"
+    ]
+  },
+  {
+    "id": "rw_0483",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "بيت الشعر",
+    "acceptedAnswers": [
+      "بيت الشعر"
+    ]
+  },
+  {
+    "id": "rw_0484",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "خيمة عربية",
+    "acceptedAnswers": [
+      "خيمة عربية",
+      "خيمه عربيه"
+    ]
+  },
+  {
+    "id": "rw_0485",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "دلة قهوة",
+    "acceptedAnswers": [
+      "دلة قهوة",
+      "دله قهوه"
+    ]
+  },
+  {
+    "id": "rw_0486",
+    "category": "phrases",
+    "difficulty": "medium",
+    "word": "عود بخور",
+    "acceptedAnswers": [
+      "عود بخور"
+    ]
+  },
+  {
+    "id": "rw_0487",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "مسك أبيض",
+    "acceptedAnswers": [
+      "مسك أبيض",
+      "مسك ابيض"
+    ]
+  },
+  {
+    "id": "rw_0488",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "عطر فرنسي",
+    "acceptedAnswers": [
+      "عطر فرنسي"
+    ]
+  },
+  {
+    "id": "rw_0489",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "كوكب المريخ",
+    "acceptedAnswers": [
+      "كوكب المريخ"
+    ]
+  },
+  {
+    "id": "rw_0490",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "كوكب زحل",
+    "acceptedAnswers": [
+      "كوكب زحل"
+    ]
+  },
+  {
+    "id": "rw_0491",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "محطة الفضاء",
+    "acceptedAnswers": [
+      "محطة الفضاء",
+      "محطه الفضاء"
+    ]
+  },
+  {
+    "id": "rw_0492",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "مركبة فضائية",
+    "acceptedAnswers": [
+      "مركبة فضائية",
+      "مركبه فضائيه"
+    ]
+  },
+  {
+    "id": "rw_0493",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "غواصة بحرية",
+    "acceptedAnswers": [
+      "غواصة بحرية",
+      "غواصه بحريه"
+    ]
+  },
+  {
+    "id": "rw_0494",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "منارة الميناء",
+    "acceptedAnswers": [
+      "منارة الميناء",
+      "مناره الميناء"
+    ]
+  },
+  {
+    "id": "rw_0495",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "رحلة بحرية",
+    "acceptedAnswers": [
+      "رحلة بحرية",
+      "رحله بحريه"
+    ]
+  },
+  {
+    "id": "rw_0496",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "مخيم صيفي",
+    "acceptedAnswers": [
+      "مخيم صيفي"
+    ]
+  },
+  {
+    "id": "rw_0497",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "مكتبة عامة",
+    "acceptedAnswers": [
+      "مكتبة عامة",
+      "مكتبه عامه"
+    ]
+  },
+  {
+    "id": "rw_0498",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "جسر معلق",
+    "acceptedAnswers": [
+      "جسر معلق"
+    ]
+  },
+  {
+    "id": "rw_0499",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "قصة قصيرة",
+    "acceptedAnswers": [
+      "قصة قصيرة",
+      "قصه قصيره"
+    ]
+  },
+  {
+    "id": "rw_0500",
+    "category": "phrases",
+    "difficulty": "hard",
+    "word": "ميدالية ذهبية",
+    "acceptedAnswers": [
+      "ميدالية ذهبية",
+      "ميداليه ذهبيه"
+    ]
+  }
+]

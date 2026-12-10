@@ -60,6 +60,8 @@ import { TelephoneGame } from './telephone/TelephoneGame';
 import { TriviaGame } from './trivia/TriviaGame';
 import { WhoAmIGame } from './whoami/WhoAmIGame';
 import { WordRushGame } from './wordrush/WordRushGame';
+import { ReversedWordsGame } from './reversedwords/ReversedWordsGame';
+import { BilliardsGame } from './billiards/BilliardsGame';
 import { WouldYouRatherGame } from './wyr/WouldYouRatherGame';
 
 interface GameStageScreenProps {
@@ -265,6 +267,22 @@ interface GameStageScreenProps {
     nextLetter?: string;
   }) => Promise<void> | void;
   onRestartWordRushGame: () => Promise<void> | void;
+  onSubmitReversedWordsGuess: (
+    text: string,
+  ) => Promise<'won' | 'wrong' | 'locked' | 'ignored'>;
+  onRevealReversedWordsRound: (timedOut?: boolean) => Promise<void> | void;
+  onNextReversedWordsRound: () => Promise<void> | void;
+  onRestartReversedWordsGame: () => Promise<void> | void;
+  onPlaceBilliardsCueBall: (x: number, y: number) => Promise<void> | void;
+  onTakeBilliardsShot: (payload: {
+    angle: number;
+    power: number;
+    cueStartX: number;
+    cueStartY: number;
+  }) => Promise<void> | void;
+  onCommitBilliardsShot: (shotId: string) => Promise<void> | void;
+  onFinishBilliardsSpeedTimer: () => Promise<void> | void;
+  onRestartBilliardsGame: () => Promise<void> | void;
   onReturnToLobby: () => Promise<void> | void;
   onLeaveRoom?: () => void;
   onKickPlayer: (targetPlayerId: string) => Promise<void> | void;
@@ -430,6 +448,15 @@ export function GameStageScreen({
   onFinalizeWordRushRound,
   onNextWordRushRound,
   onRestartWordRushGame,
+  onSubmitReversedWordsGuess,
+  onRevealReversedWordsRound,
+  onNextReversedWordsRound,
+  onRestartReversedWordsGame,
+  onPlaceBilliardsCueBall,
+  onTakeBilliardsShot,
+  onCommitBilliardsShot,
+  onFinishBilliardsSpeedTimer,
+  onRestartBilliardsGame,
   onReturnToLobby,
   onLeaveRoom,
   onKickPlayer,
@@ -561,6 +588,17 @@ export function GameStageScreen({
         key: `whoami:${room.whoAmIGame.turnIndex}:${room.whoAmIGame.activePlayerId}`,
       };
     }
+    if (
+      gid === 'billiards' &&
+      room.billiardsGame &&
+      room.billiardsGame.phase === 'playing' &&
+      !room.billiardsGame.activeShot
+    ) {
+      return {
+        playerId: room.billiardsGame.turnPlayerId,
+        key: `billiards:${room.billiardsGame.shotCount}:${room.billiardsGame.turnPlayerId}`,
+      };
+    }
     return null;
   }, [room]);
 
@@ -627,6 +665,17 @@ export function GameStageScreen({
     }
     if (gid === 'word-rush' && room.wordRushGame?.phase === 'writing' && room.wordRushGame.writingEndsAt) {
       return { endsAt: room.wordRushGame.writingEndsAt, key: `word-rush:${room.wordRushGame.roundNumber}:${room.wordRushGame.writingEndsAt}` };
+    }
+    if (
+      gid === 'reversed-words' &&
+      room.reversedWordsGame?.phase === 'playing' &&
+      room.reversedWordsGame.roundEndsAt &&
+      presenceNowMs >= room.reversedWordsGame.inputUnlockAt
+    ) {
+      return {
+        endsAt: room.reversedWordsGame.roundEndsAt,
+        key: `reversed-words:${room.reversedWordsGame.roundNumber}:${room.reversedWordsGame.roundEndsAt}`,
+      };
     }
     if (gid === 'would-you-rather' && room.wyrGame?.phase === 'voting' && room.wyrGame.votingEndsAt && !room.wyrGame.votes?.[currentPlayerId]) {
       return { endsAt: room.wyrGame.votingEndsAt, key: `wyr:${room.wyrGame.roundNumber}:${room.wyrGame.votingEndsAt}` };
@@ -1109,6 +1158,37 @@ export function GameStageScreen({
         onReturnToLobby={onReturnToLobby}
       />
     );
+  } else if (room.selectedGameId === 'reversed-words' && room.reversedWordsGame) {
+    stageContent = (
+      <ReversedWordsGame
+        room={room}
+        game={room.reversedWordsGame}
+        players={players}
+        currentPlayerId={currentPlayerId}
+        isHost={isHost}
+        onSubmitGuess={onSubmitReversedWordsGuess}
+        onRevealRound={onRevealReversedWordsRound}
+        onNextRound={onNextReversedWordsRound}
+        onRestartGame={onRestartReversedWordsGame}
+        onReturnToLobby={onReturnToLobby}
+      />
+    );
+  } else if (room.selectedGameId === 'billiards' && room.billiardsGame) {
+    stageContent = (
+      <BilliardsGame
+        room={room}
+        game={room.billiardsGame}
+        players={players}
+        currentPlayerId={currentPlayerId}
+        isHost={isHost}
+        onPlaceCueBall={onPlaceBilliardsCueBall}
+        onTakeShot={onTakeBilliardsShot}
+        onCommitShot={onCommitBilliardsShot}
+        onFinishSpeedTimer={onFinishBilliardsSpeedTimer}
+        onRestartGame={onRestartBilliardsGame}
+        onReturnToLobby={onReturnToLobby}
+      />
+    );
   } else {
     const game = getGameById(room.selectedGameId);
 
@@ -1278,70 +1358,74 @@ export function GameStageScreen({
       </AnimatePresence>
 
       {isHost && !(room.selectedGameId === 'codenames' && room.codenamesGame) && (
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-2.5">
-          {confirmReturnLobby ? (
-            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-[#15171E] border border-amber-400/45 p-1 shadow-md">
-              <span className="text-[11px] font-bold text-amber-200 px-2">
-                تأكيد إنهاء الجولة والرجوع للوبي؟
-              </span>
-              <button
-                type="button"
-                disabled={isReturningToLobby}
-                onClick={() => void handleReturnToLobby()}
-                className="min-h-[30px] px-3 rounded-lg bg-[#C81E2B] hover:bg-[#DC2626] text-white text-xs font-extrabold inline-flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <Check className="w-3.5 h-3.5" />
-                <span>{isReturningToLobby ? 'جاري...' : 'نعم، للوبي'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmReturnLobby(false)}
-                className="min-h-[30px] px-2.5 rounded-lg bg-[#0F1117] text-slate-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
-              >
-                إلغاء
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              disabled={isReturningToLobby}
-              onClick={() => {
-                sound.click();
-                setConfirmReturnLobby(true);
-              }}
-              className="min-h-[38px] px-3.5 rounded-xl bg-[#15171E] hover:bg-white/[0.08] border border-white/12 hover:border-red-500/45 text-xs font-semibold text-slate-200 hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
-            >
-              <ArrowRight className="w-3.5 h-3.5 text-red-400 shrink-0" />
-              <span>{isReturningToLobby ? 'جاري الرجوع للوبي...' : 'رجوع للوبي'}</span>
-            </button>
-          )}
-
-          {players.length > 1 && (
-            <button
-              type="button"
-              onClick={() => {
-                setConfirmModAction(null);
-                setKickModalOpen(true);
-              }}
-              className={`min-h-[38px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                offlineHumans.length > 0
-                  ? 'bg-rose-500/15 border-rose-400/45 text-rose-100 hover:bg-rose-500/25'
-                  : 'bg-[#15171E] border-white/10 hover:border-red-500/45 text-slate-200 hover:text-red-200'
-              }`}
-            >
-              {offlineHumans.length > 0 ? (
-                <WifiOff className="w-3.5 h-3.5 text-rose-300 shrink-0 animate-pulse" />
+        <div className="border-b border-white/[0.06] bg-[#0E1016]/80">
+          <div className="max-w-[1440px] mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {confirmReturnLobby ? (
+                <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-[#15171E] border border-amber-400/45 p-1 shadow-md">
+                  <span className="text-[11px] font-bold text-amber-200 px-2">
+                    تأكيد إنهاء الجولة والرجوع للوبي؟
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isReturningToLobby}
+                    onClick={() => void handleReturnToLobby()}
+                    className="min-h-[32px] px-3 rounded-lg bg-[#C81E2B] hover:bg-[#DC2626] text-white text-xs font-extrabold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>{isReturningToLobby ? 'جاري...' : 'نعم، للوبي'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReturnLobby(false)}
+                    className="min-h-[32px] px-2.5 rounded-lg bg-[#0F1117] text-slate-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    إلغاء
+                  </button>
+                </div>
               ) : (
-                <Users className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                <button
+                  type="button"
+                  disabled={isReturningToLobby}
+                  onClick={() => {
+                    sound.click();
+                    setConfirmReturnLobby(true);
+                  }}
+                  className="min-h-[38px] px-3.5 rounded-xl bg-[#15171E] hover:bg-white/[0.08] border border-white/12 hover:border-red-500/45 text-xs font-semibold text-slate-200 hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                >
+                  <ArrowRight className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                  <span>{isReturningToLobby ? 'جاري الرجوع للوبي...' : 'رجوع للوبي'}</span>
+                </button>
               )}
-              <span>إدارة اللاعبين ({players.length})</span>
-              {offlineHumans.length > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-100 tabular-nums">
-                  {offlineHumans.length} غير متصل
-                </span>
-              )}
-            </button>
-          )}
+            </div>
+
+            {players.length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmModAction(null);
+                  setKickModalOpen(true);
+                }}
+                className={`min-h-[38px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  offlineHumans.length > 0
+                    ? 'bg-rose-500/15 border-rose-400/45 text-rose-100 hover:bg-rose-500/25'
+                    : 'bg-[#15171E] border-white/10 hover:border-red-500/45 text-slate-200 hover:text-red-200'
+                }`}
+              >
+                {offlineHumans.length > 0 ? (
+                  <WifiOff className="w-3.5 h-3.5 text-rose-300 shrink-0 animate-pulse" />
+                ) : (
+                  <Users className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                )}
+                <span>إدارة اللاعبين ({players.length})</span>
+                {offlineHumans.length > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-100 tabular-nums">
+                    {offlineHumans.length} غير متصل
+                  </span>
+                )}
+              </button>
+            )}
+          </div>
         </div>
       )}
 

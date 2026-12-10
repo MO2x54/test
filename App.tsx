@@ -1,5 +1,5 @@
 import { Ban, Crown, Info, Loader2, ShieldAlert, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { BrandLogo } from './components/BrandLogo';
 import { GameGuideModal } from './components/GameGuideModal';
@@ -55,6 +55,8 @@ export default function App() {
     updateProverbsSettings,
     updateRoyalRumbleSettings,
     updateWordRushSettings,
+    updateReversedWordsSettings,
+    updateBilliardsSettings,
     startGame,
     startNextBaraRound,
     markBaraReady,
@@ -204,6 +206,15 @@ export default function App() {
     finalizeWordRushRound,
     nextWordRushRound,
     restartWordRushGame,
+    submitReversedWordsGuess,
+    revealReversedWordsRound,
+    nextReversedWordsRound,
+    restartReversedWordsGame,
+    placeBilliardsCueBall,
+    takeBilliardsShot,
+    commitBilliardsShot,
+    finishBilliardsSpeedTimer,
+    restartBilliardsGame,
     returnToLobby,
     kickPlayer,
     banPlayer,
@@ -219,6 +230,10 @@ export default function App() {
   const [isMuted, setIsMuted] = useState(() => sound.isMuted());
   const [guideGameId, setGuideGameId] = useState<GameId | null>(null);
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [lastReadChatCount, setLastReadChatCount] = useState(0);
+  const [lastSeenChatId, setLastSeenChatId] = useState<string | null>(null);
+  const prevRoomCodeRef = useRef<string | null>(null);
 
   const handleToggleMute = () => {
     const nextMuted = sound.toggleMute();
@@ -236,6 +251,52 @@ export default function App() {
         : room.status === 'playing'
           ? 'game'
           : 'lobby';
+
+  const chatMessages = useMemo(
+    () => room?.chatMessages ?? [],
+    [room?.chatMessages],
+  );
+  const isChatAvailable =
+    Boolean(room) && (activeScreen === 'lobby' || activeScreen === 'game');
+
+  useEffect(() => {
+    const currentCode = room?.code ?? null;
+    if (prevRoomCodeRef.current !== currentCode) {
+      prevRoomCodeRef.current = currentCode;
+      setIsChatOpen(false);
+      setLastReadChatCount(chatMessages.length);
+      setLastSeenChatId(chatMessages[chatMessages.length - 1]?.id ?? null);
+    }
+  }, [room?.code, chatMessages]);
+
+  useEffect(() => {
+    if (!isChatOpen || !isChatAvailable) return;
+    setLastReadChatCount(chatMessages.length);
+    setLastSeenChatId(chatMessages[chatMessages.length - 1]?.id ?? null);
+  }, [isChatOpen, isChatAvailable, chatMessages]);
+
+  const unreadChatCount = useMemo(() => {
+    if (!isChatAvailable || isChatOpen || chatMessages.length === 0) return 0;
+    if (!lastSeenChatId) {
+      return chatMessages.filter((m) => m.playerId !== profile.id).length;
+    }
+    const idx = chatMessages.findIndex((m) => m.id === lastSeenChatId);
+    if (idx === -1) {
+      return Math.max(0, chatMessages.length - lastReadChatCount);
+    }
+    let count = 0;
+    for (let i = idx + 1; i < chatMessages.length; i++) {
+      if (chatMessages[i].playerId !== profile.id) count++;
+    }
+    return count;
+  }, [
+    isChatAvailable,
+    isChatOpen,
+    chatMessages,
+    lastReadChatCount,
+    lastSeenChatId,
+    profile.id,
+  ]);
 
   useEffect(() => {
     if (activeScreen === 'game') {
@@ -260,6 +321,10 @@ export default function App() {
         isMuted={isMuted}
         connectionStatus={connectionStatus}
         isReconnecting={isReconnecting}
+        showChat={isChatAvailable}
+        isChatOpen={isChatOpen}
+        unreadChatCount={unreadChatCount}
+        onToggleChat={() => setIsChatOpen((prev) => !prev)}
         onOpenGameSearch={
           activeScreen === 'home' || activeScreen === 'lobby'
             ? () => {
@@ -411,6 +476,8 @@ export default function App() {
               onUpdateProverbsSettings={updateProverbsSettings}
               onUpdateRoyalRumbleSettings={updateRoyalRumbleSettings}
               onUpdateWordRushSettings={updateWordRushSettings}
+              onUpdateReversedWordsSettings={updateReversedWordsSettings}
+              onUpdateBilliardsSettings={updateBilliardsSettings}
               onAddCustomWyrQuestion={addCustomWyrQuestion}
               onStartGame={startGame}
               onKickPlayer={kickPlayer}
@@ -580,6 +647,15 @@ export default function App() {
               onFinalizeWordRushRound={finalizeWordRushRound}
               onNextWordRushRound={nextWordRushRound}
               onRestartWordRushGame={restartWordRushGame}
+              onSubmitReversedWordsGuess={submitReversedWordsGuess}
+              onRevealReversedWordsRound={revealReversedWordsRound}
+              onNextReversedWordsRound={nextReversedWordsRound}
+              onRestartReversedWordsGame={restartReversedWordsGame}
+              onPlaceBilliardsCueBall={placeBilliardsCueBall}
+              onTakeBilliardsShot={takeBilliardsShot}
+              onCommitBilliardsShot={commitBilliardsShot}
+              onFinishBilliardsSpeedTimer={finishBilliardsSpeedTimer}
+              onRestartBilliardsGame={restartBilliardsGame}
               onReturnToLobby={returnToLobby}
               onLeaveRoom={leaveRoom}
               onKickPlayer={kickPlayer}
@@ -594,17 +670,26 @@ export default function App() {
       </main>
 
       <footer className="border-t border-white/[0.07] mt-8">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center justify-center gap-2.5 text-xs text-zinc-400">
+        <div
+          className={`max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 flex items-center justify-center gap-2.5 text-xs text-zinc-400 ${
+            activeScreen === 'lobby'
+              ? 'pb-[max(5.5rem,calc(4.75rem+env(safe-area-inset-bottom)))] md:pb-[max(1.25rem,env(safe-area-inset-bottom))]'
+              : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]'
+          }`}
+        >
           <BrandLogo size="xs" showWordmark={false} />
           <span>لمّتنا — ألعاب جماعية عربية أونلاين</span>
         </div>
       </footer>
 
-      {room && (activeScreen === 'lobby' || activeScreen === 'game') && (
+      {room && isChatAvailable && (
         <RoomChatDrawer
-          messages={room.chatMessages ?? []}
+          messages={chatMessages}
           currentPlayerId={profile.id}
           isInGame={activeScreen === 'game'}
+          isOpen={isChatOpen}
+          unreadCount={unreadChatCount}
+          onOpenChange={setIsChatOpen}
           onSendMessage={sendChatMessage}
         />
       )}

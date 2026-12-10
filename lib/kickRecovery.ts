@@ -52,7 +52,9 @@ import { recoverFlagsAfterPlayerRemoval } from './flagsEngine';
 import { recoverMazadAfterPlayerRemoval } from './mazadEngine';
 import { recoverProverbsAfterPlayerRemoval } from './proverbsEngine';
 import { recoverRoyalRumbleAfterPlayerRemoval } from './royalRumbleEngine';
+import { recoverReversedWordsAfterPlayerRemoval } from './reversedWordsEngine';
 import { recoverTriviaAfterPlayerRemoval } from './triviaEngine';
+import { recoverBilliardsAfterPlayerRemoval } from './billiardsEngine';
 import {
   haveAllActiveWyrPlayersVoted,
   resolveWyrRoundReveal,
@@ -393,6 +395,41 @@ export function sanitizeActiveGamesAfterPlayerRemoval(
     );
     if (res) {
       patch.royalRumbleGame = res.royalRumbleGame;
+      if (res.scores) {
+        currentScores = res.scores;
+      }
+    }
+  }
+
+  // 11h) Reversed Words (الكلمات المعكوسة)
+  if (
+    roomAfterRemoval.selectedGameId === 'reversed-words' &&
+    roomAfterRemoval.reversedWordsGame
+  ) {
+    const res = recoverReversedWordsAfterPlayerRemoval(
+      roomAfterRemoval,
+      roomAfterRemoval.reversedWordsGame,
+    );
+    if (res) {
+      patch.reversedWordsGame = res.reversedWordsGame;
+      if (res.scores) {
+        currentScores = res.scores;
+      }
+    }
+  }
+
+  // 11i) Billiards (بلياردو)
+  if (
+    roomAfterRemoval.selectedGameId === 'billiards' &&
+    roomAfterRemoval.billiardsGame
+  ) {
+    const res = recoverBilliardsAfterPlayerRemoval(
+      roomAfterRemoval,
+      roomAfterRemoval.billiardsGame,
+      removedPlayerId,
+    );
+    if (res) {
+      patch.billiardsGame = res.billiardsGame;
       if (res.scores) {
         currentScores = res.scores;
       }

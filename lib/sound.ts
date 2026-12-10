@@ -155,6 +155,26 @@ class SoundManager {
     this.playTone(1046.5, 0.25, 'triangle', 0.065, 0.25);
     this.playTone(1318.5, 0.22, 'sine', 0.04, 0.34);
   }
+
+  billiardCueHit(power = 0.6) {
+    const vol = Math.min(0.08, 0.025 + Math.max(0.1, Math.min(1, power)) * 0.05);
+    this.playTone(320, 0.045, 'triangle', vol, 0, 140);
+  }
+
+  billiardBallHit(intensity = 0.5) {
+    const clamped = Math.max(0.08, Math.min(1, intensity));
+    this.playTone(1180 + clamped * 420, 0.032, 'sine', 0.018 + clamped * 0.04, 0, 620);
+  }
+
+  billiardCushion(intensity = 0.4) {
+    const clamped = Math.max(0.1, Math.min(1, intensity));
+    this.playTone(165, 0.045, 'sine', 0.015 + clamped * 0.03, 0, 88);
+  }
+
+  billiardPocket() {
+    this.playTone(210, 0.09, 'sine', 0.055, 0, 95);
+    this.playTone(587.33, 0.09, 'triangle', 0.04, 0.04);
+  }
 }
 
 export const sound = new SoundManager();
