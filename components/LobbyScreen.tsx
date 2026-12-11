@@ -13,7 +13,6 @@ import {
   Info,
   Layers,
   Link2,
-  Loader2,
   Moon,
   Play,
   Plus,
@@ -178,9 +177,14 @@ import { PROVERBS_MIN_PLAYERS } from '../lib/proverbsEngine';
 import { REVERSED_WORDS_MIN_PLAYERS } from '../lib/reversedWordsEngine';
 import {
   BILLIARDS_MODES,
+  BILLIARDS_PLAY_FORMATS,
   BILLIARDS_SPEED_DURATIONS,
+  BILLIARDS_TURN_DURATIONS,
   DEFAULT_BILLIARDS_SETTINGS,
+  getBilliardsMaxPlayers,
   getBilliardsMinPlayers,
+  normalizeBilliardsSettings,
+  resolveBilliardsTeamAssignments,
 } from '../lib/billiardsEngine';
 import { BUZZER_MIN_PLAYERS } from '../lib/buzzerEngine';
 import { MAZAD_MIN_PLAYERS, MAZAD_PROOF_DURATION_SEC } from '../lib/mazadEngine';
@@ -210,8 +214,11 @@ import type {
   BaraDurationMinutes,
   BaraSettings,
   BilliardsMode,
+  BilliardsPlayFormat,
   BilliardsSettings,
   BilliardsSpeedDuration,
+  BilliardsTeamId,
+  BilliardsTurnDuration,
   BotDifficulty,
   BuzzerAnswerDurationOption,
   BuzzerAnswerMode,
@@ -355,6 +362,10 @@ interface LobbyScreenProps {
   onUpdateWordRushSettings: (settings: WordRushSettings) => void;
   onUpdateReversedWordsSettings: (settings: ReversedWordsSettings) => void;
   onUpdateBilliardsSettings: (settings: BilliardsSettings) => void;
+  onSetBilliardsPlayerTeam: (
+    targetPlayerId: string,
+    team: BilliardsTeamId | null,
+  ) => void;
   onAddCustomWyrQuestion: (optionA: string, optionB: string) => Promise<boolean>;
   onStartGame: () => void;
   onKickPlayer: (targetPlayerId: string) => void;
@@ -422,6 +433,7 @@ export function LobbyScreen({
   onUpdateWordRushSettings,
   onUpdateReversedWordsSettings,
   onUpdateBilliardsSettings,
+  onSetBilliardsPlayerTeam,
   onAddCustomWyrQuestion,
   onStartGame,
   onKickPlayer,
@@ -543,8 +555,9 @@ export function LobbyScreen({
     room.wordRushSettings ?? DEFAULT_WORD_RUSH_SETTINGS;
   const reversedWordsSettings: ReversedWordsSettings =
     room.reversedWordsSettings ?? DEFAULT_REVERSED_WORDS_SETTINGS;
-  const billiardsSettings: BilliardsSettings =
-    room.billiardsSettings ?? DEFAULT_BILLIARDS_SETTINGS;
+  const billiardsSettings: BilliardsSettings = normalizeBilliardsSettings(
+    room.billiardsSettings ?? DEFAULT_BILLIARDS_SETTINGS,
+  );
   const isBaraSelected = room.selectedGameId === 'bara-elsalfa';
   const isMeenSelected = room.selectedGameId === 'meen-feena';
   const isCodenamesSelected = room.selectedGameId === 'codenames';
@@ -571,6 +584,14 @@ export function LobbyScreen({
   const isWordRushSelected = room.selectedGameId === 'word-rush';
   const isReversedWordsSelected = room.selectedGameId === 'reversed-words';
   const isBilliardsSelected = room.selectedGameId === 'billiards';
+  const billiardsTeamResolution = useMemo(
+    () =>
+      resolveBilliardsTeamAssignments(
+        players,
+        billiardsSettings.teamAssignments,
+      ),
+    [players, billiardsSettings.teamAssignments],
+  );
   const requiredMinPlayers = isBaraSelected
     ? BARA_MIN_PLAYERS
     : isMeenSelected
@@ -624,6 +645,9 @@ export function LobbyScreen({
                                                     : isBilliardsSelected
                                                       ? getBilliardsMinPlayers(billiardsSettings)
                                                       : 1;
+  const maxPlayersForSelectedGame = isBilliardsSelected
+    ? getBilliardsMaxPlayers(billiardsSettings)
+    : MEEN_ELAQRAB_MAX_PLAYERS;
   const readyPlayersCount = Math.max(0, players.length - offlineHumanCount);
   const needsMorePlayers =
     (isBaraSelected ||
@@ -653,6 +677,8 @@ export function LobbyScreen({
       isReversedWordsSelected ||
       isBilliardsSelected) &&
     readyPlayersCount < requiredMinPlayers;
+  const exceedsMaxPlayers =
+    isBilliardsSelected && readyPlayersCount > maxPlayersForSelectedGame;
 
   const handleCopyCode = async () => {
     const ok = await copyToClipboard(room.code);
@@ -1253,11 +1279,23 @@ export function LobbyScreen({
     onUpdateBilliardsSettings({ ...billiardsSettings, mode });
   };
 
+  const handleBilliardsPlayFormatChange = (playFormat: BilliardsPlayFormat) => {
+    if (!isHost) return;
+    onUpdateBilliardsSettings({ ...billiardsSettings, playFormat });
+  };
+
   const handleBilliardsSpeedDurationChange = (
     speedDurationSec: BilliardsSpeedDuration,
   ) => {
     if (!isHost) return;
     onUpdateBilliardsSettings({ ...billiardsSettings, speedDurationSec });
+  };
+
+  const handleBilliardsTurnDurationChange = (
+    turnDurationSec: BilliardsTurnDuration,
+  ) => {
+    if (!isHost) return;
+    onUpdateBilliardsSettings({ ...billiardsSettings, turnDurationSec });
   };
 
   const handleWhoAmIDurationChange = (turnDurationSec: WhoAmIDurationOption) => {
@@ -1266,7 +1304,7 @@ export function LobbyScreen({
   };
 
   const handleAddBotClick = async () => {
-    if (!isHost || players.length >= MEEN_ELAQRAB_MAX_PLAYERS || isAddingBot) return;
+    if (!isHost || players.length >= maxPlayersForSelectedGame || isAddingBot) return;
     setIsAddingBot(true);
     try {
       await onAddBot(selectedBotDifficulty);
@@ -1277,12 +1315,13 @@ export function LobbyScreen({
 
   const handleFillBotsForGame = async () => {
     if (!isHost || isAddingBot) return;
-    const targetCount =
-      isCodenamesSelected || isLudoSelected || isDominoSelected || isSpadesSelected
+    const targetCount = isBilliardsSelected
+      ? getBilliardsMinPlayers(billiardsSettings)
+      : isCodenamesSelected || isLudoSelected || isDominoSelected || isSpadesSelected
         ? 4
         : Math.max(requiredMinPlayers, 3);
     const needed = Math.min(
-      MEEN_ELAQRAB_MAX_PLAYERS - players.length,
+      maxPlayersForSelectedGame - players.length,
       Math.max(0, targetCount - players.length),
     );
     if (needed <= 0) return;
@@ -1466,7 +1505,7 @@ export function LobbyScreen({
                   اللاعبون
                 </h2>
                 <span className="text-xs font-bold text-slate-400 tabular-nums whitespace-nowrap">
-                  ({players.length} / {MEEN_ELAQRAB_MAX_PLAYERS})
+                  ({players.length} / {maxPlayersForSelectedGame})
                 </span>
                 {offlineHumanCount > 0 && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/12 border border-rose-400/30 text-[11px] font-bold text-rose-300 tabular-nums whitespace-nowrap">
@@ -1568,13 +1607,17 @@ export function LobbyScreen({
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.96 }}
-                  disabled={players.length >= MEEN_ELAQRAB_MAX_PLAYERS || isAddingBot}
+                  disabled={players.length >= maxPlayersForSelectedGame || isAddingBot}
                   onClick={handleAddBotClick}
                   className="flex-1 lg:flex-initial min-w-0 max-w-full min-h-[38px] px-3.5 rounded-xl bg-[#C81E2B] hover:bg-[#DC2626] disabled:bg-zinc-800 disabled:text-slate-400 text-white font-display font-extrabold text-xs inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
                 >
                   <Plus className="w-3.5 h-3.5 stroke-[2.75] shrink-0" />
                   <Bot className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">أضف بوت ({selectedDifficultyOption.label})</span>
+                  <span className="truncate">
+                    {players.length >= maxPlayersForSelectedGame
+                      ? `اكتمل العدد (${maxPlayersForSelectedGame})`
+                      : `أضف بوت (${selectedDifficultyOption.label})`}
+                  </span>
                 </motion.button>
               </div>
             )}
@@ -1705,8 +1748,8 @@ export function LobbyScreen({
                         : 'bg-[#0F1117] border-white/[0.06]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 min-w-0">
-                      <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1 basis-[170px]">
                         <div
                           className={`relative w-9 h-9 rounded-xl ${avatar.bgClass} border border-white/10 flex items-center justify-center text-lg shrink-0 select-none ${
                             isOfflineHuman ? 'opacity-65 grayscale-[35%]' : ''
@@ -1729,7 +1772,7 @@ export function LobbyScreen({
                             />
                           )}
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1">
                             <span
                               className={`font-semibold text-sm truncate ${
@@ -1798,7 +1841,7 @@ export function LobbyScreen({
                             <X className="w-4 h-4" />
                           </button>
                         ) : (
-                          <div className="flex items-center gap-1 shrink-0">
+                          <div className="flex flex-wrap items-center justify-end gap-1 shrink-0 mr-auto">
                             {!isOfflineHuman && !isTempBot && (
                               <button
                                 type="button"
@@ -1871,6 +1914,78 @@ export function LobbyScreen({
                         )
                       )}
                     </div>
+
+                    {isBilliardsSelected &&
+                      billiardsSettings.playFormat === 'teams' &&
+                      players.slice(0, 4).some((p) => p.id === player.id) && (() => {
+                        const explicitTeam =
+                          billiardsTeamResolution.explicitAssignments[player.id] ?? null;
+                        const canSwitchPlayerTeam = isSelf || isHost;
+                        const teamAFull =
+                          billiardsTeamResolution.teamAExplicitIds.length >= 2 &&
+                          explicitTeam !== 'A';
+                        const teamBFull =
+                          billiardsTeamResolution.teamBExplicitIds.length >= 2 &&
+                          explicitTeam !== 'B';
+                        return (
+                          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/[0.05] text-[10px]">
+                            <span
+                              className={`px-2 py-0.5 rounded-md font-extrabold ${
+                                explicitTeam === 'A'
+                                  ? 'bg-rose-500/20 text-rose-200 border border-rose-500/35'
+                                  : explicitTeam === 'B'
+                                    ? 'bg-sky-500/20 text-sky-200 border border-sky-500/35'
+                                    : 'bg-white/[0.05] text-slate-400 border border-white/[0.08]'
+                              }`}
+                            >
+                              {explicitTeam === 'A'
+                                ? 'الفريق أ'
+                                : explicitTeam === 'B'
+                                  ? 'الفريق ب'
+                                  : 'توزيع تلقائي'}
+                            </span>
+
+                            {canSwitchPlayerTeam && (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={teamAFull}
+                                  onClick={() =>
+                                    onSetBilliardsPlayerTeam(
+                                      player.id,
+                                      explicitTeam === 'A' ? null : 'A',
+                                    )
+                                  }
+                                  className={`px-2 py-0.5 rounded-md font-bold border transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                                    explicitTeam === 'A'
+                                      ? 'bg-rose-500 text-white border-rose-400'
+                                      : 'bg-rose-500/10 hover:bg-rose-500/25 text-rose-200 border-rose-500/30'
+                                  }`}
+                                >
+                                  فريق أ
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={teamBFull}
+                                  onClick={() =>
+                                    onSetBilliardsPlayerTeam(
+                                      player.id,
+                                      explicitTeam === 'B' ? null : 'B',
+                                    )
+                                  }
+                                  className={`px-2 py-0.5 rounded-md font-bold border transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                                    explicitTeam === 'B'
+                                      ? 'bg-sky-500 text-white border-sky-400'
+                                      : 'bg-sky-500/10 hover:bg-sky-500/25 text-sky-200 border-sky-500/30'
+                                  }`}
+                                >
+                                  فريق ب
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                     {isHost && !isSelf && isConfirmingMod && confirmMode && (
                       <div
@@ -5134,6 +5249,237 @@ export function LobbyScreen({
               >
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-300 block">
+                    نظام اللعب (عدد اللاعبين)
+                  </label>
+                  {isHost ? (
+                    <div
+                      className="grid grid-cols-2 gap-2"
+                      role="radiogroup"
+                      aria-label="نظام لعب البلياردو"
+                    >
+                      {BILLIARDS_PLAY_FORMATS.map((fmt) => {
+                        const active = billiardsSettings.playFormat === fmt.id;
+                        return (
+                          <button
+                            key={fmt.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => handleBilliardsPlayFormatChange(fmt.id)}
+                            className={`px-3 py-2.5 rounded-xl border text-right transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                              active
+                                ? 'bg-[#C81E2B]/20 border-[#E12D39] text-white'
+                                : 'bg-[#0F1117] border-white/[0.08] text-slate-200 hover:border-white/25'
+                            }`}
+                          >
+                            <span className="block text-xs sm:text-sm font-bold leading-snug">
+                              {fmt.label}
+                            </span>
+                            <span className="block text-[10px] sm:text-[11px] text-slate-400 mt-0.5 leading-snug">
+                              {fmt.shortDesc}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-red-300 font-semibold">
+                      {BILLIARDS_PLAY_FORMATS.find(
+                        (f) => f.id === billiardsSettings.playFormat,
+                      )?.label ?? 'فردي (١ ضد ١)'}
+                    </p>
+                  )}
+                </div>
+
+                {billiardsSettings.playFormat === 'teams' && (() => {
+                  const playerById = new Map(players.map((p) => [p.id, p]));
+                  const teamAMembers = billiardsTeamResolution.teamAExplicitIds
+                    .map((id) => playerById.get(id))
+                    .filter((p): p is Player => Boolean(p));
+                  const teamBMembers = billiardsTeamResolution.teamBExplicitIds
+                    .map((id) => playerById.get(id))
+                    .filter((p): p is Player => Boolean(p));
+                  const unassignedPlayers = billiardsTeamResolution.unassignedIds
+                    .map((id) => playerById.get(id))
+                    .filter((p): p is Player => Boolean(p));
+                  const myTeam =
+                    billiardsTeamResolution.explicitAssignments[currentPlayerId] ?? null;
+                  const canSelfJoinA = myTeam !== 'A' && teamAMembers.length < 2;
+                  const canSelfJoinB = myTeam !== 'B' && teamBMembers.length < 2;
+                  const mySeatEligible = players
+                    .slice(0, 4)
+                    .some((p) => p.id === currentPlayerId);
+
+                  const renderTeamPanel = (
+                    teamId: BilliardsTeamId,
+                    title: string,
+                    members: Player[],
+                    canJoinSelf: boolean,
+                  ) => {
+                    const isRose = teamId === 'A';
+                    const isMyTeam = myTeam === teamId;
+                    const isFull = members.length >= 2;
+                    return (
+                      <div
+                        className={`rounded-xl border p-2.5 space-y-2 ${
+                          isRose
+                            ? 'bg-rose-500/10 border-rose-500/25'
+                            : 'bg-sky-500/10 border-sky-500/25'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span
+                            className={`text-xs font-extrabold ${
+                              isRose ? 'text-rose-300' : 'text-sky-300'
+                            }`}
+                          >
+                            {title}
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded-md ${
+                              isFull
+                                ? 'bg-emerald-500/20 text-emerald-200'
+                                : 'bg-white/[0.06] text-slate-300'
+                            }`}
+                          >
+                            {members.length} / 2
+                          </span>
+                        </div>
+
+                        <div className="space-y-1.5 min-h-[58px]">
+                          {[0, 1].map((slotIdx) => {
+                            const m = members[slotIdx];
+                            if (!m) {
+                              return (
+                                <div
+                                  key={`empty-${teamId}-${slotIdx}`}
+                                  className="px-2 py-1.5 rounded-lg border border-dashed border-white/10 text-[10px] text-slate-400 text-center"
+                                >
+                                  مقعد متاح
+                                </div>
+                              );
+                            }
+                            const canRemove = m.id === currentPlayerId || isHost;
+                            return (
+                              <div
+                                key={m.id}
+                                className="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-[#0B0C10]/70 border border-white/[0.07]"
+                              >
+                                <span className="text-[11px] font-semibold text-white truncate">
+                                  {m.name}
+                                  {m.id === currentPlayerId ? ' (أنت)' : ''}
+                                </span>
+                                {canRemove && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onSetBilliardsPlayerTeam(m.id, null)}
+                                    title="إخراج من الفريق"
+                                    aria-label={`إخراج ${m.name} من ${title}`}
+                                    className="w-5 h-5 rounded-md bg-white/[0.06] hover:bg-rose-500/25 text-slate-300 hover:text-rose-200 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {mySeatEligible && (
+                          <button
+                            type="button"
+                            disabled={!isMyTeam && !canJoinSelf}
+                            onClick={() =>
+                              onSetBilliardsPlayerTeam(
+                                currentPlayerId,
+                                isMyTeam ? null : teamId,
+                              )
+                            }
+                            className={`w-full min-h-[32px] px-2 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                              isMyTeam
+                                ? isRose
+                                  ? 'bg-rose-500/25 border-rose-400/60 text-rose-100 hover:bg-rose-500/35'
+                                  : 'bg-sky-500/25 border-sky-400/60 text-sky-100 hover:bg-sky-500/35'
+                                : isRose
+                                  ? 'bg-rose-500 hover:bg-rose-600 border-rose-400 text-white'
+                                  : 'bg-sky-500 hover:bg-sky-600 border-sky-400 text-white'
+                            }`}
+                          >
+                            {isMyTeam
+                              ? 'مغادرة الفريق'
+                              : isFull
+                                ? 'الفريق مكتمل (٢/٢)'
+                                : `انضمام إلى ${title}`}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  };
+
+                  return (
+                    <div className="rounded-xl bg-[#0F1117] border border-white/[0.08] p-2.5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-bold text-slate-200">
+                          اختيار الفريقين (٢ ضد ٢)
+                        </span>
+                        <span className="text-slate-400 tabular-nums">
+                          {Math.min(4, players.length)} / 4 لاعبين
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {renderTeamPanel('A', 'الفريق أ', teamAMembers, canSelfJoinA)}
+                        {renderTeamPanel('B', 'الفريق ب', teamBMembers, canSelfJoinB)}
+                      </div>
+
+                      {unassignedPlayers.length > 0 && (
+                        <div className="rounded-lg bg-white/[0.03] border border-white/[0.06] p-2 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                            <span>لاعبون بدون فريق (سيُوزّعون تلقائياً عند البدء)</span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {unassignedPlayers.map((p) => {
+                              const canAssign = p.id === currentPlayerId || isHost;
+                              return (
+                                <div
+                                  key={p.id}
+                                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#0B0C10] border border-white/[0.08] text-[11px]"
+                                >
+                                  <span className="text-slate-200 font-semibold truncate max-w-[100px]">
+                                    {p.name}
+                                  </span>
+                                  {canAssign && (
+                                    <div className="flex items-center gap-1">
+                                      <button
+                                        type="button"
+                                        disabled={teamAMembers.length >= 2}
+                                        onClick={() => onSetBilliardsPlayerTeam(p.id, 'A')}
+                                        className="px-1.5 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 font-bold text-[10px] disabled:opacity-35 cursor-pointer"
+                                      >
+                                        أ
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={teamBMembers.length >= 2}
+                                        onClick={() => onSetBilliardsPlayerTeam(p.id, 'B')}
+                                        className="px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 font-bold text-[10px] disabled:opacity-35 cursor-pointer"
+                                      >
+                                        ب
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-300 block">
                     نمط لعبة البلياردو
                   </label>
                   {isHost ? (
@@ -5214,10 +5560,52 @@ export function LobbyScreen({
                   </div>
                 )}
 
+                <div className="space-y-2 pt-1">
+                  <label className="text-xs font-bold text-slate-300 block">
+                    مدة الدور (تايمر الضربة)
+                  </label>
+                  {isHost ? (
+                    <div
+                      className="grid grid-cols-3 sm:grid-cols-5 gap-2"
+                      role="radiogroup"
+                      aria-label="مدة الدور"
+                    >
+                      {BILLIARDS_TURN_DURATIONS.map((sec) => {
+                        const active = billiardsSettings.turnDurationSec === sec;
+                        const label = sec === 0 ? 'غير محدود' : `${sec} ث`;
+                        return (
+                          <button
+                            key={sec}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => handleBilliardsTurnDurationChange(sec)}
+                            className={`min-h-[40px] px-2 py-2 rounded-xl border text-xs font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 ${
+                              active
+                                ? 'bg-[#C81E2B]/20 border-[#E12D39] text-red-200'
+                                : 'bg-[#0F1117] border-white/[0.08] text-slate-200 hover:border-white/25'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-emerald-300 font-bold tabular-nums">
+                      {billiardsSettings.turnDurationSec === 0
+                        ? 'غير محدود'
+                        : `${billiardsSettings.turnDurationSec} ثانية لكل ضربة`}
+                    </p>
+                  )}
+                </div>
+
                 <p className="text-xs text-slate-400 pt-2 border-t border-white/[0.06]">
-                  {billiardsSettings.mode === 'speed-pool'
-                    ? 'يمكن اللعب منفرداً أو مع الغرفة والـبوتات لإسقاط أكبر عدد من الكرات قبل انتهاء الوقت.'
-                    : 'العب ٢ ضد بعض أو أضف بوت بمستوى (ضعيف / متوسط / قوي) من الشريط السفلي.'}
+                  {billiardsSettings.playFormat === 'teams'
+                    ? 'وضع التيم (٢ ضد ٢ بحد أقصى ٤ لاعبين): يتناوب أعضاء الفريقين على التسديد بمجموعة كرات مشتركة وتُضاف نقاط الفوز لعضوي الفريق الفائز.'
+                    : billiardsSettings.mode === 'speed-pool'
+                      ? 'يمكن اللعب منفرداً أو ١ ضد ١ (حد أقصى ٢) لإسقاط أكبر عدد من الكرات قبل انتهاء الوقت.'
+                      : 'العب ١ ضد ١ (مع صديق أو ضد البوت) بحد أقصى لاعبين — يكسب الفائز +١٠٠ نقطة تُضاف تلقائياً لنقاط الغرفة.'}
                 </p>
               </motion.div>
             )}
@@ -5273,7 +5661,7 @@ export function LobbyScreen({
 
           {/* Bottom Launch Bar: Alerts + Primary Start Game CTA */}
           <div className="px-4 py-3.5 sm:px-5 sm:py-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/[0.08] bg-[#101218] flex flex-col gap-3 shrink-0">
-            {(error || (isHost && needsMorePlayers)) && (
+            {(error || (isHost && (needsMorePlayers || exceedsMaxPlayers))) && (
               <div
                 role="alert"
                 className="rounded-2xl bg-amber-400/10 border border-amber-400/30 p-2.5 space-y-2 text-xs text-amber-100"
@@ -5282,9 +5670,11 @@ export function LobbyScreen({
                   <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <span className="leading-relaxed">
                     {error ??
-                      (offlineHumanCount > 0
-                        ? `تحتاج لعبة ${selectedGame.title} إلى ${requiredMinPlayers} لاعبين متصلين على الأقل (المتصلون حالياً ${readyPlayersCount}، و${offlineHumanCount} غير متصل).`
-                        : `تحتاج لعبة ${selectedGame.title} إلى ${requiredMinPlayers} لاعبين على الأقل (يوجد حالياً ${players.length}).`)}
+                      (exceedsMaxPlayers
+                        ? `الحد الأقصى لعدد اللاعبين في هذا النمط هو ${maxPlayersForSelectedGame} لاعبين (يوجد حالياً ${readyPlayersCount}). قم بطرد اللاعبين الزائدين أو غيّر نظام اللعب إلى التيم (٢ ضد ٢).`
+                        : offlineHumanCount > 0
+                          ? `تحتاج لعبة ${selectedGame.title} إلى ${requiredMinPlayers} لاعبين متصلين على الأقل (المتصلون حالياً ${readyPlayersCount}، و${offlineHumanCount} غير متصل).`
+                          : `تحتاج لعبة ${selectedGame.title} إلى ${requiredMinPlayers} لاعبين على الأقل (يوجد حالياً ${players.length}).`)}
                   </span>
                 </div>
 
@@ -5299,23 +5689,42 @@ export function LobbyScreen({
                     <span>أضف بوتات للبدء فوراً</span>
                   </button>
                 )}
+
+                {isHost &&
+                  exceedsMaxPlayers &&
+                  isBilliardsSelected &&
+                  billiardsSettings.playFormat === 'one-vs-one' &&
+                  readyPlayersCount <= 4 && (
+                    <button
+                      type="button"
+                      onClick={() => handleBilliardsPlayFormatChange('teams')}
+                      className="w-full min-h-[36px] px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-100 font-display font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Users className="w-3.5 h-3.5" />
+                      <span>التبديل إلى نظام التيم (٢ ضد ٢)</span>
+                    </button>
+                  )}
               </div>
             )}
 
-            {isHost && offlineHumanCount > 0 && !needsMorePlayers && !error && (
-              <div className="rounded-2xl bg-rose-500/10 border border-rose-400/25 px-3 py-2 flex items-start gap-2 text-[11px] text-rose-200 leading-relaxed">
-                <WifiOff className="w-3.5 h-3.5 text-rose-300 shrink-0 mt-0.5" />
-                <span>
-                  يوجد {offlineHumanCount} غير متصل حالياً — يحتفظ بمكانه إذا عاد عبر الرابط قبل طرده، ولن يدخل الجولة إذا بدأت الآن.
-                </span>
-              </div>
-            )}
+            {isHost &&
+              offlineHumanCount > 0 &&
+              !needsMorePlayers &&
+              !exceedsMaxPlayers &&
+              !error && (
+                <div className="rounded-2xl bg-rose-500/10 border border-rose-400/25 px-3 py-2 flex items-start gap-2 text-[11px] text-rose-200 leading-relaxed">
+                  <WifiOff className="w-3.5 h-3.5 text-rose-300 shrink-0 mt-0.5" />
+                  <span>
+                    يوجد {offlineHumanCount} غير متصل حالياً — يحتفظ بمكانه إذا عاد عبر الرابط قبل طرده، ولن يدخل الجولة إذا بدأت الآن.
+                  </span>
+                </div>
+              )}
 
             {isHost ? (
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.97 }}
-                disabled={needsMorePlayers}
+                disabled={needsMorePlayers || exceedsMaxPlayers}
                 onClick={onStartGame}
                 className="w-full min-h-[46px] px-6 rounded-2xl bg-[#C81E2B] hover:bg-[#DC2626] active:bg-[#B01723] disabled:bg-zinc-800 disabled:text-zinc-400 text-white font-display font-extrabold text-base inline-flex items-center justify-center gap-2.5 transition-colors shadow-lg shadow-[#C81E2B]/30 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
               >
@@ -5388,20 +5797,21 @@ export function LobbyScreen({
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.96 }}
-                  disabled={needsMorePlayers && isAddingBot}
+                  disabled={(needsMorePlayers && isAddingBot) || exceedsMaxPlayers}
                   onClick={() => {
                     if (needsMorePlayers) {
                       sound.click();
-                      const targetCount =
-                        isCodenamesSelected ||
-                        isLudoSelected ||
-                        isDominoSelected ||
-                        isSpadesSelected
+                      const targetCount = isBilliardsSelected
+                        ? getBilliardsMinPlayers(billiardsSettings)
+                        : isCodenamesSelected ||
+                            isLudoSelected ||
+                            isDominoSelected ||
+                            isSpadesSelected
                           ? 4
                           : Math.max(requiredMinPlayers, 3);
                       if (
                         players.length < targetCount &&
-                        players.length < MEEN_ELAQRAB_MAX_PLAYERS
+                        players.length < maxPlayersForSelectedGame
                       ) {
                         void handleFillBotsForGame();
                       } else {
@@ -5409,12 +5819,18 @@ export function LobbyScreen({
                       }
                       return;
                     }
+                    if (exceedsMaxPlayers) {
+                      setMobileSettingsOpen(true);
+                      return;
+                    }
                     onStartGame();
                   }}
                   className={`min-h-[42px] px-2.5 min-[380px]:px-3.5 rounded-xl font-display font-extrabold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60 ${
                     needsMorePlayers
                       ? 'bg-amber-500/20 border border-amber-400/45 text-amber-200 hover:bg-amber-500/30'
-                      : 'bg-[#C81E2B] hover:bg-[#DC2626] text-white shadow-md shadow-[#C81E2B]/30'
+                      : exceedsMaxPlayers
+                        ? 'bg-zinc-800 border border-white/10 text-zinc-400 cursor-not-allowed'
+                        : 'bg-[#C81E2B] hover:bg-[#DC2626] text-white shadow-md shadow-[#C81E2B]/30'
                   }`}
                 >
                   {needsMorePlayers ? (

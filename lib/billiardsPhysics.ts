@@ -8,8 +8,24 @@ export const BILLIARDS_FOOT_SPOT_X = 735;
 export const BILLIARDS_FOOT_SPOT_Y = 250;
 
 export const BILLIARDS_FIXED_DT = 1 / 120;
-export const BILLIARDS_MIN_SHOT_SPEED = 135;
-export const BILLIARDS_MAX_SHOT_SPEED = 1560;
+export const BILLIARDS_MAX_FRAME_DT = 0.05;
+export const BILLIARDS_MAX_STEPS_PER_FRAME = 6;
+export const BILLIARDS_MIN_SHOT_SPEED = 150;
+export const BILLIARDS_MAX_SHOT_SPEED = 2050;
+
+export function safeFinite(val: unknown, fallback: number): number {
+  return typeof val === 'number' && Number.isFinite(val) ? val : fallback;
+}
+
+export function clampBallCoordX(x: number): number {
+  const r = BILLIARDS_BALL_RADIUS;
+  return Math.max(r, Math.min(BILLIARDS_TABLE_W - r, safeFinite(x, BILLIARDS_HEAD_STRING_X)));
+}
+
+export function clampBallCoordY(y: number): number {
+  const r = BILLIARDS_BALL_RADIUS;
+  return Math.max(r, Math.min(BILLIARDS_TABLE_H - r, safeFinite(y, BILLIARDS_TABLE_H / 2)));
+}
 
 export interface BilliardsPocket {
   id: string;
@@ -40,6 +56,8 @@ export const BILLIARDS_POCKETS: BilliardsPocket[] = [
   },
 ];
 
+export type BallQuaternion = [number, number, number, number];
+
 export interface PhysicsBall {
   number: number;
   x: number;
@@ -47,10 +65,102 @@ export interface PhysicsBall {
   vx: number;
   vy: number;
   pocketed: boolean;
-  /** Cumulative visual roll phase (radians) along movement direction */
-  rollPhase?: number;
-  rollDirX?: number;
-  rollDirY?: number;
+  /** Excess surface spin velocity (top/back/side spin transfer) */
+  svx?: number;
+  svy?: number;
+  /** Side English spin around vertical Z-axis */
+  spinZ?: number;
+  /** 3D orientation quaternion [w, x, y, z] for realistic number & stripe rolling */
+  quat?: BallQuaternion;
+}
+
+export function createBallInitialQuat(ballNumber: number): BallQuaternion {
+  // Slight deterministic tilt per ball number so racked balls look natural & varied
+  if (ballNumber === 0) return [1, 0, 0, 0];
+  const yaw = ((ballNumber * 47) % 360) * (Math.PI / 180) * 0.25;
+  const pitch = (((ballNumber * 29) % 40) - 20) * (Math.PI / 180) * 0.5;
+  const cy = Math.cos(yaw * 0.5);
+  const sy = Math.sin(yaw * 0.5);
+  const cp = Math.cos(pitch * 0.5);
+  const sp = Math.sin(pitch * 0.5);
+  return [cy * cp, sp * cy, sy * sp, sy * cp];
+}
+
+export function sanitizeBallQuat(
+  q: BallQuaternion | undefined | null,
+  ballNumber = 0,
+): BallQuaternion {
+  if (
+    !Array.isArray(q) ||
+    q.length !== 4 ||
+    !Number.isFinite(q[0]) ||
+    !Number.isFinite(q[1]) ||
+    !Number.isFinite(q[2]) ||
+    !Number.isFinite(q[3])
+  ) {
+    return createBallInitialQuat(ballNumber);
+  }
+  const norm = Math.hypot(q[0], q[1], q[2], q[3]);
+  if (!Number.isFinite(norm) || norm < 1e-6) {
+    return createBallInitialQuat(ballNumber);
+  }
+  return [q[0] / norm, q[1] / norm, q[2] / norm, q[3] / norm];
+}
+
+export function rotateBallQuat(
+  q: BallQuaternion,
+  dx: number,
+  dy: number,
+  radius: number,
+  spinZDelta = 0,
+): BallQuaternion {
+  let [w, x, y, z] = sanitizeBallQuat(q, 0);
+  if (
+    !Number.isFinite(dx) ||
+    !Number.isFinite(dy) ||
+    !Number.isFinite(radius) ||
+    radius <= 1e-4
+  ) {
+    return [w, x, y, z];
+  }
+  const dist = Math.hypot(dx, dy);
+  if (dist > 1e-5 && Number.isFinite(dist)) {
+    // Rolling axis perpendicular to displacement on table plane: (-dy, dx, 0)
+    const ax = -dy / dist;
+    const ay = dx / dist;
+    const halfAngle = (dist / radius) * 0.5;
+    const s = Math.sin(halfAngle);
+    const c = Math.cos(halfAngle);
+    // dq = [c, ax*s, ay*s, 0], q_new = dq * q
+    const qw = c * w - ax * s * x - ay * s * y;
+    const qx = c * x + ax * s * w - ay * s * z;
+    const qy = c * y + ay * s * w + ax * s * z;
+    const qz = c * z + ax * s * y - ay * s * x;
+    w = qw;
+    x = qx;
+    y = qy;
+    z = qz;
+  }
+
+  if (Number.isFinite(spinZDelta) && Math.abs(spinZDelta) > 1e-6) {
+    const halfZ = spinZDelta * 0.5;
+    const cz = Math.cos(halfZ);
+    const sz = Math.sin(halfZ);
+    const qw = cz * w - sz * z;
+    const qx = cz * x - sz * y;
+    const qy = cz * y + sz * x;
+    const qz = cz * z + sz * w;
+    w = qw;
+    x = qx;
+    y = qy;
+    z = qz;
+  }
+
+  const norm = Math.hypot(w, x, y, z);
+  if (!Number.isFinite(norm) || norm < 1e-6) {
+    return [1, 0, 0, 0];
+  }
+  return [w / norm, x / norm, y / norm, z / norm];
 }
 
 export interface PocketDropEvent {
@@ -68,13 +178,15 @@ export interface StepTickCallbacks {
 }
 
 export function roundCoord(n: number): number {
-  return Math.round(n * 100) / 100;
+  const safe = safeFinite(n, 0);
+  return Math.round(safe * 100) / 100;
 }
 
 export function shotPowerToSpeed(power: number): number {
-  const clamped = Math.max(0.05, Math.min(1, power));
-  // Smooth progressive curve: tactile precision at 10-45%, explosive break at 90-100%
-  const curved = Math.pow(clamped, 1.32);
+  const safePower = safeFinite(power, 0.5);
+  const clamped = Math.max(0.05, Math.min(1, safePower));
+  // Punchy, responsive progressive curve: precise soft control at low pull, explosive break at 80-100%
+  const curved = Math.pow(clamped, 1.08);
   return (
     BILLIARDS_MIN_SHOT_SPEED +
     curved * (BILLIARDS_MAX_SHOT_SPEED - BILLIARDS_MIN_SHOT_SPEED)
@@ -188,6 +300,7 @@ export function stepBilliardsPhysicsTick(
   },
   callbacks?: StepTickCallbacks,
 ): boolean {
+  if (!Array.isArray(balls) || balls.length === 0) return false;
   const r = BILLIARDS_BALL_RADIUS;
   const twoR = r * 2;
   const twoR2 = twoR * twoR;
@@ -195,61 +308,135 @@ export function stepBilliardsPhysicsTick(
   let maxSpeed = 0;
   for (let i = 0; i < balls.length; i++) {
     const b = balls[i];
-    if (b.pocketed) continue;
+    if (!b || b.pocketed) continue;
+    if (!Number.isFinite(b.x)) b.x = BILLIARDS_HEAD_STRING_X;
+    if (!Number.isFinite(b.y)) b.y = BILLIARDS_TABLE_H / 2;
+    if (!Number.isFinite(b.vx)) b.vx = 0;
+    if (!Number.isFinite(b.vy)) b.vy = 0;
+    if (b.svx !== undefined && !Number.isFinite(b.svx)) b.svx = 0;
+    if (b.svy !== undefined && !Number.isFinite(b.svy)) b.svy = 0;
+    if (b.spinZ !== undefined && !Number.isFinite(b.spinZ)) b.spinZ = 0;
     const sp = Math.hypot(b.vx, b.vy);
     if (sp > maxSpeed) maxSpeed = sp;
   }
 
-  const subSteps = maxSpeed > 420 ? 4 : 2;
+  const subSteps =
+    maxSpeed > 1250 ? 10 : maxSpeed > 650 ? 7 : maxSpeed > 300 ? 5 : 3;
   const dt = BILLIARDS_FIXED_DT / subSteps;
 
   for (let sub = 0; sub < subSteps; sub++) {
-    // 1) Integrate positions, visual roll phase, and smooth 8-Ball-Pool cloth friction
+    // 1) Integrate positions, spin transfer (draw/follow), 3D quaternion rolling & cloth friction
     for (let i = 0; i < balls.length; i++) {
       const b = balls[i];
-      if (b.pocketed) continue;
+      if (!b || b.pocketed) continue;
 
       const stepDx = b.vx * dt;
       const stepDy = b.vy * dt;
-      b.x += stepDx;
-      b.y += stepDy;
-
-      const stepDist = Math.hypot(stepDx, stepDy);
-      if (stepDist > 1e-4) {
-        b.rollPhase = (b.rollPhase ?? 0) + stepDist / r;
-        b.rollDirX = stepDx / stepDist;
-        b.rollDirY = stepDy / stepDist;
+      if (Number.isFinite(stepDx) && Number.isFinite(stepDy)) {
+        b.x += stepDx;
+        b.y += stepDy;
       }
 
+      const svx = safeFinite(b.svx, 0);
+      const svy = safeFinite(b.svy, 0);
+      const spinZ = safeFinite(b.spinZ, 0);
       const speed = Math.hypot(b.vx, b.vy);
-      if (speed > 0) {
-        // Combination of sliding/air drag at high speed and smooth cloth rolling decel
-        const dragFactor = Math.exp(-(0.42 + 0.00028 * speed) * dt);
-        const linearDecel = 118 * dt;
-        const nextSpeed = speed * dragFactor - linearDecel;
-        if (nextSpeed <= 2.8) {
+      const svMag = Math.hypot(svx, svy);
+
+      // Visual 3D quaternion rotation reflects both linear travel and surface spin
+      const effDx = stepDx + svx * dt * 0.65;
+      const effDy = stepDy + svy * dt * 0.65;
+      const effDist = Math.hypot(effDx, effDy);
+      if (effDist > 1e-4 || Math.abs(spinZ) > 0.02) {
+        const baseQ = sanitizeBallQuat(b.quat, b.number);
+        b.quat = rotateBallQuat(baseQ, effDx, effDy, r, spinZ * dt * 4.2);
+      }
+
+      // Transfer cue-ball follow/draw spin into linear motion via cloth friction
+      if (svMag > 4) {
+        const gripRate = speed < 260 ? 320 : 95;
+        const maxDelta = gripRate * dt;
+        const transfer = Math.min(svMag, maxDelta);
+        const sux = svx / svMag;
+        const suy = svy / svMag;
+        b.vx += sux * transfer;
+        b.vy += suy * transfer;
+        const remain = Math.max(0, svMag - transfer * 1.04) * Math.exp(-0.55 * dt);
+        b.svx = remain > 4 ? sux * remain : 0;
+        b.svy = remain > 4 ? suy * remain : 0;
+      } else if (svx !== 0 || svy !== 0) {
+        b.svx = 0;
+        b.svy = 0;
+      }
+
+      if (Math.abs(spinZ) > 0.02) {
+        // Subtle swerve perpendicular to travel when side-spin is strong
+        if (speed > 20) {
+          const perpX = -b.vy / speed;
+          const perpY = b.vx / speed;
+          const swerve = spinZ * 18 * dt;
+          b.vx += perpX * swerve;
+          b.vy += perpY * swerve;
+        }
+        b.spinZ = spinZ * Math.exp(-1.15 * dt);
+      } else if (spinZ !== 0) {
+        b.spinZ = 0;
+      }
+
+      const nextSpeedNow = Math.hypot(b.vx, b.vy);
+      if (nextSpeedNow > 0 && Number.isFinite(nextSpeedNow)) {
+        const dragFactor = Math.exp(-(0.42 + 0.00028 * nextSpeedNow) * dt);
+        // Slightly firmer progressive roll-out below 30 px/s prevents micro-creep & turn lag
+        const lowSpeedBoost =
+          nextSpeedNow < 30 ? (1 - nextSpeedNow / 30) * 42 : 0;
+        const linearDecel = (118 + lowSpeedBoost) * dt;
+        const nextSpeed = nextSpeedNow * dragFactor - linearDecel;
+        const remainingSv = Math.hypot(b.svx ?? 0, b.svy ?? 0);
+        if (nextSpeed <= 4.2 && remainingSv <= 6) {
           b.vx = 0;
           b.vy = 0;
+          b.svx = 0;
+          b.svy = 0;
+          b.spinZ = 0;
+        } else if (nextSpeed <= 0.6) {
+          b.vx = 0;
+          b.vy = 0;
+          b.svx = 0;
+          b.svy = 0;
+          b.spinZ = 0;
         } else {
-          const scale = nextSpeed / speed;
+          const scale = nextSpeed / nextSpeedNow;
           b.vx *= scale;
           b.vy *= scale;
         }
+      } else if (!Number.isFinite(nextSpeedNow)) {
+        b.vx = 0;
+        b.vy = 0;
+        b.svx = 0;
+        b.svy = 0;
+        b.spinZ = 0;
       }
     }
 
-    // 2) Pocket captures BEFORE cushion bounce near pocket mouths
+    // 2) Gentle pocket-jaw funnel pull & pocket captures BEFORE cushion bounce
     for (let i = 0; i < balls.length; i++) {
       const b = balls[i];
-      if (b.pocketed) continue;
+      if (!b || b.pocketed) continue;
       for (let p = 0; p < BILLIARDS_POCKETS.length; p++) {
         const pocket = BILLIARDS_POCKETS[p];
-        const dx = b.x - pocket.x;
-        const dy = b.y - pocket.y;
-        if (dx * dx + dy * dy <= pocket.radius * pocket.radius) {
+        const toPx = pocket.x - b.x;
+        const toPy = pocket.y - b.y;
+        const dist2 = toPx * toPx + toPy * toPy;
+        const captureR = pocket.radius * 0.96;
+        const attractR = pocket.radius * 1.48;
+
+        if (dist2 <= captureR * captureR) {
           b.pocketed = true;
           b.vx = 0;
           b.vy = 0;
+          b.svx = 0;
+          b.svy = 0;
+          b.spinZ = 0;
           const evt: PocketDropEvent = {
             number: b.number,
             pocketId: pocket.id,
@@ -261,23 +448,41 @@ export function stepBilliardsPhysicsTick(
           callbacks?.onPocket?.(evt);
           break;
         }
+
+        if (dist2 <= attractR * attractR && dist2 > 1e-4) {
+          const dist = Math.sqrt(dist2);
+          const nx = toPx / dist;
+          const ny = toPy / dist;
+          const approaching = b.vx * nx + b.vy * ny > -30 || dist < pocket.radius * 1.18;
+          if (approaching) {
+            const pullStrength =
+              (1 - (dist - captureR) / Math.max(1, attractR - captureR)) * 210;
+            b.vx += nx * pullStrength * dt;
+            b.vy += ny * pullStrength * dt;
+          }
+        }
       }
     }
 
-    // 3) Cushion rebounds (skip pocket mouths)
+    // 3) Cushion rebounds (skip pocket mouths) + Side-English cushion throw
     for (let i = 0; i < balls.length; i++) {
       const b = balls[i];
-      if (b.pocketed) continue;
+      if (!b || b.pocketed) continue;
       if (isInsidePocketMouth(b.x, b.y)) continue;
 
       let hitCushion = false;
       let impactSpeed = 0;
+      const sideSpin = safeFinite(b.spinZ, 0);
 
       if (b.x < r) {
         b.x = r;
         if (b.vx < 0) {
           impactSpeed = Math.max(impactSpeed, Math.abs(b.vx));
           b.vx = -b.vx * 0.84;
+          if (Math.abs(sideSpin) > 0.05) {
+            b.vy += sideSpin * 28;
+            b.spinZ = sideSpin * 0.62;
+          }
           hitCushion = true;
         }
       } else if (b.x > BILLIARDS_TABLE_W - r) {
@@ -285,6 +490,10 @@ export function stepBilliardsPhysicsTick(
         if (b.vx > 0) {
           impactSpeed = Math.max(impactSpeed, Math.abs(b.vx));
           b.vx = -b.vx * 0.84;
+          if (Math.abs(sideSpin) > 0.05) {
+            b.vy -= sideSpin * 28;
+            b.spinZ = sideSpin * 0.62;
+          }
           hitCushion = true;
         }
       }
@@ -294,6 +503,10 @@ export function stepBilliardsPhysicsTick(
         if (b.vy < 0) {
           impactSpeed = Math.max(impactSpeed, Math.abs(b.vy));
           b.vy = -b.vy * 0.84;
+          if (Math.abs(sideSpin) > 0.05) {
+            b.vx -= sideSpin * 28;
+            b.spinZ = sideSpin * 0.62;
+          }
           hitCushion = true;
         }
       } else if (b.y > BILLIARDS_TABLE_H - r) {
@@ -301,6 +514,10 @@ export function stepBilliardsPhysicsTick(
         if (b.vy > 0) {
           impactSpeed = Math.max(impactSpeed, Math.abs(b.vy));
           b.vy = -b.vy * 0.84;
+          if (Math.abs(sideSpin) > 0.05) {
+            b.vx += sideSpin * 28;
+            b.spinZ = sideSpin * 0.62;
+          }
           hitCushion = true;
         }
       }
@@ -318,10 +535,10 @@ export function stepBilliardsPhysicsTick(
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < balls.length; i++) {
         const a = balls[i];
-        if (a.pocketed) continue;
+        if (!a || a.pocketed) continue;
         for (let j = i + 1; j < balls.length; j++) {
           const b = balls[j];
-          if (b.pocketed) continue;
+          if (!b || b.pocketed) continue;
 
           const dx = b.x - a.x;
           const dy = b.y - a.y;
@@ -369,12 +586,32 @@ export function stepBilliardsPhysicsTick(
         }
       }
     }
+
+    // Final non-finite recovery guard after collision resolution
+    for (let i = 0; i < balls.length; i++) {
+      const b = balls[i];
+      if (!b || b.pocketed) continue;
+      if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) {
+        b.x = clampBallCoordX(b.x);
+        b.y = clampBallCoordY(b.y);
+      }
+      if (!Number.isFinite(b.vx) || !Number.isFinite(b.vy)) {
+        b.vx = 0;
+        b.vy = 0;
+      }
+    }
   }
 
-  // 5) Keep active until EVERY ball on the table has completely stopped
+  // 5) Keep active until EVERY ball on the table has completely stopped (including residual spin)
   for (let i = 0; i < balls.length; i++) {
     const b = balls[i];
-    if (!b.pocketed && (b.vx !== 0 || b.vy !== 0)) {
+    if (
+      b &&
+      !b.pocketed &&
+      (b.vx !== 0 ||
+        b.vy !== 0 ||
+        Math.hypot(b.svx ?? 0, b.svy ?? 0) > 6)
+    ) {
       return true;
     }
   }
@@ -400,27 +637,53 @@ export function simulateBilliardsShot(
     power: number;
     cueStartX: number;
     cueStartY: number;
+    spinX?: number;
+    spinY?: number;
   },
 ): SimulatedShotOutcome {
-  const simBalls: PhysicsBall[] = initialBalls.map((b) => {
+  const safeBalls =
+    Array.isArray(initialBalls) && initialBalls.length > 0
+      ? initialBalls
+      : createInitialBallsForMode('eight-ball');
+
+  const safeAngle = safeFinite(shot.angle, 0);
+  const safePower = Math.max(0.05, Math.min(1, safeFinite(shot.power, 0.5)));
+  const safeCueX = clampBallCoordX(shot.cueStartX);
+  const safeCueY = clampBallCoordY(shot.cueStartY);
+  const rawSpinX = Number.isFinite(shot.spinX) ? (shot.spinX ?? 0) : 0;
+  const rawSpinY = Number.isFinite(shot.spinY) ? (shot.spinY ?? 0) : 0;
+  const spinMag = Math.hypot(rawSpinX, rawSpinY);
+  const spinScale = spinMag > 1 ? 1 / spinMag : 1;
+  const sx = rawSpinX * spinScale;
+  const sy = rawSpinY * spinScale;
+
+  const simBalls: PhysicsBall[] = safeBalls.map((b) => {
     if (b.number === 0) {
-      const speed = shotPowerToSpeed(shot.power);
+      const speed = shotPowerToSpeed(safePower);
+      const ux = Math.cos(safeAngle);
+      const uy = Math.sin(safeAngle);
       return {
         number: 0,
-        x: shot.cueStartX,
-        y: shot.cueStartY,
-        vx: Math.cos(shot.angle) * speed,
-        vy: Math.sin(shot.angle) * speed,
+        x: safeCueX,
+        y: safeCueY,
+        vx: ux * speed,
+        vy: uy * speed,
+        svx: ux * (sy * speed * 0.56),
+        svy: uy * (sy * speed * 0.56),
+        spinZ: sx * Math.min(4.5, speed / 220),
         pocketed: false,
       };
     }
     return {
       number: b.number,
-      x: b.x,
-      y: b.y,
+      x: clampBallCoordX(b.x),
+      y: clampBallCoordY(b.y),
       vx: 0,
       vy: 0,
-      pocketed: b.pocketed,
+      svx: 0,
+      svy: 0,
+      spinZ: 0,
+      pocketed: Boolean(b.pocketed),
     };
   });
 
@@ -441,9 +704,9 @@ export function simulateBilliardsShot(
 
   const settledBalls: BilliardsBallState[] = simBalls.map((b) => ({
     number: b.number,
-    x: roundCoord(b.x),
-    y: roundCoord(b.y),
-    pocketed: b.pocketed,
+    x: roundCoord(clampBallCoordX(b.x)),
+    y: roundCoord(clampBallCoordY(b.y)),
+    pocketed: Boolean(b.pocketed),
   }));
 
   return {
@@ -469,10 +732,11 @@ export function isValidCueBallPlacement(
   ) {
     return false;
   }
+  const safeBalls = Array.isArray(balls) ? balls : [];
   const minDist2 = (r * 2 + 1.5) * (r * 2 + 1.5);
-  for (let i = 0; i < balls.length; i++) {
-    const b = balls[i];
-    if (b.number === 0 || b.pocketed) continue;
+  for (let i = 0; i < safeBalls.length; i++) {
+    const b = safeBalls[i];
+    if (!b || b.number === 0 || b.pocketed) continue;
     const dx = b.x - x;
     const dy = b.y - y;
     if (dx * dx + dy * dy < minDist2) return false;
@@ -516,10 +780,11 @@ export function findSpotForResottedBall(
     candidates.push({ x: BILLIARDS_FOOT_SPOT_X + dx, y: BILLIARDS_FOOT_SPOT_Y });
     candidates.push({ x: BILLIARDS_FOOT_SPOT_X - dx, y: BILLIARDS_FOOT_SPOT_Y });
   }
+  const safeBalls = Array.isArray(balls) ? balls : [];
   for (const c of candidates) {
     if (c.x < r + 4 || c.x > BILLIARDS_TABLE_W - r - 4) continue;
-    const overlaps = balls.some((b) => {
-      if (b.number === targetBallNumber || b.pocketed) return false;
+    const overlaps = safeBalls.some((b) => {
+      if (!b || b.number === targetBallNumber || b.pocketed) return false;
       const dx = b.x - c.x;
       const dy = b.y - c.y;
       return dx * dx + dy * dy < minDist2;
@@ -591,9 +856,10 @@ export function raycastBilliardsAim(
     }
   }
 
-  for (let i = 0; i < balls.length; i++) {
-    const b = balls[i];
-    if (b.number === 0 || b.pocketed) continue;
+  const safeBalls = Array.isArray(balls) ? balls : [];
+  for (let i = 0; i < safeBalls.length; i++) {
+    const b = safeBalls[i];
+    if (!b || b.number === 0 || b.pocketed) continue;
     const ocX = b.x - cueX;
     const ocY = b.y - cueY;
     const proj = ocX * dx + ocY * dy;

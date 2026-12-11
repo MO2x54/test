@@ -7,7 +7,6 @@ import type {
   DrawGameState,
   DrawSettings,
   DrawStroke,
-  Player,
   RoomState,
 } from '../types/game';
 

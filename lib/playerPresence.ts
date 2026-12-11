@@ -1,8 +1,8 @@
 import type { Player, PlayerDeviceType } from '../types/game';
 
-export const DESKTOP_HOST_DISCONNECT_TIMEOUT_MS = 15_000;
+export const DESKTOP_HOST_DISCONNECT_TIMEOUT_MS = 10_000;
 export const MOBILE_GRACE_PERIOD_MS = 28_000;
-export const MOBILE_HOST_DISCONNECT_TIMEOUT_MS = MOBILE_GRACE_PERIOD_MS;
+export const MOBILE_HOST_DISCONNECT_TIMEOUT_MS = 10_000;
 export const HOST_DISCONNECT_TIMEOUT_MS = DESKTOP_HOST_DISCONNECT_TIMEOUT_MS;
 
 export const PRESENCE_HEARTBEAT_INTERVAL_MS = 5_000;
@@ -73,7 +73,7 @@ export function getMobileAwaySinceMs(player: Player | undefined): number | null 
   if (!player) return null;
   if (typeof player.disconnectedAt === 'number' && typeof player.lastSeen === 'number') {
     // Cap disconnectedAt with lastSeen + one heartbeat interval so delayed Firebase
-    // onDisconnect socket teardown cannot reset/extend the 28s grace window.
+    // onDisconnect socket teardown cannot reset/extend the grace window.
     return Math.min(player.disconnectedAt, player.lastSeen + PRESENCE_HEARTBEAT_INTERVAL_MS);
   }
   if (typeof player.disconnectedAt === 'number') {
@@ -127,6 +127,24 @@ export function isPlayerOffline(
     return true;
   }
   return false;
+}
+
+export function isHostDisconnected(
+  player: Player | undefined,
+  now = getSyncedServerNow(),
+): boolean {
+  if (!player) return true;
+  if (player.isBot && !player.isTemporaryBot) return false;
+  if (player.isTemporaryBot) return true;
+  if (
+    player.isOnline === false ||
+    player.isConnected === false ||
+    player.status === 'disconnected' ||
+    typeof player.disconnectedAt === 'number'
+  ) {
+    return true;
+  }
+  return isPlayerOffline(player, now);
 }
 
 export function getOfflineElapsedSec(

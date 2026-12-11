@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -22,6 +29,11 @@ import {
 import { useAutoAdvance } from '../../hooks/useAutoAdvance';
 import { useCountdownSound } from '../../hooks/useCountdownSound';
 import { getQuizDifficultyLabel } from '../../lib/quizDifficulty';
+import {
+  getReversedWordsSubmitUnlockAt,
+  normalizeReversedWordAnswer,
+  REVERSED_WORDS_TYPING_PHASE_MS,
+} from '../../lib/reversedWordsEngine';
 import { sound } from '../../lib/sound';
 import { getSyncedServerNow } from '../../services/roomService';
 import type {
@@ -46,6 +58,9 @@ interface ReversedWordsGameProps {
   onReturnToLobby: () => void;
 }
 
+const ATTEMPT_COOLDOWN_MS = 900;
+const TYPING_PHASE_MS = REVERSED_WORDS_TYPING_PHASE_MS;
+
 export function ReversedWordsGame({
   game,
   players,
@@ -61,10 +76,16 @@ export function ReversedWordsGame({
   const [now, setNow] = useState(() => getSyncedServerNow());
   const [guessText, setGuessText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [cooldownUntilMs, setCooldownUntilMs] = useState<number>(0);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const isSubmittingRef = useRef(false);
+  const submitCooldownUntilRef = useRef<number>(0);
+  const solvedRoundKeyRef = useRef<string | null>(null);
+  const submittedNormsRef = useRef<Set<string>>(new Set());
   const autoRevealRoundRef = useRef<string | null>(null);
   const unlockCueRoundRef = useRef<number | null>(null);
+  const submitCueRoundRef = useRef<number | null>(null);
   const roundResultSoundRef = useRef<string | null>(null);
 
   const playerMap = useMemo(() => {
@@ -75,31 +96,69 @@ export function ReversedWordsGame({
 
   const question = game.currentQuestion;
   const reversedChars = question.reversedChars;
+  const roundKey = `${game.roundNumber}:${game.roundStartedAt}`;
 
-  // Reset per-round local UI state
+  // Reset per-round local UI state & anti-spam guards
   useEffect(() => {
     setGuessText('');
     setFeedbackError(null);
     setIsSubmitting(false);
+    isSubmittingRef.current = false;
+    submitCooldownUntilRef.current = 0;
+    setCooldownUntilMs(0);
+    submittedNormsRef.current = new Set();
+    if (game.phase !== 'playing') {
+      solvedRoundKeyRef.current = null;
+    }
     setNow(getSyncedServerNow());
-  }, [game.roundNumber, game.phase]);
+  }, [game.roundNumber, game.roundStartedAt, game.phase]);
 
-  // High-frequency ticker while flashing letters (35ms), relaxed 180ms after unlock
-  const isBeforeUnlock = game.phase === 'playing' && now < game.inputUnlockAt;
+  // Clear cooldown UI lock automatically once ATTEMPT_COOLDOWN_MS elapses
+  useEffect(() => {
+    if (cooldownUntilMs <= 0) return;
+    const delay = cooldownUntilMs - Date.now();
+    if (delay <= 0) {
+      setCooldownUntilMs(0);
+      return;
+    }
+    const id = window.setTimeout(() => {
+      setCooldownUntilMs(0);
+    }, delay + 15);
+    return () => window.clearTimeout(id);
+  }, [cooldownUntilMs]);
+
+  const submitUnlockAt = useMemo(
+    () =>
+      getReversedWordsSubmitUnlockAt({
+        inputUnlockAt: game.inputUnlockAt,
+        submitUnlockAt: game.submitUnlockAt,
+        typingPhaseMs: game.typingPhaseMs,
+      }),
+    [game.inputUnlockAt, game.submitUnlockAt, game.typingPhaseMs],
+  );
+  const typingPhaseDurationMs = Math.max(
+    1000,
+    typeof game.typingPhaseMs === 'number' && game.typingPhaseMs > 0
+      ? game.typingPhaseMs
+      : TYPING_PHASE_MS,
+  );
+
+  // High-frequency ticker while flashing letters & during 5s typing countdown (35ms), relaxed 180ms after submit opens
+  const isBeforeSubmitUnlock =
+    game.phase === 'playing' && now < submitUnlockAt;
   useEffect(() => {
     if (game.phase !== 'playing') return;
     setNow(getSyncedServerNow());
-    const intervalMs = isBeforeUnlock ? 35 : 180;
+    const intervalMs = isBeforeSubmitUnlock ? 35 : 180;
     const id = window.setInterval(() => {
       setNow(getSyncedServerNow());
     }, intervalMs);
     return () => window.clearInterval(id);
-  }, [game.phase, game.roundNumber, isBeforeUnlock]);
+  }, [game.phase, game.roundNumber, isBeforeSubmitUnlock]);
 
   const {
     isRevealing,
     activeFlashIndex,
-    currentStepNumber,
     revealProgressRatio,
   } = useMemo(() => {
     const totalChars = Math.max(1, reversedChars.length);
@@ -107,7 +166,6 @@ export function ReversedWordsGame({
       return {
         isRevealing: false,
         activeFlashIndex: null as number | null,
-        currentStepNumber: totalChars,
         revealProgressRatio: 1,
       };
     }
@@ -134,7 +192,6 @@ export function ReversedWordsGame({
     return {
       isRevealing: true,
       activeFlashIndex: activeIdx,
-      currentStepNumber: Math.min(totalChars, slotIndex + 1),
       revealProgressRatio: Math.max(
         0,
         Math.min(1, elapsed / totalRevealDuration),
@@ -152,6 +209,44 @@ export function ReversedWordsGame({
   ]);
 
   const isInputUnlocked = game.phase === 'playing' && !isRevealing;
+  const isTypingGracePhase =
+    game.phase === 'playing' && !isRevealing && now < submitUnlockAt;
+  const isSubmitUnlocked =
+    game.phase === 'playing' && !isRevealing && now >= submitUnlockAt;
+  const typingRemainingMs = isTypingGracePhase
+    ? Math.max(0, submitUnlockAt - now)
+    : 0;
+  const typingTotalSec = Math.max(1, Math.round(typingPhaseDurationMs / 1000));
+  const typingRemainingSec = isTypingGracePhase
+    ? Math.max(1, Math.min(typingTotalSec, Math.ceil(typingRemainingMs / 1000)))
+    : 0;
+  const typingProgressRatio = isTypingGracePhase
+    ? Math.max(0, Math.min(1, typingRemainingMs / typingPhaseDurationMs))
+    : 0;
+
+  const isCooldownActive = cooldownUntilMs > 0;
+  const isRoundSolvedByMe = solvedRoundKeyRef.current === roundKey;
+
+  // Strictly ignore Enter presses across the game stage during reveal AND the 5s typing-only phase
+  // so desktop players cannot buffer, repeat, or trigger early submissions.
+  useEffect(() => {
+    if (game.phase !== 'playing' || isSubmitUnlocked) return;
+    const blockLockedEnter = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.code !== 'NumpadEnter') return;
+      const target = e.target as HTMLElement | null;
+      const isOtherEditable =
+        target &&
+        target !== inputRef.current &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
+      if (isOtherEditable) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener('keydown', blockLockedEnter, true);
+    return () => window.removeEventListener('keydown', blockLockedEnter, true);
+  }, [game.phase, isSubmitUnlocked]);
 
   // Compute smooth fade duration fitted comfortably inside the visible/gap window
   const flashFadeDurationSec = useMemo(() => {
@@ -163,7 +258,7 @@ export function ReversedWordsGame({
     return Math.max(0.14, Math.min(0.28, maxSafeSec));
   }, [prefersReducedMotion, game.letterIntervalMs, game.letterVisibleMs]);
 
-  // Focus input & play subtle cue once letters finish revealing (strictly after unlock)
+  // Focus input & play subtle cue once letters finish revealing and typing opens
   useEffect(() => {
     if (!isInputUnlocked) return;
     if (unlockCueRoundRef.current !== game.roundNumber) {
@@ -180,11 +275,20 @@ export function ReversedWordsGame({
     return undefined;
   }, [isInputUnlocked, game.roundNumber]);
 
+  // Play subtle cue when the 5-second typing grace ends and sending unlocks
+  useEffect(() => {
+    if (!isSubmitUnlocked) return;
+    if (submitCueRoundRef.current !== game.roundNumber) {
+      submitCueRoundRef.current = game.roundNumber;
+      sound.click();
+    }
+  }, [isSubmitUnlocked, game.roundNumber]);
+
   const hasTimer = Boolean(game.roundEndsAt);
   const totalAnswerMs = Math.max(1000, game.questionDurationSec * 1000);
   const remainingMs =
     game.phase === 'playing' && game.roundEndsAt
-      ? isRevealing
+      ? !isSubmitUnlocked
         ? totalAnswerMs
         : Math.max(0, Math.min(totalAnswerMs, game.roundEndsAt - now))
       : 0;
@@ -193,18 +297,18 @@ export function ReversedWordsGame({
 
   useCountdownSound(
     remainingSec,
-    game.phase === 'playing' && isInputUnlocked && hasTimer,
+    game.phase === 'playing' && isSubmitUnlocked && hasTimer,
   );
 
-  // Auto-resolve when timer hits 0
+  // Auto-resolve when timer hits 0 (strictly after submission phase ends)
   useEffect(() => {
-    if (game.phase !== 'playing' || !game.roundEndsAt || isRevealing) return;
+    if (game.phase !== 'playing' || !game.roundEndsAt || !isSubmitUnlocked) return;
     if (now < game.roundEndsAt) return;
-    const roundKey = `${game.roundNumber}:${game.roundEndsAt}`;
-    if (autoRevealRoundRef.current === roundKey) return;
-    autoRevealRoundRef.current = roundKey;
+    const roundEndKey = `${game.roundNumber}:${game.roundEndsAt}`;
+    if (autoRevealRoundRef.current === roundEndKey) return;
+    autoRevealRoundRef.current = roundEndKey;
     void onRevealRound(true);
-  }, [game.phase, game.roundEndsAt, game.roundNumber, now, isRevealing, onRevealRound]);
+  }, [game.phase, game.roundEndsAt, game.roundNumber, now, isSubmitUnlocked, onRevealRound]);
 
   // Round-results audio cue
   useEffect(() => {
@@ -232,26 +336,81 @@ export function ReversedWordsGame({
     });
   }, [players, game.matchScores, game.fastestSolveMs]);
 
+  const handleInputKeyDown = (e: ReactKeyboardEvent<HTMLInputElement | HTMLFormElement>) => {
+    if (e.key !== 'Enter' && e.code !== 'NumpadEnter') return;
+    const serverNow = getSyncedServerNow();
+    if (
+      game.phase !== 'playing' ||
+      !isSubmitUnlocked ||
+      serverNow < submitUnlockAt ||
+      e.repeat ||
+      isSubmittingRef.current ||
+      Date.now() < submitCooldownUntilRef.current ||
+      solvedRoundKeyRef.current === roundKey ||
+      !guessText.trim()
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
   const handleSubmitForm = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isInputUnlocked || isSubmitting) return;
-    const trimmed = guessText.trim();
-    if (!trimmed) return;
+    const serverNow = getSyncedServerNow();
+    if (
+      game.phase !== 'playing' ||
+      !isSubmitUnlocked ||
+      serverNow < submitUnlockAt ||
+      isSubmittingRef.current ||
+      solvedRoundKeyRef.current === roundKey
+    ) {
+      return;
+    }
 
+    const nowLocal = Date.now();
+    if (nowLocal < submitCooldownUntilRef.current) {
+      return;
+    }
+
+    const trimmed = guessText.trim();
+    const normalized = normalizeReversedWordAnswer(trimmed);
+    if (!trimmed || !normalized) return;
+
+    if (submittedNormsRef.current.has(normalized)) {
+      setFeedbackError(`«${trimmed}» أُرسلت مسبقاً — اكتب إجابة مختلفة!`);
+      setGuessText('');
+      return;
+    }
+
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     setFeedbackError(null);
     try {
       const outcome = await onSubmitGuess(trimmed);
-      if (outcome === 'wrong') {
-        setFeedbackError(`«${trimmed}» غير مطابقة — جرّب بسرعة مرة أخرى!`);
+      if (outcome === 'won') {
+        solvedRoundKeyRef.current = roundKey;
+        submittedNormsRef.current.add(normalized);
+        setGuessText('');
+      } else if (outcome === 'wrong') {
+        submittedNormsRef.current.add(normalized);
+        const until = Date.now() + ATTEMPT_COOLDOWN_MS;
+        submitCooldownUntilRef.current = until;
+        setCooldownUntilMs(until);
+        setFeedbackError(`«${trimmed}» غير مطابقة — جرّب كلمة أخرى!`);
         setGuessText('');
         window.setTimeout(() => inputRef.current?.focus(), 20);
       } else if (outcome === 'locked') {
-        setFeedbackError('انتظر اكتمال ظهور جميع الحروف أولاً!');
-      } else if (outcome === 'won') {
-        setGuessText('');
+        const until = Date.now() + ATTEMPT_COOLDOWN_MS;
+        submitCooldownUntilRef.current = until;
+        setCooldownUntilMs(until);
+        setFeedbackError('الإرسال مقفل حتى انتهاء مؤقت الكتابة!');
+      } else if (outcome === 'ignored') {
+        const until = Date.now() + ATTEMPT_COOLDOWN_MS;
+        submitCooldownUntilRef.current = until;
+        setCooldownUntilMs(until);
       }
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -384,9 +543,12 @@ export function ReversedWordsGame({
               {isRevealing ? (
                 <div className="px-3.5 py-2 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold flex items-center gap-2">
                   <Lock className="w-4 h-4 shrink-0" />
-                  <span className="tabular-nums">
-                    الحرف {currentStepNumber}/{reversedChars.length}
-                  </span>
+                  <span>جاري العرض...</span>
+                </div>
+              ) : isTypingGracePhase ? (
+                <div className="px-3.5 py-2 rounded-2xl bg-sky-500/15 border border-sky-400/45 text-sky-200 text-xs sm:text-sm font-black flex items-center gap-2 tabular-nums">
+                  <Clock className="w-4 h-4 text-sky-300 shrink-0" />
+                  <span>كتابة فقط · {typingRemainingSec} ث</span>
                 </div>
               ) : hasTimer ? (
                 <div
@@ -415,18 +577,26 @@ export function ReversedWordsGame({
         </div>
 
         {/* Countdown Progress Bar */}
-        {game.phase === 'playing' && (isRevealing || hasTimer) && (
+        {game.phase === 'playing' && (isRevealing || isTypingGracePhase || hasTimer) && (
           <div className="h-2 rounded-full bg-[#0F1117] overflow-hidden border border-white/[0.05]">
             <div
               className={`h-full transition-all duration-100 ${
                 isRevealing
                   ? 'bg-amber-400/80'
-                  : remainingSec <= 5
-                    ? 'bg-red-500'
-                    : 'bg-gradient-to-l from-[#E12D39] to-amber-400'
+                  : isTypingGracePhase
+                    ? 'bg-sky-400'
+                    : remainingSec <= 5
+                      ? 'bg-red-500'
+                      : 'bg-gradient-to-l from-[#E12D39] to-amber-400'
               }`}
               style={{
-                width: `${isRevealing ? revealProgressRatio * 100 : progressRatio * 100}%`,
+                width: `${
+                  isRevealing
+                    ? revealProgressRatio * 100
+                    : isTypingGracePhase
+                      ? typingProgressRatio * 100
+                      : progressRatio * 100
+                }%`,
               }}
             />
           </div>
@@ -438,28 +608,24 @@ export function ReversedWordsGame({
         <div className="lg:col-span-8 space-y-4">
           {game.phase === 'playing' ? (
             <div className="rounded-3xl bg-[#15171E] border border-white/[0.08] p-5 sm:p-7 space-y-6">
-              {/* Round Specs + Lock Status Banner */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-4 border-b border-white/[0.07]">
-                <div className="text-xs sm:text-sm text-slate-300 font-semibold flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="tabular-nums">
-                    عدد الحروف: <strong className="text-white">{question.charCount}</strong>
-                  </span>
-                  {question.wordCount > 1 && (
-                    <span className="tabular-nums text-amber-300">
-                      مكوّنة من <strong className="font-black">{question.wordCount}</strong> كلمات
-                    </span>
-                  )}
-                </div>
-
+              {/* Lock Status Banner (Letter count & word count intentionally hidden) */}
+              <div className="flex items-center justify-between gap-2.5 pb-4 border-b border-white/[0.07]">
                 {isRevealing ? (
                   <div className="inline-flex items-center gap-2 text-xs font-bold text-amber-300">
                     <Lock className="w-4 h-4 shrink-0" />
                     <span>ركّز في الحروف... الإدخال مقفل على الجميع حتى اختفاء الحرف الأخير</span>
                   </div>
+                ) : isTypingGracePhase ? (
+                  <div className="inline-flex items-center gap-2 text-xs font-bold text-sky-300">
+                    <Clock className="w-4 h-4 shrink-0" />
+                    <span>
+                      مرحلة الكتابة فقط ({typingRemainingSec} ث) — اكتب إجابتك الآن، سيُفتح الإرسال فور انتهاء العداد
+                    </span>
+                  </div>
                 ) : (
                   <div className="inline-flex items-center gap-2 text-xs font-bold text-emerald-300">
                     <Unlock className="w-4 h-4 shrink-0" />
-                    <span>انفتح الإدخال! تذكّر الكلمة واكتبها بأقصى سرعة</span>
+                    <span>انفتح الإرسال! اضغط إرسال الآن لخطف نقطة الجولة</span>
                   </div>
                 )}
               </div>
@@ -512,7 +678,7 @@ export function ReversedWordsGame({
                                 }}
                                 className="absolute inset-0 rounded-3xl border-2 border-dashed border-amber-400/55 bg-[#181C26] px-3 flex items-center justify-center text-amber-200 font-display text-sm sm:text-base font-bold select-none shadow-xl shadow-amber-500/10"
                               >
-                                مسافة بين كلمتين
+                                مسافة
                               </motion.div>
                             ) : (
                               <motion.div
@@ -540,30 +706,39 @@ export function ReversedWordsGame({
                           )}
                         </AnimatePresence>
                       </div>
-
-                      {/* Non-spoiler step dots (current index only, never reveals letters) */}
-                      <div
-                        className="flex flex-wrap items-center justify-center gap-1.5 max-w-sm"
-                        aria-hidden="true"
-                      >
-                        {reversedChars.map((_, idx) => {
-                          const isDone = idx < currentStepNumber - 1;
-                          const isCurrent = idx === currentStepNumber - 1;
-                          return (
-                            <span
-                              key={`dot-${idx}`}
-                              className={`h-1.5 rounded-full transition-all duration-200 ease-in-out ${
-                                isCurrent
-                                  ? activeFlashIndex !== null
-                                    ? 'w-5 bg-amber-400'
-                                    : 'w-3 bg-amber-400/45'
-                                  : isDone
-                                    ? 'w-2 bg-white/30'
-                                    : 'w-2 bg-white/10'
-                              }`}
-                            />
-                          );
-                        })}
+                    </motion.div>
+                  ) : isTypingGracePhase ? (
+                    <motion.div
+                      key={`typing-grace-${game.roundNumber}`}
+                      initial={
+                        prefersReducedMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, scale: 0.96 }
+                      }
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2, ease: 'easeInOut' }}
+                      className="flex flex-col items-center gap-3 py-2 max-w-md"
+                    >
+                      <div className="w-20 h-20 rounded-3xl bg-sky-500/15 border-2 border-sky-400/55 flex flex-col items-center justify-center shadow-lg shadow-sky-500/10">
+                        <span className="font-display text-3xl sm:text-4xl font-black text-sky-200 tabular-nums leading-none">
+                          {typingRemainingSec}
+                        </span>
+                        <span className="text-[10px] font-bold text-sky-300 mt-0.5">
+                          ثانية
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        <p className="font-display text-lg sm:text-xl font-black text-white">
+                          مرحلة الكتابة فقط — استعد للإرسال!
+                        </p>
+                        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                          اكتب إجابتك في الصندوق الآن، وسيُفتح زر الإرسال تلقائياً بعد{' '}
+                          <strong className="text-sky-300 tabular-nums">
+                            {typingRemainingSec}
+                          </strong>{' '}
+                          ث
+                        </p>
                       </div>
                     </motion.div>
                   ) : (
@@ -584,10 +759,10 @@ export function ReversedWordsGame({
                       </div>
                       <div className="space-y-1.5">
                         <p className="font-display text-lg sm:text-xl font-black text-white">
-                          انتهى عرض الحروف — تم إخفاء الكلمة!
+                          انفتح الإرسال — أرسل إجابتك الآن!
                         </p>
                         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                          اكتب الكلمة الصحيحة الآن وأرسلها قبل الجميع لخطف نقطة الجولة
+                          اضغط إرسال أو Enter الآن لخطف نقطة الجولة قبل الجميع
                         </p>
                       </div>
                     </motion.div>
@@ -596,7 +771,11 @@ export function ReversedWordsGame({
               </div>
 
               {/* Strictly Locked Answer Input Form */}
-              <form onSubmit={handleSubmitForm} className="space-y-3">
+              <form
+                onSubmit={handleSubmitForm}
+                onKeyDown={handleInputKeyDown}
+                className="space-y-3"
+              >
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <div className="relative flex-1">
                     <input
@@ -604,29 +783,36 @@ export function ReversedWordsGame({
                       type="text"
                       dir="rtl"
                       value={guessText}
+                      onKeyDown={handleInputKeyDown}
                       onChange={(e) => {
-                        if (!isInputUnlocked) return;
+                        if (!isInputUnlocked || isRoundSolvedByMe) return;
                         setGuessText(e.target.value);
                         if (feedbackError) setFeedbackError(null);
                       }}
-                      disabled={!isInputUnlocked || isSubmitting}
-                      readOnly={!isInputUnlocked}
+                      disabled={!isInputUnlocked || isRoundSolvedByMe}
+                      readOnly={!isInputUnlocked || isSubmitting || isRoundSolvedByMe}
                       maxLength={80}
                       autoComplete="off"
                       autoCorrect="off"
+                      autoCapitalize="off"
                       spellCheck={false}
+                      enterKeyHint="send"
                       placeholder={
                         isRevealing
                           ? 'مقفل حتى انتهاء واختفاء جميع الحروف...'
-                          : 'اكتب الكلمة الصحيحة الآن بأقصى سرعة...'
+                          : isTypingGracePhase
+                            ? `اكتب إجابتك الآن... الإرسال يُفتح بعد ${typingRemainingSec} ث`
+                            : 'اكتب أو عدّل الكلمة ثم اضغط إرسال...'
                       }
                       aria-label="إجابة الكلمة المعكوسة"
                       className={`w-full min-h-[50px] px-4 py-3 rounded-2xl border text-base sm:text-lg font-bold transition-colors focus:outline-none ${
                         isRevealing
                           ? 'bg-[#0B0C10] border-amber-500/30 text-slate-500 placeholder:text-amber-300/60 cursor-not-allowed'
-                          : feedbackError
-                            ? 'bg-[#0F1117] border-red-500/70 text-white placeholder:text-slate-500 focus:border-red-400'
-                            : 'bg-[#0F1117] border-white/15 text-white placeholder:text-slate-500 focus:border-amber-400'
+                          : isTypingGracePhase
+                            ? 'bg-[#0F1117] border-sky-400/50 text-white placeholder:text-sky-300/70 focus:border-sky-300'
+                            : feedbackError
+                              ? 'bg-[#0F1117] border-red-500/70 text-white placeholder:text-slate-500 focus:border-red-400'
+                              : 'bg-[#0F1117] border-white/15 text-white placeholder:text-slate-500 focus:border-amber-400'
                       }`}
                     />
                     {isRevealing && (
@@ -636,10 +822,22 @@ export function ReversedWordsGame({
 
                   <button
                     type="submit"
-                    disabled={!isInputUnlocked || isSubmitting || !guessText.trim()}
+                    disabled={
+                      !isSubmitUnlocked ||
+                      isSubmitting ||
+                      isCooldownActive ||
+                      isRoundSolvedByMe ||
+                      !guessText.trim()
+                    }
                     className={`min-h-[50px] px-6 rounded-2xl font-display font-bold text-base inline-flex items-center justify-center gap-2 transition-colors shrink-0 ${
-                      !isInputUnlocked || isSubmitting || !guessText.trim()
-                        ? 'bg-white/[0.06] border border-white/[0.08] text-slate-500 cursor-not-allowed'
+                      !isSubmitUnlocked ||
+                      isSubmitting ||
+                      isCooldownActive ||
+                      isRoundSolvedByMe ||
+                      !guessText.trim()
+                        ? isTypingGracePhase
+                          ? 'bg-sky-500/10 border border-sky-400/30 text-sky-300 cursor-not-allowed'
+                          : 'bg-white/[0.06] border border-white/[0.08] text-slate-500 cursor-not-allowed'
                         : 'bg-[#C81E2B] hover:bg-[#DC2626] text-white shadow-lg shadow-red-900/30 cursor-pointer'
                     }`}
                   >
@@ -647,6 +845,21 @@ export function ReversedWordsGame({
                       <>
                         <Lock className="w-4 h-4" />
                         <span>مقفل</span>
+                      </>
+                    ) : isTypingGracePhase ? (
+                      <>
+                        <Lock className="w-4 h-4" />
+                        <span className="tabular-nums">إرسال ({typingRemainingSec})</span>
+                      </>
+                    ) : isSubmitting ? (
+                      <>
+                        <Clock className="w-4 h-4 animate-spin" />
+                        <span>جاري الإرسال...</span>
+                      </>
+                    ) : isCooldownActive ? (
+                      <>
+                        <Clock className="w-4 h-4" />
+                        <span>انتظر...</span>
                       </>
                     ) : (
                       <>
@@ -674,7 +887,7 @@ export function ReversedWordsGame({
                     </div>
                   )}
 
-                {recentWrongPlayerIds.length > 0 && isInputUnlocked && (
+                {recentWrongPlayerIds.length > 0 && isSubmitUnlocked && (
                   <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                     <span>محاولات سابقة:</span>
                     {recentWrongPlayerIds.map((attempt) => (
@@ -689,8 +902,8 @@ export function ReversedWordsGame({
                 )}
               </form>
 
-              {/* Host fallback reveal/skip control ONLY after reveal has finished */}
-              {isHost && isInputUnlocked && (
+              {/* Host fallback reveal/skip control ONLY after reveal & 5s typing phase finish */}
+              {isHost && isSubmitUnlocked && (
                 <div className="pt-3 border-t border-white/[0.07] flex items-center justify-between gap-3">
                   <span className="text-xs text-slate-400">
                     {hasTimer

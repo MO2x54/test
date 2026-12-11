@@ -2005,6 +2005,8 @@ export interface ReversedWordsGameState {
   letterIntervalMs: number;
   revealDurationMs: number;
   inputUnlockAt: number;
+  typingPhaseMs?: number;
+  submitUnlockAt?: number;
   timerEnabled?: boolean;
   roundEndsAt: number | null;
   lastWrongAttemptByPlayer?: Record<string, ReversedWordsAttempt>;
@@ -2020,15 +2022,25 @@ export interface ReversedWordsGameState {
 
 export type BilliardsMode = 'eight-ball' | 'nine-ball' | 'speed-pool';
 
+export type BilliardsPlayFormat = 'one-vs-one' | 'teams';
+
+export type BilliardsTeamId = 'A' | 'B';
+
 export type BilliardsGroup = 'solids' | 'stripes';
 
 export type BilliardsPhase = 'playing' | 'finished';
 
 export type BilliardsSpeedDuration = 60 | 90 | 120;
 
+export type BilliardsTurnDuration = 0 | 15 | 20 | 30 | 45;
+
 export interface BilliardsSettings {
   mode: BilliardsMode;
+  playFormat: BilliardsPlayFormat;
   speedDurationSec: BilliardsSpeedDuration;
+  turnDurationSec: BilliardsTurnDuration;
+  /** Optional explicit playerId -> 'A' | 'B' team picks made in the 2v2 Lobby */
+  teamAssignments?: Record<string, BilliardsTeamId>;
 }
 
 export interface BilliardsBallState {
@@ -2047,9 +2059,23 @@ export interface BilliardsActiveShot {
   power: number;
   cueStartX: number;
   cueStartY: number;
+  /** Cue-ball English / spin (-1..1), defaults to 0 */
+  spinX?: number;
+  spinY?: number;
   firedAt: number;
+  /** Pre-impact cue windup/strike duration in ms (longer for bots so players see cue aim & pullback) */
+  windupMs?: number;
   /** Deterministic simulation length in ms so host watchdog can safely commit if shooter drops */
   simDurationMs: number;
+}
+
+export interface BilliardsLiveAim {
+  playerId: string;
+  angle: number;
+  pullPower: number;
+  cueX?: number;
+  cueY?: number;
+  updatedAt: number;
 }
 
 export interface BilliardsShotSummary {
@@ -2067,26 +2093,38 @@ export interface BilliardsShotSummary {
 
 export interface BilliardsGameState {
   mode: BilliardsMode;
+  playFormat: BilliardsPlayFormat;
   speedDurationSec: BilliardsSpeedDuration;
+  turnDurationSec: BilliardsTurnDuration;
   phase: BilliardsPhase;
   playerOrder: string[];
+  /** playerId -> 'A' | 'B' in 2v2 Teams format */
+  playerTeams?: Record<string, BilliardsTeamId>;
   turnPlayerId: string;
+  turnStartedAt: number | null;
+  turnEndsAt: number | null;
+  matchPointsReward: number;
   isBreakShot: boolean;
   ballInHand: boolean;
   balls: BilliardsBallState[];
+  /** Ordered list of object ball numbers pocketed so far (for ball return tray) */
+  pocketedOrder: number[];
   /** playerId -> 'solids' | 'stripes' (in 8-Ball mode) */
   playerGroups: Record<string, BilliardsGroup>;
-  /** Match score (in Speed Pool = points, in 8-ball/9-ball = potted count / win score) */
+  /** Match score (in Speed Pool = points, in 8-ball/9-ball = points earned) */
   playerScores: Record<string, number>;
   playerShots: Record<string, number>;
   playerPottedCount: Record<string, number>;
   playerStreaks: Record<string, number>;
   /** Pending or currently animating shot synced via Firebase */
   activeShot: BilliardsActiveShot | null;
+  /** Ephemeral throttled live aim & pullback preview of the active shooter */
+  liveAim?: BilliardsLiveAim | null;
   lastShotSummary: BilliardsShotSummary | null;
   timerEnabled?: boolean;
   endsAt: number | null;
   winnerId: string | null;
+  winnerTeam?: BilliardsTeamId | null;
   winReason: string | null;
   shotCount: number;
   startedAt: number;
@@ -2760,11 +2798,27 @@ export interface RoomService {
   nextReversedWordsRound(code: string, hostId: string): Promise<void>;
   restartReversedWordsGame(code: string, hostId: string): Promise<void>;
   // Billiards (بلياردو) actions
+  setBilliardsPlayerTeam(
+    code: string,
+    actorId: string,
+    targetPlayerId: string,
+    team: BilliardsTeamId | null,
+  ): Promise<void>;
   placeBilliardsCueBall(
     code: string,
     playerId: string,
     x: number,
     y: number,
+  ): Promise<void>;
+  syncBilliardsAim(
+    code: string,
+    playerId: string,
+    aim: {
+      angle: number;
+      pullPower: number;
+      cueX?: number;
+      cueY?: number;
+    } | null,
   ): Promise<void>;
   takeBilliardsShot(
     code: string,
@@ -2774,6 +2828,8 @@ export interface RoomService {
       power: number;
       cueStartX: number;
       cueStartY: number;
+      spinX?: number;
+      spinY?: number;
     },
   ): Promise<void>;
   commitBilliardsShot(
@@ -2781,6 +2837,7 @@ export interface RoomService {
     actorId: string,
     shotId: string,
   ): Promise<void>;
+  passBilliardsTurnTimeout(code: string, actorId: string): Promise<void>;
   finishBilliardsSpeedTimer(code: string, actorId: string): Promise<void>;
   restartBilliardsGame(code: string, hostId: string): Promise<void>;
   // Room lifecycle & Bot actions

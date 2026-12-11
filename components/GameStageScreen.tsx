@@ -274,13 +274,24 @@ interface GameStageScreenProps {
   onNextReversedWordsRound: () => Promise<void> | void;
   onRestartReversedWordsGame: () => Promise<void> | void;
   onPlaceBilliardsCueBall: (x: number, y: number) => Promise<void> | void;
+  onSyncBilliardsAim: (
+    aim: {
+      angle: number;
+      pullPower: number;
+      cueX?: number;
+      cueY?: number;
+    } | null,
+  ) => Promise<void> | void;
   onTakeBilliardsShot: (payload: {
     angle: number;
     power: number;
     cueStartX: number;
     cueStartY: number;
+    spinX?: number;
+    spinY?: number;
   }) => Promise<void> | void;
   onCommitBilliardsShot: (shotId: string) => Promise<void> | void;
+  onPassBilliardsTurnTimeout: () => Promise<void> | void;
   onFinishBilliardsSpeedTimer: () => Promise<void> | void;
   onRestartBilliardsGame: () => Promise<void> | void;
   onReturnToLobby: () => Promise<void> | void;
@@ -453,8 +464,10 @@ export function GameStageScreen({
   onNextReversedWordsRound,
   onRestartReversedWordsGame,
   onPlaceBilliardsCueBall,
+  onSyncBilliardsAim,
   onTakeBilliardsShot,
   onCommitBilliardsShot,
+  onPassBilliardsTurnTimeout,
   onFinishBilliardsSpeedTimer,
   onRestartBilliardsGame,
   onReturnToLobby,
@@ -491,19 +504,21 @@ export function GameStageScreen({
     return () => window.clearInterval(id);
   }, []);
 
+  const safePlayers = useMemo(() => (Array.isArray(players) ? players : []), [players]);
+
   const offlineHumans = useMemo(
     () =>
-      players.filter(
+      safePlayers.filter(
         (p) => (!p.isBot || p.isTemporaryBot) && isPlayerOffline(p, presenceNowMs),
       ),
-    [players, presenceNowMs],
+    [safePlayers, presenceNowMs],
   );
 
   const playerNameMap = useMemo(() => {
     const map: Record<string, string> = {};
-    for (const p of players) map[p.id] = p.name;
+    for (const p of safePlayers) map[p.id] = p.name;
     return map;
-  }, [players]);
+  }, [safePlayers]);
 
   const showCue = (text: string, tone: 'turn' | 'buzz' | 'urgent') => {
     setStageCue({ id: Date.now(), text, tone });
@@ -528,31 +543,31 @@ export function GameStageScreen({
   const turnSignature = useMemo(() => {
     const gid = room.selectedGameId;
     if (gid === 'bank-alhaz' && room.bankGame && room.bankGame.phase !== 'finished') {
-      const turnPlayerId = room.bankGame.turnOrder[room.bankGame.currentTurnIndex] ?? '';
+      const turnPlayerId = room.bankGame.turnOrder?.[room.bankGame.currentTurnIndex] ?? '';
       return {
         playerId: turnPlayerId,
         key: `bank:${room.bankGame.turnCount}:${turnPlayerId}`,
       };
     }
     if (gid === 'ludo' && room.ludoGame && room.ludoGame.phase !== 'finished') {
-      const turnPlayerId = room.ludoGame.turnOrder[room.ludoGame.currentTurnIndex] ?? '';
+      const turnPlayerId = room.ludoGame.turnOrder?.[room.ludoGame.currentTurnIndex] ?? '';
       return {
         playerId: turnPlayerId,
         key: `ludo:${room.ludoGame.turnCount}:${turnPlayerId}`,
       };
     }
     if (gid === 'snakes-ladders' && room.snakesGame && room.snakesGame.phase !== 'finished') {
-      const turnPlayerId = room.snakesGame.turnOrder[room.snakesGame.currentTurnIndex] ?? '';
+      const turnPlayerId = room.snakesGame.turnOrder?.[room.snakesGame.currentTurnIndex] ?? '';
       return {
         playerId: turnPlayerId,
         key: `snakes:${room.snakesGame.turnCount}:${turnPlayerId}`,
       };
     }
     if (gid === 'domino' && room.dominoGame && room.dominoGame.phase === 'playing') {
-      const turnPlayerId = room.dominoGame.turnOrder[room.dominoGame.currentTurnIndex] ?? '';
+      const turnPlayerId = room.dominoGame.turnOrder?.[room.dominoGame.currentTurnIndex] ?? '';
       return {
         playerId: turnPlayerId,
-        key: `domino:${room.dominoGame.roundNumber}:${room.dominoGame.currentTurnIndex}:${turnPlayerId}:${room.dominoGame.chain.length}:${room.dominoGame.lastMove?.id ?? ''}`,
+        key: `domino:${room.dominoGame.roundNumber}:${room.dominoGame.currentTurnIndex}:${turnPlayerId}:${room.dominoGame.chain?.length ?? 0}:${room.dominoGame.lastMove?.id ?? ''}`,
       };
     }
     if (
@@ -560,10 +575,10 @@ export function GameStageScreen({
       room.spadesGame &&
       (room.spadesGame.phase === 'bidding' || room.spadesGame.phase === 'playing')
     ) {
-      const turnPlayerId = room.spadesGame.turnOrder[room.spadesGame.currentTurnIndex] ?? '';
+      const turnPlayerId = room.spadesGame.turnOrder?.[room.spadesGame.currentTurnIndex] ?? '';
       return {
         playerId: turnPlayerId,
-        key: `spades:${room.spadesGame.roundNumber}:${room.spadesGame.phase}:${room.spadesGame.currentTurnIndex}:${turnPlayerId}:${room.spadesGame.currentTrick.length}`,
+        key: `spades:${room.spadesGame.roundNumber}:${room.spadesGame.phase}:${room.spadesGame.currentTurnIndex}:${turnPlayerId}:${room.spadesGame.currentTrick?.length ?? 0}`,
       };
     }
     if (gid === 'shayeb' && room.shayebGame && room.shayebGame.phase === 'playing') {
@@ -670,7 +685,9 @@ export function GameStageScreen({
       gid === 'reversed-words' &&
       room.reversedWordsGame?.phase === 'playing' &&
       room.reversedWordsGame.roundEndsAt &&
-      presenceNowMs >= room.reversedWordsGame.inputUnlockAt
+      presenceNowMs >=
+        (room.reversedWordsGame.submitUnlockAt ??
+          room.reversedWordsGame.inputUnlockAt + 5000)
     ) {
       return {
         endsAt: room.reversedWordsGame.roundEndsAt,
@@ -795,7 +812,7 @@ export function GameStageScreen({
           onOpenGameGuide ? () => onOpenGameGuide('codenames') : undefined
         }
         onOpenPlayerManager={
-          isHost && players.length > 1
+          isHost && safePlayers.length > 1
             ? () => {
                 setConfirmModAction(null);
                 setKickModalOpen(true);
@@ -1182,8 +1199,10 @@ export function GameStageScreen({
         currentPlayerId={currentPlayerId}
         isHost={isHost}
         onPlaceCueBall={onPlaceBilliardsCueBall}
+        onSyncAim={onSyncBilliardsAim}
         onTakeShot={onTakeBilliardsShot}
         onCommitShot={onCommitBilliardsShot}
+        onPassTurnTimeout={onPassBilliardsTurnTimeout}
         onFinishSpeedTimer={onFinishBilliardsSpeedTimer}
         onRestartGame={onRestartBilliardsGame}
         onReturnToLobby={onReturnToLobby}
@@ -1283,11 +1302,11 @@ export function GameStageScreen({
             <Users className="w-4 h-4 text-red-400" />
             <span>اللاعبون المشاركون</span>
           </h2>
-          <span className="text-xs text-slate-400 tabular-nums">{players.length} لاعبين</span>
+          <span className="text-xs text-slate-400 tabular-nums">{safePlayers.length} لاعبين</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-          {players.map((player) => {
+          {safePlayers.map((player) => {
             const avatar = getAvatarById(player.avatarId);
             const playerIsHost = player.id === room.hostId;
             return (
@@ -1359,7 +1378,13 @@ export function GameStageScreen({
 
       {isHost && !(room.selectedGameId === 'codenames' && room.codenamesGame) && (
         <div className="border-b border-white/[0.06] bg-[#0E1016]/80">
-          <div className="max-w-[1440px] mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div
+            className={`max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2 ${
+              room.selectedGameId === 'billiards'
+                ? 'px-2.5 sm:px-6 py-1.5 sm:py-2.5'
+                : 'px-3.5 sm:px-6 py-2.5 sm:py-3'
+            }`}
+          >
             <div className="flex flex-wrap items-center gap-2">
               {confirmReturnLobby ? (
                 <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-[#15171E] border border-amber-400/45 p-1 shadow-md">
@@ -1391,7 +1416,11 @@ export function GameStageScreen({
                     sound.click();
                     setConfirmReturnLobby(true);
                   }}
-                  className="min-h-[38px] px-3.5 rounded-xl bg-[#15171E] hover:bg-white/[0.08] border border-white/12 hover:border-red-500/45 text-xs font-semibold text-slate-200 hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                  className={`${
+                    room.selectedGameId === 'billiards'
+                      ? 'min-h-[32px] sm:min-h-[38px] px-2.5 sm:px-3.5'
+                      : 'min-h-[38px] px-3.5'
+                  } rounded-xl bg-[#15171E] hover:bg-white/[0.08] border border-white/12 hover:border-red-500/45 text-xs font-semibold text-slate-200 hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait`}
                 >
                   <ArrowRight className="w-3.5 h-3.5 text-red-400 shrink-0" />
                   <span>{isReturningToLobby ? 'جاري الرجوع للوبي...' : 'رجوع للوبي'}</span>
@@ -1399,14 +1428,18 @@ export function GameStageScreen({
               )}
             </div>
 
-            {players.length > 1 && (
+            {safePlayers.length > 1 && (
               <button
                 type="button"
                 onClick={() => {
                   setConfirmModAction(null);
                   setKickModalOpen(true);
                 }}
-                className={`min-h-[38px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`${
+                  room.selectedGameId === 'billiards'
+                    ? 'min-h-[32px] sm:min-h-[38px] px-2.5 sm:px-3.5'
+                    : 'min-h-[38px] px-3.5'
+                } rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   offlineHumans.length > 0
                     ? 'bg-rose-500/15 border-rose-400/45 text-rose-100 hover:bg-rose-500/25'
                     : 'bg-[#15171E] border-white/10 hover:border-red-500/45 text-slate-200 hover:text-red-200'
@@ -1417,7 +1450,7 @@ export function GameStageScreen({
                 ) : (
                   <Users className="w-3.5 h-3.5 text-red-400 shrink-0" />
                 )}
-                <span>إدارة اللاعبين ({players.length})</span>
+                <span>إدارة اللاعبين ({safePlayers.length})</span>
                 {offlineHumans.length > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-100 tabular-nums">
                     {offlineHumans.length} غير متصل
@@ -1516,7 +1549,7 @@ export function GameStageScreen({
               </div>
 
               <ul className="space-y-2 max-h-[60svh] overflow-y-auto pl-0.5">
-                {players.map((player) => {
+                {safePlayers.map((player) => {
                   const avatar = getAvatarById(player.avatarId);
                   const isSelf = player.id === currentPlayerId;
                   const playerIsHost = player.id === room.hostId;
@@ -1538,8 +1571,8 @@ export function GameStageScreen({
                           : 'bg-[#0F1117] border-white/[0.07]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2.5 min-w-0">
-                        <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <div
                             className={`relative w-9 h-9 rounded-xl ${avatar.bgClass} flex items-center justify-center text-lg shrink-0 ${
                               isOfflineHuman ? 'opacity-65 grayscale-[35%]' : ''
@@ -1557,8 +1590,8 @@ export function GameStageScreen({
                               />
                             )}
                           </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
                               <span className="text-sm font-bold text-white truncate">
                                 {player.name}
                               </span>
@@ -1570,7 +1603,7 @@ export function GameStageScreen({
                               )}
                             </div>
                             <span
-                              className={`text-[11px] flex items-center gap-1 tabular-nums ${
+                              className={`text-[11px] flex flex-wrap items-center gap-1 tabular-nums leading-snug ${
                                 isOfflineHuman ? 'text-rose-300 font-semibold' : 'text-slate-400'
                               }`}
                             >
@@ -1595,18 +1628,20 @@ export function GameStageScreen({
 
                         {!isSelf && !isConfirming && (
                           isPermanentBot ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setConfirmModAction({ playerId: player.id, mode: 'kick' })
-                              }
-                              className="min-h-[32px] px-2.5 rounded-xl bg-rose-500/15 border border-rose-400/35 hover:bg-rose-500/25 text-rose-200 text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
-                            >
-                              <UserX className="w-3.5 h-3.5" />
-                              <span>إزالة</span>
-                            </button>
+                            <div className="flex items-center justify-end w-full sm:w-auto sm:shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmModAction({ playerId: player.id, mode: 'kick' })
+                                }
+                                className="min-h-[32px] px-2.5 rounded-xl bg-rose-500/15 border border-rose-400/35 hover:bg-rose-500/25 text-rose-200 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                              >
+                                <UserX className="w-3.5 h-3.5 shrink-0" />
+                                <span>إزالة</span>
+                              </button>
+                            </div>
                           ) : (
-                            <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                            <div className="flex flex-wrap items-center justify-end gap-1.5 w-full sm:w-auto sm:shrink-0">
                               {!isOfflineHuman && !player.isTemporaryBot && (
                                 <button
                                   type="button"
@@ -1617,9 +1652,9 @@ export function GameStageScreen({
                                     })
                                   }
                                   title="نقل صلاحية الهوست لهذا اللاعب"
-                                  className="min-h-[32px] px-2.5 rounded-xl bg-amber-400/15 border border-amber-400/40 hover:bg-amber-400/25 text-amber-200 text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                                  className="min-h-[32px] px-2.5 rounded-xl bg-amber-400/15 border border-amber-400/40 hover:bg-amber-400/25 text-amber-200 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                                 >
-                                  <Crown className="w-3.5 h-3.5" />
+                                  <Crown className="w-3.5 h-3.5 shrink-0" />
                                   <span>نقل الهوست</span>
                                 </button>
                               )}
@@ -1629,13 +1664,13 @@ export function GameStageScreen({
                                   setConfirmModAction({ playerId: player.id, mode: 'kick' })
                                 }
                                 title="طرد مؤقت (60 ثانية)"
-                                className={`min-h-[32px] px-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors ${
+                                className={`min-h-[32px] px-2.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                                   isOfflineHuman
                                     ? 'bg-[#C81E2B] hover:bg-[#DC2626] border-rose-400/50 text-white'
                                     : 'bg-amber-400/12 border-amber-400/35 hover:bg-amber-400/22 text-amber-200'
                                 }`}
                               >
-                                <UserX className="w-3.5 h-3.5" />
+                                <UserX className="w-3.5 h-3.5 shrink-0" />
                                 <span>طرد</span>
                               </button>
                               <button
@@ -1644,9 +1679,9 @@ export function GameStageScreen({
                                   setConfirmModAction({ playerId: player.id, mode: 'ban' })
                                 }
                                 title="حظر نهائي من الغرفة"
-                                className="min-h-[32px] px-2.5 rounded-xl bg-rose-500/15 border border-rose-400/35 hover:bg-rose-500/25 text-rose-200 text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                                className="min-h-[32px] px-2.5 rounded-xl bg-rose-500/15 border border-rose-400/35 hover:bg-rose-500/25 text-rose-200 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                               >
-                                <Ban className="w-3.5 h-3.5" />
+                                <Ban className="w-3.5 h-3.5 shrink-0" />
                                 <span>حظر</span>
                               </button>
                             </div>

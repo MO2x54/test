@@ -14,7 +14,6 @@ import type {
   BotDifficulty,
   IkhdaahomGameState,
   IkhdaahomOption,
-  IkhdaahomQuestion,
   IkhdaahomRoundSummary,
   IkhdaahomSettings,
   Player,

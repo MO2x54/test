@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   ArrowRight,
   Award,
@@ -66,7 +66,8 @@ export function WinnerPodium({
     }
   }, [playVictorySound]);
 
-  const sorted = [...entries].sort((a, b) => b.score - a.score);
+  const safeEntries = Array.isArray(entries) ? entries : [];
+  const sorted = [...safeEntries].sort((a, b) => b.score - a.score);
   const first = sorted[0];
   const second = sorted[1];
   const third = sorted[2];

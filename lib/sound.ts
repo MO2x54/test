@@ -175,6 +175,14 @@ class SoundManager {
     this.playTone(210, 0.09, 'sine', 0.055, 0, 95);
     this.playTone(587.33, 0.09, 'triangle', 0.04, 0.04);
   }
+
+  billiardTimerTick(secondsLeft: number) {
+    const urgent = secondsLeft <= 2;
+    this.playTone(urgent ? 1046.5 : 830.61, 0.038, 'triangle', urgent ? 0.052 : 0.036, 0);
+    if (urgent) {
+      this.playTone(1318.51, 0.03, 'sine', 0.024, 0.035);
+    }
+  }
 }
 
 export const sound = new SoundManager();

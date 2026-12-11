@@ -2,6 +2,7 @@ import { Ban, Crown, Info, Loader2, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { BrandLogo } from './components/BrandLogo';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { GameGuideModal } from './components/GameGuideModal';
 import { GameStageScreen } from './components/GameStageScreen';
 import { Header } from './components/Header';
@@ -57,6 +58,7 @@ export default function App() {
     updateWordRushSettings,
     updateReversedWordsSettings,
     updateBilliardsSettings,
+    setBilliardsPlayerTeam,
     startGame,
     startNextBaraRound,
     markBaraReady,
@@ -211,8 +213,10 @@ export default function App() {
     nextReversedWordsRound,
     restartReversedWordsGame,
     placeBilliardsCueBall,
+    syncBilliardsAim,
     takeBilliardsShot,
     commitBilliardsShot,
+    passBilliardsTurnTimeout,
     finishBilliardsSpeedTimer,
     restartBilliardsGame,
     returnToLobby,
@@ -478,6 +482,7 @@ export default function App() {
               onUpdateWordRushSettings={updateWordRushSettings}
               onUpdateReversedWordsSettings={updateReversedWordsSettings}
               onUpdateBilliardsSettings={updateBilliardsSettings}
+              onSetBilliardsPlayerTeam={setBilliardsPlayerTeam}
               onAddCustomWyrQuestion={addCustomWyrQuestion}
               onStartGame={startGame}
               onKickPlayer={kickPlayer}
@@ -491,180 +496,189 @@ export default function App() {
           )}
 
           {activeScreen === 'game' && room && (
-            <GameStageScreen
-              key="game-stage-screen"
-              room={room}
-              players={playersList}
-              currentPlayerId={profile.id}
-              isHost={isHost}
-              mode={mode}
-              error={error}
-              onMarkBaraReady={markBaraReady}
-              onBeginBaraDiscussion={beginBaraDiscussion}
-              onBeginBaraVoting={beginBaraVoting}
-              onCastBaraVote={castBaraVote}
-              onFinalizeBaraVoting={finalizeBaraVoting}
-              onSubmitBaraOutsiderGuess={submitBaraOutsiderGuess}
-              onSimulateDemoBaraVotes={simulateDemoBaraVotes}
-              onStartNextBaraRound={startNextBaraRound}
-              onCastMeenVote={castMeenVote}
-              onRevealMeenRound={revealMeenRound}
-              onNextMeenRound={nextMeenRound}
-              onSkipMeenRound={skipMeenRound}
-              onRestartMeenGame={restartMeenGame}
-              onSimulateDemoMeenVotes={simulateDemoMeenVotes}
-              onAssignCodenamesPlayer={assignCodenamesPlayer}
-              onUpdateCodenamesSettings={updateCodenamesSettings}
-              onShuffleCodenamesTeams={shuffleCodenamesTeams}
-              onResetCodenamesTeams={resetCodenamesTeams}
-              onResetCodenamesTable={resetCodenamesTable}
-              onLaunchCodenamesBoard={launchCodenamesBoard}
-              onSubmitCodenamesClue={submitCodenamesClue}
-              onGuessCodenamesCard={guessCodenamesCard}
-              onEndCodenamesTurn={endCodenamesTurn}
-              onOpenCodenamesTeamSetup={openCodenamesTeamSetup}
-              onChooseDrawWord={chooseDrawWord}
-              onSyncDrawStrokes={syncDrawStrokes}
-              onSubmitDrawGuess={submitDrawGuess}
-              onEndDrawTurn={endDrawTurn}
-              onNextDrawTurn={nextDrawTurn}
-              onRestartDrawGame={restartDrawGame}
-              onSimulateDemoDrawAction={simulateDemoDrawAction}
-              onSubmitTelephoneText={submitTelephoneText}
-              onSubmitTelephoneDrawing={submitTelephoneDrawing}
-              onAdvanceTelephoneStep={advanceTelephoneStep}
-              onSetTelephoneGalleryChain={setTelephoneGalleryChain}
-              onVoteTelephoneAward={voteTelephoneAward}
-              onRevealTelephoneAwards={revealTelephoneAwards}
-              onStartNextTelephoneRound={startNextTelephoneRound}
-              onSimulateDemoTelephoneStep={simulateDemoTelephoneStep}
-              onCastWyrVote={castWyrVote}
-              onRevealWyrRound={revealWyrRound}
-              onNextWyrRound={nextWyrRound}
-              onRestartWyrGame={restartWyrGame}
-              onAddCustomWyrQuestion={addCustomWyrQuestion}
-              onSubmitLetterAnswers={submitLetterAnswers}
-              onEndLetterWriting={endLetterWriting}
-              onStopLetterBus={stopLetterBus}
-              onSetLetterReviewCategory={setLetterReviewCategory}
-              onToggleLetterRejection={toggleLetterAnswerRejection}
-              onToggleLetterDuplicate={toggleLetterAnswerDuplicate}
-              onToggleLetterObjection={toggleLetterAnswerObjection}
-              onFinishLetterReview={finishLetterReview}
-              onNextLetterRound={nextLetterRound}
-              onRestartLetterGame={restartLetterGame}
-              onRollSnakesDice={rollSnakesDice}
-              onRestartSnakesGame={restartSnakesGame}
-              onRollBankDice={rollBankDice}
-              onPayBankJailBail={payBankJailBail}
-              onBuyBankProperty={buyBankProperty}
-              onBuildBankProperty={buildBankProperty}
-              onSellBankBuilding={sellBankBuilding}
-              onToggleBankMortgage={toggleBankMortgage}
-              onProposeBankTrade={proposeBankTrade}
-              onRespondBankTrade={respondBankTrade}
-              onCancelBankTrade={cancelBankTrade}
-              onEndBankTurn={endBankTurn}
-              onDeclareBankBankruptcy={declareBankBankruptcy}
-              onRestartBankGame={restartBankGame}
-              onRollLudoDice={rollLudoDice}
-              onMoveLudoPiece={moveLudoPiece}
-              onRestartLudoGame={restartLudoGame}
-              onPlayDominoTile={playDominoTile}
-              onDrawDominoTile={drawDominoTile}
-              onPassDominoTurn={passDominoTurn}
-              onNextDominoRound={startNextDominoRound}
-              onRestartDominoGame={restartDominoGame}
-              onDrawShayebCard={drawShayebCard}
-              onDropShayebPair={dropShayebPair}
-              onRestartShayebGame={restartShayebGame}
-              onSubmitSpadesBid={submitSpadesBid}
-              onPlaySpadesCard={playSpadesCard}
-              onNextSpadesRound={startNextSpadesRound}
-              onRestartSpadesGame={restartSpadesGame}
-              onSubmitIkhdaahomBluff={submitIkhdaahomBluff}
-              onAdvanceIkhdaahomToVoting={advanceIkhdaahomToVoting}
-              onCastIkhdaahomVote={castIkhdaahomVote}
-              onRevealIkhdaahomRound={revealIkhdaahomRound}
-              onNextIkhdaahomRound={nextIkhdaahomRound}
-              onRestartIkhdaahomGame={restartIkhdaahomGame}
-              onSubmitMafiaNightAction={submitMafiaNightAction}
-              onResolveMafiaNight={resolveMafiaNight}
-              onCastMafiaDayVote={castMafiaDayVote}
-              onResolveMafiaDay={resolveMafiaDay}
-              onAdvanceMafiaToNextNight={advanceMafiaToNextNight}
-              onRestartMafiaGame={restartMafiaGame}
-              onSubmitMeenElaqrabGuess={submitMeenElaqrabGuess}
-              onRevealMeenElaqrabRound={revealMeenElaqrabRound}
-              onNextMeenElaqrabRound={nextMeenElaqrabRound}
-              onRestartMeenElaqrabGame={restartMeenElaqrabGame}
-              onRevealWhoAmIHint={revealWhoAmIHint}
-              onSubmitWhoAmIGuess={submitWhoAmIGuess}
-              onSendWhoAmIChatMessage={sendWhoAmIChatMessage}
-              onEndWhoAmITurn={endWhoAmITurn}
-              onNextWhoAmITurn={nextWhoAmITurn}
-              onRestartWhoAmIGame={restartWhoAmIGame}
-              onPlaceMazadBid={placeMazadBid}
-              onPassMazadBid={passMazadBid}
-              onLockMazadBidding={lockMazadBidding}
-              onSubmitMazadAnswer={submitMazadAnswer}
-              onFinishMazadProving={finishMazadProving}
-              onToggleMazadAnswerRejection={toggleMazadAnswerRejection}
-              onFinalizeMazadReview={finalizeMazadReview}
-              onNextMazadRound={nextMazadRound}
-              onRestartMazadGame={restartMazadGame}
-              onSubmitTriviaAnswer={submitTriviaAnswer}
-              onRevealTriviaRound={revealTriviaRound}
-              onNextTriviaRound={nextTriviaRound}
-              onRestartTriviaGame={restartTriviaGame}
-              onPressBuzzer={pressBuzzer}
-              onSubmitBuzzerAnswer={submitBuzzerAnswer}
-              onResolveBuzzerTimeout={resolveBuzzerTimeout}
-              onReviewBuzzerAttempt={reviewBuzzerAttempt}
-              onNextBuzzerRound={nextBuzzerRound}
-              onRestartBuzzerGame={restartBuzzerGame}
-              onSubmitFlagsAnswer={submitFlagsAnswer}
-              onRevealFlagsRound={revealFlagsRound}
-              onAdjustFlagsScore={adjustFlagsPlayerScore}
-              onNextFlagsRound={nextFlagsRound}
-              onRestartFlagsGame={restartFlagsGame}
-              onSubmitProverbsAnswer={submitProverbsAnswer}
-              onRevealProverbsRound={revealProverbsRound}
-              onAdjustProverbsScore={adjustProverbsPlayerScore}
-              onNextProverbsRound={nextProverbsRound}
-              onRestartProverbsGame={restartProverbsGame}
-              onSubmitRoyalRumbleAnswer={submitRoyalRumbleAnswer}
-              onRevealRoyalRumbleRound={revealRoyalRumbleRound}
-              onJudgeRoyalRumbleRound={judgeRoyalRumbleRound}
-              onNextRoyalRumbleRound={nextRoyalRumbleRound}
-              onRestartRoyalRumbleGame={restartRoyalRumbleGame}
-              onStartWordRushLetterRound={startWordRushLetterRound}
-              onAddWordRushWord={addWordRushWord}
-              onRemoveWordRushWord={removeWordRushWord}
-              onEndWordRushWriting={endWordRushWriting}
-              onToggleWordRushWordApproval={toggleWordRushWordApproval}
-              onBulkSetWordRushPlayerWords={bulkSetWordRushPlayerWords}
-              onFinalizeWordRushRound={finalizeWordRushRound}
-              onNextWordRushRound={nextWordRushRound}
-              onRestartWordRushGame={restartWordRushGame}
-              onSubmitReversedWordsGuess={submitReversedWordsGuess}
-              onRevealReversedWordsRound={revealReversedWordsRound}
-              onNextReversedWordsRound={nextReversedWordsRound}
-              onRestartReversedWordsGame={restartReversedWordsGame}
-              onPlaceBilliardsCueBall={placeBilliardsCueBall}
-              onTakeBilliardsShot={takeBilliardsShot}
-              onCommitBilliardsShot={commitBilliardsShot}
-              onFinishBilliardsSpeedTimer={finishBilliardsSpeedTimer}
-              onRestartBilliardsGame={restartBilliardsGame}
-              onReturnToLobby={returnToLobby}
-              onLeaveRoom={leaveRoom}
-              onKickPlayer={kickPlayer}
-              onBanPlayer={banPlayer}
-              onTransferHost={transferHost}
-              onUpdatePlayerAvatar={updatePlayerAvatar}
-              onUpdatePlayerName={updatePlayerName}
-              onOpenGameGuide={(id) => setGuideGameId(id)}
-            />
+            <ErrorBoundary
+              key="game-stage-error-boundary"
+              resetKey={`${room.code}:${room.status}:${room.selectedGameId}:${room.billiardsGame?.phase ?? ''}`}
+              onReturnToLobby={isHost ? returnToLobby : leaveRoom}
+              returnLabel={isHost ? 'العودة للوبي' : 'العودة للرئيسية'}
+            >
+              <GameStageScreen
+                key="game-stage-screen"
+                room={room}
+                players={playersList}
+                currentPlayerId={profile.id}
+                isHost={isHost}
+                mode={mode}
+                error={error}
+                onMarkBaraReady={markBaraReady}
+                onBeginBaraDiscussion={beginBaraDiscussion}
+                onBeginBaraVoting={beginBaraVoting}
+                onCastBaraVote={castBaraVote}
+                onFinalizeBaraVoting={finalizeBaraVoting}
+                onSubmitBaraOutsiderGuess={submitBaraOutsiderGuess}
+                onSimulateDemoBaraVotes={simulateDemoBaraVotes}
+                onStartNextBaraRound={startNextBaraRound}
+                onCastMeenVote={castMeenVote}
+                onRevealMeenRound={revealMeenRound}
+                onNextMeenRound={nextMeenRound}
+                onSkipMeenRound={skipMeenRound}
+                onRestartMeenGame={restartMeenGame}
+                onSimulateDemoMeenVotes={simulateDemoMeenVotes}
+                onAssignCodenamesPlayer={assignCodenamesPlayer}
+                onUpdateCodenamesSettings={updateCodenamesSettings}
+                onShuffleCodenamesTeams={shuffleCodenamesTeams}
+                onResetCodenamesTeams={resetCodenamesTeams}
+                onResetCodenamesTable={resetCodenamesTable}
+                onLaunchCodenamesBoard={launchCodenamesBoard}
+                onSubmitCodenamesClue={submitCodenamesClue}
+                onGuessCodenamesCard={guessCodenamesCard}
+                onEndCodenamesTurn={endCodenamesTurn}
+                onOpenCodenamesTeamSetup={openCodenamesTeamSetup}
+                onChooseDrawWord={chooseDrawWord}
+                onSyncDrawStrokes={syncDrawStrokes}
+                onSubmitDrawGuess={submitDrawGuess}
+                onEndDrawTurn={endDrawTurn}
+                onNextDrawTurn={nextDrawTurn}
+                onRestartDrawGame={restartDrawGame}
+                onSimulateDemoDrawAction={simulateDemoDrawAction}
+                onSubmitTelephoneText={submitTelephoneText}
+                onSubmitTelephoneDrawing={submitTelephoneDrawing}
+                onAdvanceTelephoneStep={advanceTelephoneStep}
+                onSetTelephoneGalleryChain={setTelephoneGalleryChain}
+                onVoteTelephoneAward={voteTelephoneAward}
+                onRevealTelephoneAwards={revealTelephoneAwards}
+                onStartNextTelephoneRound={startNextTelephoneRound}
+                onSimulateDemoTelephoneStep={simulateDemoTelephoneStep}
+                onCastWyrVote={castWyrVote}
+                onRevealWyrRound={revealWyrRound}
+                onNextWyrRound={nextWyrRound}
+                onRestartWyrGame={restartWyrGame}
+                onAddCustomWyrQuestion={addCustomWyrQuestion}
+                onSubmitLetterAnswers={submitLetterAnswers}
+                onEndLetterWriting={endLetterWriting}
+                onStopLetterBus={stopLetterBus}
+                onSetLetterReviewCategory={setLetterReviewCategory}
+                onToggleLetterRejection={toggleLetterAnswerRejection}
+                onToggleLetterDuplicate={toggleLetterAnswerDuplicate}
+                onToggleLetterObjection={toggleLetterAnswerObjection}
+                onFinishLetterReview={finishLetterReview}
+                onNextLetterRound={nextLetterRound}
+                onRestartLetterGame={restartLetterGame}
+                onRollSnakesDice={rollSnakesDice}
+                onRestartSnakesGame={restartSnakesGame}
+                onRollBankDice={rollBankDice}
+                onPayBankJailBail={payBankJailBail}
+                onBuyBankProperty={buyBankProperty}
+                onBuildBankProperty={buildBankProperty}
+                onSellBankBuilding={sellBankBuilding}
+                onToggleBankMortgage={toggleBankMortgage}
+                onProposeBankTrade={proposeBankTrade}
+                onRespondBankTrade={respondBankTrade}
+                onCancelBankTrade={cancelBankTrade}
+                onEndBankTurn={endBankTurn}
+                onDeclareBankBankruptcy={declareBankBankruptcy}
+                onRestartBankGame={restartBankGame}
+                onRollLudoDice={rollLudoDice}
+                onMoveLudoPiece={moveLudoPiece}
+                onRestartLudoGame={restartLudoGame}
+                onPlayDominoTile={playDominoTile}
+                onDrawDominoTile={drawDominoTile}
+                onPassDominoTurn={passDominoTurn}
+                onNextDominoRound={startNextDominoRound}
+                onRestartDominoGame={restartDominoGame}
+                onDrawShayebCard={drawShayebCard}
+                onDropShayebPair={dropShayebPair}
+                onRestartShayebGame={restartShayebGame}
+                onSubmitSpadesBid={submitSpadesBid}
+                onPlaySpadesCard={playSpadesCard}
+                onNextSpadesRound={startNextSpadesRound}
+                onRestartSpadesGame={restartSpadesGame}
+                onSubmitIkhdaahomBluff={submitIkhdaahomBluff}
+                onAdvanceIkhdaahomToVoting={advanceIkhdaahomToVoting}
+                onCastIkhdaahomVote={castIkhdaahomVote}
+                onRevealIkhdaahomRound={revealIkhdaahomRound}
+                onNextIkhdaahomRound={nextIkhdaahomRound}
+                onRestartIkhdaahomGame={restartIkhdaahomGame}
+                onSubmitMafiaNightAction={submitMafiaNightAction}
+                onResolveMafiaNight={resolveMafiaNight}
+                onCastMafiaDayVote={castMafiaDayVote}
+                onResolveMafiaDay={resolveMafiaDay}
+                onAdvanceMafiaToNextNight={advanceMafiaToNextNight}
+                onRestartMafiaGame={restartMafiaGame}
+                onSubmitMeenElaqrabGuess={submitMeenElaqrabGuess}
+                onRevealMeenElaqrabRound={revealMeenElaqrabRound}
+                onNextMeenElaqrabRound={nextMeenElaqrabRound}
+                onRestartMeenElaqrabGame={restartMeenElaqrabGame}
+                onRevealWhoAmIHint={revealWhoAmIHint}
+                onSubmitWhoAmIGuess={submitWhoAmIGuess}
+                onSendWhoAmIChatMessage={sendWhoAmIChatMessage}
+                onEndWhoAmITurn={endWhoAmITurn}
+                onNextWhoAmITurn={nextWhoAmITurn}
+                onRestartWhoAmIGame={restartWhoAmIGame}
+                onPlaceMazadBid={placeMazadBid}
+                onPassMazadBid={passMazadBid}
+                onLockMazadBidding={lockMazadBidding}
+                onSubmitMazadAnswer={submitMazadAnswer}
+                onFinishMazadProving={finishMazadProving}
+                onToggleMazadAnswerRejection={toggleMazadAnswerRejection}
+                onFinalizeMazadReview={finalizeMazadReview}
+                onNextMazadRound={nextMazadRound}
+                onRestartMazadGame={restartMazadGame}
+                onSubmitTriviaAnswer={submitTriviaAnswer}
+                onRevealTriviaRound={revealTriviaRound}
+                onNextTriviaRound={nextTriviaRound}
+                onRestartTriviaGame={restartTriviaGame}
+                onPressBuzzer={pressBuzzer}
+                onSubmitBuzzerAnswer={submitBuzzerAnswer}
+                onResolveBuzzerTimeout={resolveBuzzerTimeout}
+                onReviewBuzzerAttempt={reviewBuzzerAttempt}
+                onNextBuzzerRound={nextBuzzerRound}
+                onRestartBuzzerGame={restartBuzzerGame}
+                onSubmitFlagsAnswer={submitFlagsAnswer}
+                onRevealFlagsRound={revealFlagsRound}
+                onAdjustFlagsScore={adjustFlagsPlayerScore}
+                onNextFlagsRound={nextFlagsRound}
+                onRestartFlagsGame={restartFlagsGame}
+                onSubmitProverbsAnswer={submitProverbsAnswer}
+                onRevealProverbsRound={revealProverbsRound}
+                onAdjustProverbsScore={adjustProverbsPlayerScore}
+                onNextProverbsRound={nextProverbsRound}
+                onRestartProverbsGame={restartProverbsGame}
+                onSubmitRoyalRumbleAnswer={submitRoyalRumbleAnswer}
+                onRevealRoyalRumbleRound={revealRoyalRumbleRound}
+                onJudgeRoyalRumbleRound={judgeRoyalRumbleRound}
+                onNextRoyalRumbleRound={nextRoyalRumbleRound}
+                onRestartRoyalRumbleGame={restartRoyalRumbleGame}
+                onStartWordRushLetterRound={startWordRushLetterRound}
+                onAddWordRushWord={addWordRushWord}
+                onRemoveWordRushWord={removeWordRushWord}
+                onEndWordRushWriting={endWordRushWriting}
+                onToggleWordRushWordApproval={toggleWordRushWordApproval}
+                onBulkSetWordRushPlayerWords={bulkSetWordRushPlayerWords}
+                onFinalizeWordRushRound={finalizeWordRushRound}
+                onNextWordRushRound={nextWordRushRound}
+                onRestartWordRushGame={restartWordRushGame}
+                onSubmitReversedWordsGuess={submitReversedWordsGuess}
+                onRevealReversedWordsRound={revealReversedWordsRound}
+                onNextReversedWordsRound={nextReversedWordsRound}
+                onRestartReversedWordsGame={restartReversedWordsGame}
+                onPlaceBilliardsCueBall={placeBilliardsCueBall}
+                onSyncBilliardsAim={syncBilliardsAim}
+                onTakeBilliardsShot={takeBilliardsShot}
+                onCommitBilliardsShot={commitBilliardsShot}
+                onPassBilliardsTurnTimeout={passBilliardsTurnTimeout}
+                onFinishBilliardsSpeedTimer={finishBilliardsSpeedTimer}
+                onRestartBilliardsGame={restartBilliardsGame}
+                onReturnToLobby={returnToLobby}
+                onLeaveRoom={leaveRoom}
+                onKickPlayer={kickPlayer}
+                onBanPlayer={banPlayer}
+                onTransferHost={transferHost}
+                onUpdatePlayerAvatar={updatePlayerAvatar}
+                onUpdatePlayerName={updatePlayerName}
+                onOpenGameGuide={(id) => setGuideGameId(id)}
+              />
+            </ErrorBoundary>
           )}
         </AnimatePresence>
       </main>

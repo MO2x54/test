@@ -85,12 +85,45 @@ export function normalizeRoyalRumbleSettings(
   };
 }
 
+function buildInterleavedOrShuffledOrder(
+  items: RoyalRumblePrompt[],
+  category: RoyalRumbleSettings['category'],
+): RoyalRumblePrompt[] {
+  if (category !== 'mixed') {
+    return shuffleArray(items);
+  }
+  const byCat: Record<string, RoyalRumblePrompt[]> = {
+    gamers: shuffleArray(items.filter((p) => p.category === 'gamers')),
+    football: shuffleArray(items.filter((p) => p.category === 'football')),
+    daily: shuffleArray(items.filter((p) => p.category === 'daily')),
+    general: shuffleArray(items.filter((p) => p.category === 'general')),
+  };
+  const catKeys = shuffleArray(['gamers', 'football', 'daily', 'general']);
+  const ordered: RoyalRumblePrompt[] = [];
+  let added = true;
+  while (added) {
+    added = false;
+    for (const k of catKeys) {
+      const next = byCat[k].shift();
+      if (next) {
+        ordered.push(next);
+        added = true;
+      }
+    }
+  }
+  return ordered;
+}
+
 function buildPromptDeck(
   category: RoyalRumbleSettings['category'],
   totalRounds: number,
   previouslyUsedIds: string[],
   excludePrompts: string[] = [],
-): { deck: RoyalRumblePrompt[]; updatedUsedIds: string[] } {
+): {
+  deck: RoyalRumblePrompt[];
+  baseUsedIds: string[];
+  prunedPrompts: string[];
+} {
   const pool =
     category === 'mixed'
       ? ROYAL_RUMBLE_PROMPTS
@@ -105,56 +138,34 @@ function buildPromptDeck(
     usedPromptSet.has(normalizeQuizPromptText(p.prompt));
 
   const fresh = pool.filter((p) => !isUsed(p));
-  const freshIdSet = new Set(fresh.map((p) => p.id));
-  const recycled = pool.filter((p) => !freshIdSet.has(p.id));
+  const freshOrdered = buildInterleavedOrShuffledOrder(fresh, category);
 
-  let ordered: RoyalRumblePrompt[] = [];
+  let ordered: RoyalRumblePrompt[] = [...freshOrdered];
+  let didWrapPool = false;
 
-  if (category === 'mixed') {
-    // Interleave across categories in mixed mode so consecutive rounds feel varied & exciting
-    const byCat: Record<string, RoyalRumblePrompt[]> = {
-      gamers: shuffleArray(fresh.filter((p) => p.category === 'gamers')),
-      football: shuffleArray(fresh.filter((p) => p.category === 'football')),
-      daily: shuffleArray(fresh.filter((p) => p.category === 'daily')),
-      general: shuffleArray(fresh.filter((p) => p.category === 'general')),
-    };
-    const catKeys = shuffleArray(['gamers', 'football', 'daily', 'general']);
-    let added = true;
-    while (added && ordered.length < totalRounds) {
-      added = false;
-      for (const k of catKeys) {
-        const next = byCat[k].shift();
-        if (next) {
-          ordered.push(next);
-          added = true;
-          if (ordered.length >= totalRounds) break;
-        }
-      }
-    }
-    if (ordered.length < totalRounds) {
-      ordered = [...ordered, ...shuffleArray(recycled)];
-    }
-  } else {
-    ordered = [...shuffleArray(fresh), ...shuffleArray(recycled)];
+  if (ordered.length < totalRounds && pool.length > 0) {
+    didWrapPool = true;
+    const freshIdSet = new Set(freshOrdered.map((p) => p.id));
+    const remainingPool = pool.filter((p) => !freshIdSet.has(p.id));
+    ordered = [
+      ...freshOrdered,
+      ...buildInterleavedOrShuffledOrder(remainingPool, category),
+    ];
   }
 
-  // Fallback safeguard if totalRounds exceeds category size
+  // Fallback safeguard only if totalRounds somehow exceeds total pool size
   while (ordered.length < totalRounds && pool.length > 0) {
     ordered = [...ordered, ...shuffleArray(pool)];
   }
 
   const deck = ordered.slice(0, totalRounds);
-  const nextUsedSet = new Set(previouslyUsedIds);
-  for (const item of deck) {
-    nextUsedSet.add(item.id);
-  }
-  // Keep history bounded so recycling works cleanly after exhausting the whole bank
-  const updatedUsedIds =
-    nextUsedSet.size >= pool.length
-      ? deck.map((d) => d.id)
-      : Array.from(nextUsedSet);
+  const poolIdSet = new Set(pool.map((p) => p.id));
+  const baseUsedIds = didWrapPool
+    ? previouslyUsedIds.filter((id) => !poolIdSet.has(id))
+    : [...previouslyUsedIds];
+  const prunedPrompts = didWrapPool ? pool.map((p) => p.prompt) : [];
 
-  return { deck, updatedUsedIds };
+  return { deck, baseUsedIds, prunedPrompts };
 }
 
 export function createRoyalRumbleGamePatch(
@@ -171,7 +182,7 @@ export function createRoyalRumbleGamePatch(
     ? room.usedRoyalRumblePromptIds
     : [];
   const priorPrompts = room.usedQuizPrompts?.['royal-rumble'] ?? [];
-  const { deck, updatedUsedIds } = buildPromptDeck(
+  const { deck, baseUsedIds, prunedPrompts } = buildPromptDeck(
     settings.category,
     settings.totalRounds,
     prevUsed,
@@ -179,6 +190,7 @@ export function createRoyalRumbleGamePatch(
   );
 
   const firstPrompt = deck[0] ?? ROYAL_RUMBLE_PROMPTS[0];
+  const updatedUsedIds = Array.from(new Set([...baseUsedIds, firstPrompt.id]));
   const players = Object.values(room.players ?? {});
   const matchScores: Record<string, number> = {};
   const uniqueCounts: Record<string, number> = {};
@@ -200,7 +212,9 @@ export function createRoyalRumbleGamePatch(
     usedQuizPrompts: mergeUsedQuizPromptsMap(
       room.usedQuizPrompts,
       'royal-rumble',
-      deck.map((d) => d.prompt),
+      [firstPrompt.prompt],
+      undefined,
+      prunedPrompts,
     ),
     royalRumbleGame: {
       phase: 'writing',
@@ -635,11 +649,46 @@ export function applyNextRoyalRumbleRound(
     phase: 'writing',
     roundNumber: nextRoundNumber,
     currentPrompt: nextPrompt,
-    usedPromptIds: [...(game.usedPromptIds ?? []), nextPrompt.id],
+    usedPromptIds: Array.from(new Set([...(game.usedPromptIds ?? []), nextPrompt.id])),
     writingStartedAt: now,
     writingEndsAt,
     answers: {},
     roundSummary: null,
+  };
+}
+
+export function buildRoyalRumbleNextRoundPatch(
+  room: RoomState,
+  game: RoyalRumbleGameState,
+  now = Date.now(),
+): {
+  royalRumbleGame: RoyalRumbleGameState;
+  usedRoyalRumblePromptIds: string[];
+  usedQuizPrompts: RoomState['usedQuizPrompts'];
+} {
+  const nextGame = applyNextRoyalRumbleRound(room, game, now);
+  const prevRoomIds = Array.isArray(room.usedRoyalRumblePromptIds)
+    ? room.usedRoyalRumblePromptIds
+    : [];
+  const advancedPrompt =
+    nextGame.phase === 'writing' && nextGame.roundNumber > game.roundNumber
+      ? nextGame.currentPrompt
+      : null;
+
+  const usedRoyalRumblePromptIds = advancedPrompt
+    ? Array.from(new Set([...prevRoomIds, advancedPrompt.id]))
+    : prevRoomIds;
+
+  const usedQuizPrompts = advancedPrompt
+    ? mergeUsedQuizPromptsMap(room.usedQuizPrompts, 'royal-rumble', [
+        advancedPrompt.prompt,
+      ])
+    : room.usedQuizPrompts;
+
+  return {
+    royalRumbleGame: nextGame,
+    usedRoyalRumblePromptIds,
+    usedQuizPrompts,
   };
 }
 

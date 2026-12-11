@@ -18,6 +18,7 @@ import {
   getPlayerDeviceType,
   getRoomService,
   getStaleHeartbeatMs,
+  isHostDisconnected,
   isPlayerBannedFromRoom,
   isPlayerOffline,
   normalizeRoomCode,
@@ -26,6 +27,7 @@ import type {
   BankSettings,
   BaraSettings,
   BilliardsSettings,
+  BilliardsTeamId,
   BotDifficulty,
   BuzzerSettings,
   CodenamesRole,
@@ -485,12 +487,30 @@ export function useRoom() {
           return;
         }
 
-        // Reuse existing seat by saved playerId OR by matching persistent deviceId (prevents duplicate players from same device)
+        // Reuse existing seat ONLY by saved playerId OR by matching deviceId + normalized player name,
+        // and never auto-steal an active online seat belonging to another tab/session.
+        const serverNow = service.getServerNow ? service.getServerNow() : Date.now();
         const seatBySavedId = saved ? fetchedRoom.players?.[saved.playerId] : undefined;
-        const seatByDevice = Object.values(fetchedRoom.players ?? {}).find(
-          (p) => (!p.isBot || p.isTemporaryBot) && p.deviceId && p.deviceId === deviceId,
-        );
-        const seat = seatBySavedId ?? seatByDevice;
+        const savedNorm = saved?.playerName ? normalizePlayerName(saved.playerName) : '';
+        const profileNorm = normalizePlayerName(profileRef.current.name);
+        const expectedNorm = savedNorm || profileNorm;
+        const seatByDevice = expectedNorm
+          ? Object.values(fetchedRoom.players ?? {}).find(
+              (p) =>
+                (!p.isBot || p.isTemporaryBot) &&
+                p.deviceId &&
+                p.deviceId === deviceId &&
+                normalizePlayerName(p.originalName ?? p.name) === expectedNorm,
+            )
+          : undefined;
+        const candidateSeat = seatBySavedId ?? seatByDevice;
+        const seat =
+          candidateSeat &&
+          (candidateSeat.sessionId === tabSessionId ||
+            isHostDisconnected(candidateSeat, serverNow) ||
+            Boolean(candidateSeat.isTemporaryBot))
+            ? candidateSeat
+            : undefined;
 
         if (!seat) {
           if (saved) {
@@ -625,10 +645,40 @@ export function useRoom() {
 
         void (async () => {
           try {
-            const verified = await service.getRoomSnapshot(activeRoomCode);
+            let verified = await service.getRoomSnapshot(activeRoomCode);
             if (unsubscribed || intentionallyLeavingRef.current) return;
+
+            // If room/seat appears missing, wait briefly and re-verify once to defeat transient RTDB blips
+            if (!verified || !verified.players?.[profile.id]) {
+              await new Promise((resolve) => window.setTimeout(resolve, 1000));
+              if (unsubscribed || intentionallyLeavingRef.current) return;
+              const rechecked = await service.getRoomSnapshot(activeRoomCode);
+              if (unsubscribed || intentionallyLeavingRef.current) return;
+              verified = rechecked;
+            }
+
             if (!verified) {
               finalizeRoomClosed('تم إغلاق الغرفة أو انتهت الجلسة.', 'info');
+              return;
+            }
+            const verifiedBanned = isPlayerBannedFromRoom(verified, profile.id, deviceId);
+            if (verifiedBanned) {
+              finalizeRoomClosed(
+                'تم حظرك من هذه الغرفة بواسطة صاحب الغرفة ولا يمكنك دخولها مجدداً.',
+                'banned',
+              );
+              return;
+            }
+            const verifiedKickSec = getKickCooldownRemainingSec(
+              verified,
+              profile.id,
+              deviceId,
+            );
+            if (verifiedKickSec > 0) {
+              finalizeRoomClosed(
+                `تم طردك من الغرفة بواسطة صاحب الغرفة. يمكنك الانضمام مجدداً بعد ${verifiedKickSec} ثانية.`,
+                'kicked',
+              );
               return;
             }
             const verifiedSeat = verified.players?.[profile.id];
@@ -828,18 +878,22 @@ export function useRoom() {
   //   only marks offline on real tab-close (pagehide/beforeunload) or network loss.
   // - Mobile: starts a 28s grace period on visibilitychange('hidden') / pagehide, and immediately
   //   restores online status if the user returns before the grace period expires.
+  const heartbeatSeat = room?.players?.[profile.id];
+  const hasHeartbeatSeat = Boolean(
+    activeRoomCode &&
+      room?.code &&
+      heartbeatSeat &&
+      (!heartbeatSeat.sessionId || heartbeatSeat.sessionId === tabSessionId),
+  );
+
   useEffect(() => {
     if (
       !activeRoomCode ||
-      !room ||
+      !hasHeartbeatSeat ||
       connectionStatus === 'disconnected' ||
       intentionallyLeavingRef.current ||
       !service.heartbeatPresence
     ) {
-      return;
-    }
-    const mySeat = room.players?.[profile.id];
-    if (!mySeat || (mySeat.sessionId && mySeat.sessionId !== tabSessionId)) {
       return;
     }
 
@@ -934,7 +988,7 @@ export function useRoom() {
       window.removeEventListener('beforeunload', handlePageHide);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [activeRoomCode, room?.code, room?.hostId, connectionStatus, profile.id, service, tabSessionId]);
+  }, [activeRoomCode, hasHeartbeatSeat, connectionStatus, profile.id, service, tabSessionId]);
 
   // Automatic host failover watchdog when the room host disconnects past their device timeout/grace
   useEffect(() => {
@@ -967,22 +1021,13 @@ export function useRoom() {
             ? hostPlayer.lastSeen
             : null;
 
-    if (isPlayerOffline(hostPlayer, now)) {
+    if (isHostDisconnected(hostPlayer, now)) {
       const elapsed =
         hostAwaySince !== null ? Math.max(0, now - hostAwaySince) : hostTimeoutMs;
-      const delayMs = Math.max(200, hostTimeoutMs - elapsed + 250);
+      const delayMs = Math.max(150, hostTimeoutMs - elapsed + 100);
       const timerId = window.setTimeout(() => {
         void service.transferHostIfTimedOut?.(activeRoomCode);
       }, delayMs);
-      return () => window.clearTimeout(timerId);
-    }
-
-    if (typeof hostPlayer.disconnectedAt === 'number' && hostAwaySince !== null) {
-      // Mobile host currently within their 28s grace period: schedule failover right after grace ends
-      const remainingGrace = hostTimeoutMs - Math.max(0, now - hostAwaySince);
-      const timerId = window.setTimeout(() => {
-        void service.transferHostIfTimedOut?.(activeRoomCode);
-      }, Math.max(250, remainingGrace + 300));
       return () => window.clearTimeout(timerId);
     }
 
@@ -1019,7 +1064,11 @@ export function useRoom() {
         typeof player.disconnectedAt === 'number';
 
       if (isMarkedOfflineInDb) {
-        if (room.status === 'playing' && typeof player.disconnectedAt === 'number') {
+        if (
+          room.status === 'playing' &&
+          player.id !== room.hostId &&
+          typeof player.disconnectedAt === 'number'
+        ) {
           const remaining =
             PRESENCE_TEMP_BOT_TAKEOVER_MS - Math.max(0, now - player.disconnectedAt);
           const candidateDelay = Math.max(300, remaining + 400);
@@ -1165,12 +1214,17 @@ export function useRoom() {
         let resolvedAvatarId = joined.players?.[player.id]?.avatarId ?? player.avatarId;
         if (!joined.players?.[player.id]) {
           const allPlayers = Object.values(joined.players);
-          const reclaimedByDevice = allPlayers.find(
-            (p) => (!p.isBot || p.isTemporaryBot) && p.deviceId === deviceId,
-          );
           const targetNorm = normalizePlayerName(player.name);
+          const reclaimedByDevice = allPlayers.find(
+            (p) =>
+              (!p.isBot || p.isTemporaryBot) &&
+              p.deviceId === deviceId &&
+              normalizePlayerName(p.originalName ?? p.name) === targetNorm,
+          );
           const reclaimedByName = allPlayers.find(
-            (p) => !p.isBot && normalizePlayerName(p.name) === targetNorm,
+            (p) =>
+              (!p.isBot || p.isTemporaryBot) &&
+              normalizePlayerName(p.originalName ?? p.name) === targetNorm,
           );
           const reclaimed = reclaimedByDevice ?? reclaimedByName;
           if (reclaimed) {
@@ -2932,10 +2986,44 @@ export function useRoom() {
     [activeRoomCode, profile.id, service],
   );
 
+  const setBilliardsPlayerTeam = useCallback(
+    async (targetPlayerId: string, team: BilliardsTeamId | null) => {
+      if (!activeRoomCode) return;
+      setError(null);
+      try {
+        sound.click();
+        await service.setBilliardsPlayerTeam(
+          activeRoomCode,
+          profile.id,
+          targetPlayerId,
+          team,
+        );
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'تعذر تغيير الفريق.');
+      }
+    },
+    [activeRoomCode, profile.id, service],
+  );
+
   const placeBilliardsCueBall = useCallback(
     async (x: number, y: number) => {
       if (!activeRoomCode) return;
       await service.placeBilliardsCueBall(activeRoomCode, profile.id, x, y);
+    },
+    [activeRoomCode, profile.id, service],
+  );
+
+  const syncBilliardsAim = useCallback(
+    async (
+      aim: {
+        angle: number;
+        pullPower: number;
+        cueX?: number;
+        cueY?: number;
+      } | null,
+    ) => {
+      if (!activeRoomCode) return;
+      await service.syncBilliardsAim(activeRoomCode, profile.id, aim);
     },
     [activeRoomCode, profile.id, service],
   );
@@ -2946,6 +3034,8 @@ export function useRoom() {
       power: number;
       cueStartX: number;
       cueStartY: number;
+      spinX?: number;
+      spinY?: number;
     }) => {
       if (!activeRoomCode) return;
       await service.takeBilliardsShot(activeRoomCode, profile.id, payload);
@@ -2960,6 +3050,11 @@ export function useRoom() {
     },
     [activeRoomCode, profile.id, service],
   );
+
+  const passBilliardsTurnTimeout = useCallback(async () => {
+    if (!activeRoomCode) return;
+    await service.passBilliardsTurnTimeout(activeRoomCode, profile.id);
+  }, [activeRoomCode, profile.id, service]);
 
   const finishBilliardsSpeedTimer = useCallback(async () => {
     if (!activeRoomCode) return;
@@ -3203,16 +3298,19 @@ export function useRoom() {
       baseDelay = 1600;
       jitterMax = 900;
     } else if (isReversedWords) {
-      const unlockAt = room.reversedWordsGame?.inputUnlockAt ?? 0;
-      const waitForRevealMs = Math.max(0, unlockAt - getServerNow());
-      baseDelay = waitForRevealMs + 1400;
-      jitterMax = 1300;
+      const rwGame = room.reversedWordsGame;
+      const submitUnlockAt = rwGame
+        ? (rwGame.submitUnlockAt ?? rwGame.inputUnlockAt + 5000)
+        : 0;
+      const waitForUnlockMs = Math.max(0, submitUnlockAt - getServerNow());
+      baseDelay = waitForUnlockMs + 1200;
+      jitterMax = 1200;
     } else if (isBilliards) {
       const shot = room.billiardsGame?.activeShot;
       if (shot) {
         baseDelay = Math.max(
           150,
-          shot.firedAt + shot.simDurationMs + 220 - getServerNow(),
+          shot.firedAt + (shot.windupMs ?? 0) + shot.simDurationMs + 220 - getServerNow(),
         );
         jitterMax = 1;
       } else {
@@ -3319,6 +3417,7 @@ export function useRoom() {
     updateWordRushSettings,
     updateReversedWordsSettings,
     updateBilliardsSettings,
+    setBilliardsPlayerTeam,
     startGame,
     startNextBaraRound,
     markBaraReady,
@@ -3483,8 +3582,10 @@ export function useRoom() {
     nextReversedWordsRound,
     restartReversedWordsGame,
     placeBilliardsCueBall,
+    syncBilliardsAim,
     takeBilliardsShot,
     commitBilliardsShot,
+    passBilliardsTurnTimeout,
     finishBilliardsSpeedTimer,
     restartBilliardsGame,
     returnToLobby,

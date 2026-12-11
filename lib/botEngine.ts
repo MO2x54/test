@@ -139,10 +139,12 @@ import {
 import {
   applyReversedWordsGuess,
   chooseReversedWordsBotGuess,
+  getReversedWordsSubmitUnlockAt,
 } from './reversedWordsEngine';
 import {
   applyBilliardsShotCommit,
   applyBilliardsShotStart,
+  applyBilliardsTurnTimeout,
   chooseBilliardsBotShot,
 } from './billiardsEngine';
 import { getServerNow } from './serverTime';
@@ -776,7 +778,10 @@ export function hasPendingBotAction(room: RoomState | null): boolean {
     if (game.activeShot) {
       return (
         getServerNow() >=
-        game.activeShot.firedAt + game.activeShot.simDurationMs + 150
+        game.activeShot.firedAt +
+          (game.activeShot.windupMs ?? 0) +
+          game.activeShot.simDurationMs +
+          150
       );
     }
     const activeId = game.turnPlayerId;
@@ -1141,7 +1146,13 @@ export function applySingleBotTick(room: RoomState): {
     const nowMs = getServerNow();
 
     if (game.activeShot) {
-      if (nowMs >= game.activeShot.firedAt + game.activeShot.simDurationMs + 150) {
+      if (
+        nowMs >=
+        game.activeShot.firedAt +
+          (game.activeShot.windupMs ?? 0) +
+          game.activeShot.simDurationMs +
+          150
+      ) {
         const committed = applyBilliardsShotCommit(
           room,
           game,
@@ -1169,6 +1180,25 @@ export function applySingleBotTick(room: RoomState): {
     const seatPlayer = players[activeId];
     const isBotOrMissing = !seatPlayer || isAutomatedPlayer(seatPlayer);
     if (!isBotOrMissing) {
+      // Also allow host bot-tick to gracefully pass turn if a human turn expired
+      if (
+        game.turnDurationSec > 0 &&
+        game.playerOrder.length > 1 &&
+        typeof game.turnEndsAt === 'number' &&
+        nowMs >= game.turnEndsAt
+      ) {
+        const timedOutGame = applyBilliardsTurnTimeout(room, game, nowMs);
+        if (timedOutGame !== game) {
+          return {
+            changed: true,
+            nextRoom: {
+              ...room,
+              billiardsGame: timedOutGame,
+              updatedAt: Date.now(),
+            },
+          };
+        }
+      }
       return { changed: false, nextRoom: room };
     }
 
@@ -2474,8 +2504,8 @@ export function applySingleBotTick(room: RoomState): {
     const game = room.reversedWordsGame;
     if (game.phase !== 'playing') return { changed: false, nextRoom: room };
     const nowMs = getServerNow();
-    // Strict fairness lock: bots NEVER guess before all letters finish revealing
-    if (nowMs < game.inputUnlockAt) {
+    // Strict fairness lock: bots NEVER guess before letters finish revealing AND typing grace ends
+    if (nowMs < getReversedWordsSubmitUnlockAt(game)) {
       return { changed: false, nextRoom: room };
     }
 
